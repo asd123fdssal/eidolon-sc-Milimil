@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
       type: "website",
       url: "/",
       siteName: copy.app.name,
-      locale: "zh_CN",
+      locale: "ko_KR",
       title: copy.share.title,
       description: copy.share.description,
     },
@@ -68,26 +68,26 @@ const ja = localFont({
   preload: false,
 });
 const zhTitleAct0 = localFont({
-  src: "./fonts/noto-serif-sc-600-act0.woff2",
+  src: "./fonts/noto-serif-kr-600-act0.woff2",
   weight: "600",
   variable: "--lp-font-zh-title-act0",
   adjustFontFallback: false,
 });
 const zhTitle = localFont({
-  src: "./fonts/noto-serif-sc-600.woff2",
+  src: "./fonts/noto-serif-kr-600.woff2",
   weight: "600",
   variable: "--lp-font-zh-title",
   adjustFontFallback: false,
   preload: false,
 });
 const zhAct0 = localFont({
-  src: "./fonts/noto-sans-sc-400-act0.woff2",
+  src: "./fonts/noto-sans-kr-400-act0.woff2",
   weight: "400",
   variable: "--lp-font-zh-act0",
   adjustFontFallback: false,
 });
 const zh = localFont({
-  src: "./fonts/noto-sans-sc-400.woff2",
+  src: "./fonts/noto-sans-kr-400.woff2",
   weight: "400",
   variable: "--lp-font-zh",
   adjustFontFallback: false,
@@ -106,7 +106,7 @@ const fontVariables = [jaAct0, ja, zhTitleAct0, zhTitle, zhAct0, zh].map((f) => 
  */
 export default function LandingLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" className={`dark ${fontVariables}`} suppressHydrationWarning>
+    <html lang="ko-KR" className={`dark ${fontVariables}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: TIER_SCRIPT }} />
       </head>

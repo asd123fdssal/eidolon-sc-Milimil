@@ -148,14 +148,18 @@ class GoogleProvider:
                 "grant_type": "authorization_code",
             },
         )
+        return await self.identity_from_token(self._client, token)
+
+    @staticmethod
+    async def identity_from_token(client: httpx.AsyncClient, token: str) -> Identity:
         info = await _get_json(
-            self._client, self.USERINFO_URL, {"Authorization": f"Bearer {token}"}
+            client, GoogleProvider.USERINFO_URL, {"Authorization": f"Bearer {token}"}
         )
         try:
             return Identity(
                 provider="google",
                 subject=str(info["sub"]),
-                display_name=info.get("name") or info.get("email") or "Google 用户",
+                display_name=info.get("name") or info.get("email") or "Google 사용자",
                 email=info.get("email"),
                 email_verified=info.get("email_verified") is True,
                 created_at=None,

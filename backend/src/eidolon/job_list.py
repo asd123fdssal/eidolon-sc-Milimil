@@ -54,6 +54,9 @@ class ListedJob:
     places: tuple[str, ...] | None = None
     """The kinds of place it takes her to (`place_pool.Category`), or `nearby` for anywhere
     in the outskirts; None for none to name in her moment."""
+    legacy_name: str | None = None
+    legacy_note: str | None = None
+    """Original display text in previously published weeks. Only an exact match is localized."""
 
 
 def jobs_path(characters_path: Path) -> Path:
@@ -92,7 +95,9 @@ def _parse_job(entry: object) -> ListedJob:
     id, category, length = entry["id"], entry["category"], entry["length"]
     if not isinstance(id, str) or not _VALID_ID.fullmatch(id):
         raise JobListError(f"工作标识 {id} 只能用小写字母、数字、- 和 _")
-    for field in ("name", "note"):
+    for field in ("name", "note", "legacy_name", "legacy_note"):
+        if field not in entry:
+            continue
         value = entry[field]
         if not isinstance(value, str) or not value.strip() or any(c in value for c in "\r\n"):
             raise JobListError(f"工作 {id} 的 {field} 应当是一行文字")
@@ -115,5 +120,5 @@ def _parse_job(entry: object) -> ListedJob:
         raise JobListError(f"工作 {id} 的 places 应当是地点类别的列表")
     return ListedJob(
         id, entry["name"], entry["note"], category, length, slots,
-        tuple(places) if places is not None else None,
+        tuple(places) if places is not None else None, entry.get("legacy_name"), entry.get("legacy_note"),
     )

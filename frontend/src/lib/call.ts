@@ -184,5 +184,5 @@ async function explain(e: unknown): Promise<Error> {
       if (reason instanceof ApiError) return reason;
     }
   }
-  return new Error("无法接通，请稍后再试");
+  return new Error("통화를 연결하지 못했어요. 잠시 후 다시 시도해 주세요.");
 }

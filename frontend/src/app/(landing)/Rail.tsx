@@ -28,7 +28,7 @@ export function Rail({ label, acts }: { label: string; acts: { act: number; name
 
   return (
     <nav className="lp-rail" aria-label={label}>
-      <ol lang="ja">
+      <ol lang="ko">
         {acts.map(({ act, name }) => (
           <li key={act} data-current={act === current ? "" : undefined} aria-current={act === current ? "step" : undefined}>
             {name}

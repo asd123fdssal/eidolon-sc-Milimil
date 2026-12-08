@@ -111,13 +111,13 @@ export function groupLetters(letters: LetterSummary[]): GroupedLetters {
 /** 分组的月份：「10月」，不是今年的带上年份。 */
 export function letterMonth(month: string, thisYear: number): string {
   const [year, m] = month.split("-").map(Number);
-  return year === thisYear ? `${m}月` : `${year}年${m}月`;
+  return year === thisYear ? `${m}월` : `${year}년 ${m}월`;
 }
 
 /** 信封上的日期：「10月31日」，不是今年的带上年份。 */
 export function letterDay(day: string, thisYear: number): string {
   const [year, month, date] = day.split("-").map(Number);
-  return year === thisYear ? `${month}月${date}日` : `${year}年${month}月${date}日`;
+  return year === thisYear ? `${month}월 ${date}일` : `${year}년 ${month}월 ${date}일`;
 }
 
 /** 信纸展开后，留多久才开始写（秒）：她这时还没开口。 */

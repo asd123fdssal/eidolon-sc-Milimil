@@ -158,7 +158,7 @@ class BirthdayInput(BaseModel):
     @model_validator(mode="after")
     def _day_of_the_year(self) -> "BirthdayInput":
         if not is_day_of_the_year(self.month, self.day):
-            raise ValueError(f"没有 {self.month} 月 {self.day} 日这一天")
+            raise ValueError(f"{self.month}월 {self.day}일은 달력에 없는 날짜예요.")
         return self
 
 
@@ -187,7 +187,7 @@ class ProfileInput(BaseModel):
     def _address(cls, value: str | None) -> str | None:
         value = (value or "").strip()
         if len(value) > MAX_FORM_OF_ADDRESS_LENGTH:
-            raise ValueError(f"称呼最多 {MAX_FORM_OF_ADDRESS_LENGTH} 个字")
+            raise ValueError(f"호칭은 {MAX_FORM_OF_ADDRESS_LENGTH}자까지 입력할 수 있어요.")
         return value or None
 
     @field_validator("timezone")
@@ -195,7 +195,7 @@ class ProfileInput(BaseModel):
     def _timezone(cls, value: str | None) -> str | None:
         value = (value or "").strip()
         if value and not is_timezone(value):
-            raise ValueError(f"不认识的时区 {value}")
+            raise ValueError(f"알 수 없는 시간대예요: {value}")
         return value or None
 
 
@@ -375,9 +375,9 @@ def create_app(backend: Backend) -> FastAPI:
     async def throttled(_: Request, e: Throttled) -> JSONResponse:
         """Asked services on the internet too often: when to ask again, in words too."""
         wait = e.retry_after
-        later = f"{wait} 秒" if wait < 120 else f"{math.ceil(wait / 60)} 分钟"
+        later = f"{wait}초" if wait < 120 else f"{math.ceil(wait / 60)}분"
         return JSONResponse(
-            {"detail": f"{e}，请 {later}后再试"}, status_code=429,
+            {"detail": f"{e} {later} 후에 다시 시도해 주세요."}, status_code=429,
             headers={"Retry-After": str(wait)},
         )
 
@@ -412,9 +412,9 @@ def create_app(backend: Backend) -> FastAPI:
     async def conversation_or_404(conversation_id: str, user_id: str) -> Conversation:
         conversation = await store.get_conversation(conversation_id)
         if conversation is None or conversation.user_id != user_id:
-            raise HTTPException(404, "对话不存在")
+            raise HTTPException(404, "대화를 찾을 수 없어요.")
         if conversation.character_id not in characters:  # removed from the configuration
-            raise HTTPException(404, "角色不存在")
+            raise HTTPException(404, "캐릭터를 찾을 수 없어요.")
         return conversation
 
     async def refuse_if_ended(conversation: Conversation) -> None:
@@ -492,7 +492,7 @@ def create_app(backend: Backend) -> FastAPI:
                 user_id, body.pc_id, description, bool(body.restart_pc)
             )
         if body.call is None:
-            raise HTTPException(422, "缺少要通话的对话")
+            raise HTTPException(422, "통화할 대화를 선택해 주세요.")
         conversation = await conversation_to_call(body.call.conversation_id, user_id)
         return await calls.start(
             user_id,
@@ -550,6 +550,7 @@ def create_app(backend: Backend) -> FastAPI:
                 "idol_id": c.idol_id,
                 "short_name": c.short_name,
                 "name_zh": c.name_zh,
+                "name_ko": c.name_ko,
                 "name_kana": c.name_kana,
                 "name_romaji": c.name_romaji,
                 **_unit(c, backend.world),
@@ -574,7 +575,7 @@ def create_app(backend: Backend) -> FastAPI:
     def character_avatar(character_id: str, request: Request) -> Response:
         character = characters.get(character_id)
         if character is None or character.avatar is None:
-            raise HTTPException(404, "没有这位角色的头像")
+            raise HTTPException(404, "이 캐릭터의 프로필 이미지를 찾을 수 없어요.")
         return _picture(character.avatar, request)
 
     @app.get("/api/characters/{character_id}/scsp-avatar")
@@ -582,7 +583,7 @@ def create_app(backend: Backend) -> FastAPI:
         """Her avatar in SCSP's set, for users who switched to it in settings."""
         character = characters.get(character_id)
         if character is None or character.scsp_avatar is None:
-            raise HTTPException(404, "没有这位角色的 SCSP 头像")
+            raise HTTPException(404, "이 캐릭터의 SCSP 프로필 이미지를 찾을 수 없어요.")
         return _picture(character.scsp_avatar, request)
 
     @app.get("/api/characters/{character_id}/background")
@@ -590,7 +591,7 @@ def create_app(backend: Backend) -> FastAPI:
         """The picture behind her call screen, served like her avatar."""
         character = characters.get(character_id)
         if character is None or character.background is None:
-            raise HTTPException(404, "没有这位角色的通话背景图")
+            raise HTTPException(404, "이 캐릭터의 통화 배경 이미지를 찾을 수 없어요.")
         return _picture(character.background, request)
 
     @app.get("/api/characters/{character_id}/signature")
@@ -598,7 +599,7 @@ def create_app(backend: Backend) -> FastAPI:
         """Her handwritten signature, at the end of her letters, served like her avatar."""
         character = characters.get(character_id)
         if character is None or character.signature is None:
-            raise HTTPException(404, "没有这位角色的签名图")
+            raise HTTPException(404, "이 캐릭터의 사인 이미지를 찾을 수 없어요.")
         return _picture(character.signature, request)
 
     @app.get("/api/characters/{character_id}/affinity")
@@ -606,7 +607,7 @@ def create_app(backend: Backend) -> FastAPI:
         """Her affinity with the user now, by tier only, and when the cooldown ends if she
         is in one; null while affinity is off."""
         if character_id not in characters:
-            raise HTTPException(404, "角色不存在")
+            raise HTTPException(404, "캐릭터를 찾을 수 없어요.")
         status = await backend.affinities.status(user_id, character_id)
         return status and status.shown()
 
@@ -629,7 +630,7 @@ def create_app(backend: Backend) -> FastAPI:
     @app.delete("/api/memories/{memory_id}", status_code=204)
     async def delete_memory(memory_id: int, user_id: UserId) -> None:
         if not await memory.delete(user_id, memory_id):
-            raise HTTPException(404, "记忆不存在")
+            raise HTTPException(404, "기억을 찾을 수 없어요.")
 
     @app.delete("/api/memories", status_code=204)
     async def clear_memories(user_id: UserId) -> None:
@@ -638,7 +639,7 @@ def create_app(backend: Backend) -> FastAPI:
     @app.post("/api/conversations", status_code=201)
     async def create_conversation(body: NewConversation, user_id: UserId) -> dict:
         if body.character_id not in characters:
-            raise HTTPException(404, "角色不存在")
+            raise HTTPException(404, "캐릭터를 찾을 수 없어요.")
         return asdict(await store.create_conversation(user_id, body.character_id))
 
     @app.get("/api/conversations")
@@ -680,7 +681,7 @@ def create_app(backend: Backend) -> FastAPI:
         try:
             await store.delete_conversation(conversation)
         except IsCurrent:
-            raise HTTPException(409, "当前对话不能删除") from None
+            raise HTTPException(409, "현재 대화는 삭제할 수 없어요.") from None
 
     @app.get("/api/conversations/{conversation_id}/messages")
     async def list_messages(conversation_id: str, user_id: UserId) -> list[dict]:
@@ -698,7 +699,7 @@ def create_app(backend: Backend) -> FastAPI:
     ) -> StreamingResponse:
         conversation = await conversation_or_404(conversation_id, user_id)
         if body.own_llm is not None:  # transitional: see `TurnInput.own_llm`
-            raise HTTPException(422, "页面已经更新，请刷新后再发")
+            raise HTTPException(422, "페이지가 업데이트됐어요. 새로고침한 뒤 다시 보내 주세요.")
         brought = body.own_keys.brought() if body.own_keys else BroughtKeys()
         # Cancelled meanwhile, what is let in never runs, so is settled as left.
         admission = await admissions.admitted(
@@ -737,7 +738,7 @@ def create_app(backend: Backend) -> FastAPI:
         429 with no read-alouds left this hour; 502 if Fish Audio failed, with `code` "own_key" if on the user's own key,
         saying why."""
         if segments is None:
-            raise HTTPException(404, "没有这句话")
+            raise HTTPException(404, "메시지를 찾을 수 없어요.")
         brought = body.own_keys.brought() if body.own_keys else BroughtKeys()
         voice_id = characters[conversation.character_id].voice_id
         try:

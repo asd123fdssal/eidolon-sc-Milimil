@@ -51,6 +51,6 @@ async def test_off_nothing_is_read_or_saved_and_the_admin_turning_it_on_brings_i
     assert turned_off.json()["schedule"]["override"] == {"enabled": False}
     assert read_off.json() == {"enabled": False}
     assert saving_off.status_code == 409
-    assert saving_off.json() == {"detail": "日程暂时没有开放", "schedule_closed": True}
+    assert saving_off.json() == {"detail": "지금은 일정 기능을 사용할 수 없어요.", "schedule_closed": True}
     assert refused.status_code == 422
     assert read_on["this_week"]["placements"] == [placed("lesson", 4, 0)]

@@ -241,10 +241,10 @@ async def test_a_card_whose_try_fails_is_not_saved_saying_why(
     without_key = await client.put(GPT_CARD, json={k: v for k, v in CARD.items() if k != "api_key"})
 
     assert refused.status_code == 422
-    assert refused.json()["detail"].startswith("试调失败，没有保存：")
+    assert refused.json()["detail"].startswith("테스트에 실패해 저장하지 않았어요. ")
     assert "400" in refused.json()["detail"]
     assert without_key.status_code == 422
-    assert "GPT Image 的 key" in without_key.json()["detail"]
+    assert "GPT Image API 키" in without_key.json()["detail"]
     assert (await client.get(CONFIG)).json()["gpt_image"]["status"] == "env"
 
 

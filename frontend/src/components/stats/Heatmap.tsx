@@ -53,7 +53,7 @@ export function Heatmap({ heatmap }: { heatmap: Stats["heatmap"] }) {
         width="100%"
         height={MONTH_ROW + step * 7 - GAP}
         role="img"
-        aria-label={`${t.heatmapLabel}，${t.cameOn(cameOn)}`}
+        aria-label={`${t.heatmapLabel}, ${t.cameOn(cameOn)}`}
         onMouseLeave={() => setHovered(null)}
         className="block text-xs"
       >

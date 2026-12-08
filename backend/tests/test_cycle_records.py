@@ -122,7 +122,7 @@ async def test_a_first_day_after_today_where_the_producer_is_is_refused(
     tomorrow_there = await add(client, "2026-10-27")
 
     assert in_shanghai.status_code == 422
-    assert in_shanghai.json() == {"detail": "不能记未来", "reason": "future"}
+    assert in_shanghai.json() == {"detail": "미래 날짜에는 기록할 수 없어요.", "reason": "future"}
     assert in_auckland.status_code == 200
     assert tomorrow_there.json()["reason"] == "future"
 
@@ -166,7 +166,7 @@ async def test_overlapping_another_of_hers_is_refused_but_ending_the_day_before_
 
     assert overlapping.status_code == 422
     assert overlapping.json() == {
-        "detail": "和 10月1日 那次重叠了，要改就编辑那一次", "reason": "overlap",
+        "detail": "10월 1일에 시작한 기록과 겹쳐요. 그날의 기록을 수정해 주세요.", "reason": "overlap",
         "overlapping": first,
     }
     assert (touching.status_code, before_it.status_code) == (200, 200)

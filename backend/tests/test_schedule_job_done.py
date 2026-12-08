@@ -187,9 +187,9 @@ async def test_in_a_cooldown_it_raises_her_the_same_out_of_it_at_the_thaw_line(
     await read(client)
 
     assert (affinity(database), affinity(database, "kogane")) == (10.1, 0.5)
-    assert (await status(client)).json() == {"tier": "cold", "cooldown_until": None}
+    assert (await status(client)).json() == {"tier": "cold", "value": 10.1, "cooldown_until": None}
     assert (await status(client, "kogane")).json() == {
-        "tier": "cold", "cooldown_until": (clock.now + timedelta(days=0.95)).isoformat(),
+        "tier": "cold", "value": 0.5, "cooldown_until": (clock.now + timedelta(days=0.95)).isoformat(),
     }
 
 

@@ -36,6 +36,6 @@ describe("clock", () => {
 describe("showTime", () => {
   it("says when it is the time left", () => {
     expect(showTime({ kind: "elapsed", seconds: 201 })).toBe("03:21");
-    expect(showTime({ kind: "remaining", seconds: 42 })).toBe("还剩 00:42");
+    expect(showTime({ kind: "remaining", seconds: 42 })).toBe("남은 시간 00:42");
   });
 });

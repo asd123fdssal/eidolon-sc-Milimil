@@ -168,7 +168,7 @@ async def test_a_call_whose_voice_services_cannot_be_made_is_refused_and_does_no
     res = await browser.call(client, conversation_id=conversation_id)
 
     assert res.status_code == 500
-    assert res.json()["detail"] == "无法建立通话"
+    assert res.json()["detail"] == "통화를 연결하지 못했어요."
     speech.down = False
     async with open_browser() as again:
         assert (await again.call(client, conversation_id=conversation_id)).status_code == 200

@@ -61,9 +61,9 @@ def coming_in(drink_id: str = "sugar-rush") -> list[str]:
     """Her coming in and ordering the drink by name, as the first call writes it."""
     drink = CATALOG.drinks[drink_id]
     return [
-        her("こんばんは。", "晚上好。", "happy"),
-        producer("欢迎。"),
-        her(f"{drink.name_ja}をください。", f"请给我一杯 {drink.name}。", order=True),
+        her("こんばんは。", "안녕하세요.", "happy"),
+        producer("어서 와요."),
+        her(f"{drink.name_ja}をください。", f"{drink.name} 한 잔 주세요.", order=True),
     ]
 
 
@@ -76,11 +76,11 @@ def reacting(drink_id: str) -> list[str]:
     marked as her order, as a call after a drink writes it."""
     drink = CATALOG.drinks[drink_id]
     return [
-        her("おいしい！", "好喝！", "happy"), producer("那就好。"),
-        her(f"次は{drink.name_ja}。", f"下一杯要 {drink.name}。"),
+        her("おいしい！", "맛있어요!", "happy"), producer("다행이네요."),
+        her(f"次は{drink.name_ja}。", f"이번엔 {drink.name} 한 잔이요."),
     ]
 
-PARTING = [her("ごちそうさま。", "多谢款待。"), producer("路上小心。")]
+PARTING = [her("ごちそうさま。", "잘 마셨어요."), producer("조심해서 가요.")]
 """Her reaction to the last drink and her farewell."""
 
 
@@ -141,19 +141,19 @@ async def test_a_visit_comes_in_orders_is_served_each_drink_and_says_goodbye(
 
     assert came_in[0] == {"type": "visit", "visit_id": visit_id, "character_id": "mano"}
     assert came_in[1:] == [
-        {"type": "line", "speaker": "her", "emotion": "happy", "ja": "こんばんは。", "zh": "晚上好。"},
-        {"type": "line", "speaker": "producer", "zh": "欢迎。"},
+        {"type": "line", "speaker": "her", "emotion": "happy", "ja": "こんばんは。", "zh": "안녕하세요."},
+        {"type": "line", "speaker": "producer", "zh": "어서 와요."},
         {
             "type": "line", "speaker": "her", "emotion": "calm", "ja": "シュガーラッシュをください。",
-            "zh": "请给我一杯 Sugar Rush。", "order": True,
+            "zh": "Sugar Rush 한 잔 주세요.", "order": True,
         },
-        {"type": "memo", "text": "她要 Sugar Rush。"},
+        {"type": "memo", "text": "Sugar Rush 한 잔"},
         {"type": "waiting"},
     ]
-    assert first[0] == {"type": "line", "speaker": "producer", "zh": "请慢用。"}
+    assert first[0] == {"type": "line", "speaker": "producer", "zh": "맛있게 드세요."}
     assert kinds(first[1:]) == ["line:her", "line:producer", "line:her", "memo", "waiting"]
     assert first[3]["order"] is True  # her last line, none marked
-    assert first[4] == {"type": "memo", "text": "她要 Sparkle Star。"}
+    assert first[4] == {"type": "memo", "text": "Sparkle Star 한 잔"}
     assert kinds(last) == ["line:producer", "line:her", "line:producer", "done"]
     assert last[-1] == {"type": "done", "rewarded": None}
     assert len(llm.prompts) == 3  # as many as the drinks, and one more
@@ -310,10 +310,10 @@ async def test_closed_no_one_comes_in_but_a_visit_under_way_goes_on(
 async def test_her_lines_are_read_as_forgivingly_as_they_can_be(make_client: ClientFactory):
     written = [
         "好的，下面是这一段：\n<her emo", 'tion="smug"><ja>ふふ。</ja></her>',
-        "<her><zh>只有字幕</zh></her>", "<produ", "cer>来了。</producer>（她笑了）",
-        "<producer><ja>どうぞ。</ja><zh>请。</zh></producer>", producer("それは光栄だ。"),
-        producer("「ちゃんぽん」好吃吗？"), producer("晚上好，はづきさん。"),
-        producer("書道、また本格的にやるの？"), her("シュガーラッシュで。", "就 Sugar Rush。"), "\n以上。",
+        "<her><zh>只有字幕</zh></her>", "<produ", "cer>왔어요.</producer>（她笑了）",
+        "<producer><ja>どうぞ。</ja><zh>여기요.</zh></producer>", producer("それは光栄だ。"),
+        producer("‘ちゃんぽん’은 맛있어요?"), producer("안녕하세요, はづきさん."),
+        producer("書道、また本格的にやるの？"), her("シュガーラッシュで。", "Sugar Rush로 할게요."), "\n以上。",
     ]
 
     client = make_client(FakeLLM(written), random=FakeRandom(0, 0, 0, 0, 0, 0))
@@ -322,15 +322,15 @@ async def test_her_lines_are_read_as_forgivingly_as_they_can_be(make_client: Cli
 
     assert came[1:] == [
         {"type": "line", "speaker": "her", "emotion": "calm", "ja": "ふふ。", "zh": "ふふ。"},
-        {"type": "line", "speaker": "producer", "zh": "来了。"},
-        {"type": "line", "speaker": "producer", "zh": "请。"},
-        {"type": "line", "speaker": "producer", "zh": "「ちゃんぽん」好吃吗？"},
-        {"type": "line", "speaker": "producer", "zh": "晚上好，はづきさん。"},
+        {"type": "line", "speaker": "producer", "zh": "왔어요."},
+        {"type": "line", "speaker": "producer", "zh": "여기요."},
+        {"type": "line", "speaker": "producer", "zh": "‘ちゃんぽん’은 맛있어요?"},
+        {"type": "line", "speaker": "producer", "zh": "안녕하세요, はづきさん."},
         {
             "type": "line", "speaker": "her", "emotion": "calm", "ja": "シュガーラッシュで。",
-            "zh": "就 Sugar Rush。", "order": True,
+            "zh": "Sugar Rush로 할게요.", "order": True,
         },
-        {"type": "memo", "text": "她要 Sugar Rush。"},
+        {"type": "memo", "text": "Sugar Rush 한 잔"},
         {"type": "waiting"},
     ]
 
@@ -359,7 +359,7 @@ async def test_every_call_tells_her_who_she_is_this_visit_what_came_before_and_w
     assert "VA-283" in shared and "具体年龄" in shared and "不往暧昧和色情的方向走" in shared
     assert "别人的生日和节日不用特意提" in shared
     assert "order=\"true\"" in shared and "一来一回" in shared
-    assert "制作人的台词只用中文写" in shared
+    assert "制作人的台词只用韩文写" in shared
     assert "小林" in about
     reason, topic = listed.reasons[0], listed.topics[0]
     assert reason.note in about and topic.note in about

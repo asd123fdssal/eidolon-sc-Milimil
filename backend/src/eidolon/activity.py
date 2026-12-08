@@ -1626,7 +1626,7 @@ def error_kind(error: BaseException) -> ErrorKind:
             return "refused"
         if status >= 500:
             return "server_error"
-    if "无法解析" in str(error):
+    if "해석할 수 없어요" in str(error) or "无法解析" in str(error):
         return "unreadable"
     return "other"
 
@@ -1634,8 +1634,8 @@ def error_kind(error: BaseException) -> ErrorKind:
 def _statuses(message: str) -> list[int]:
     """The HTTP statuses a service's error message names: "返回 503", or "402 Payment
     Required" at its start."""
-    found = [int(s) for s in re.findall(r"返回 (\d{3})\b", message)]
-    if (lead := re.search(r"(?:^|：)(\d{3}) [A-Z]", message)) is not None:
+    found = [int(s) for s in re.findall(r"(?:응답|返回) (\d{3})\b", message)]
+    if (lead := re.search(r"(?:^|：|: |\. )(\d{3}) [A-Z]", message)) is not None:
         found.append(int(lead.group(1)))
     return found
 

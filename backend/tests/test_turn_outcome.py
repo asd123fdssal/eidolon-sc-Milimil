@@ -23,7 +23,7 @@ from tests.fakes import FakeClock
 SAID = UserSaid("在吗")
 DELTA = SegmentDelta(0, "zh", "好的")
 DONE = TurnDone(Message(1, "character", None, "はいっ", "好的", "2026-10-08T00:00:00+00:00"))
-FAILED = TurnFailed("角色暂时无法回复，请稍后再试。")
+FAILED = TurnFailed("아이돌이 지금은 답장할 수 없어요. 잠시 후 다시 시도해 주세요.")
 REJECTED = TurnRejected("随便怎么说都行")
 
 

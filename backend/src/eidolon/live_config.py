@@ -179,7 +179,7 @@ CALL_EFFORT = "call_reasoning_effort"
 CONNECTION_FIELDS = ("protocol", "base_url", "api_key", "model")
 """Where a model is and which: what the memory model has of the chat model it follows."""
 
-FOLLOWING = "记忆模型跟随对话模型，用它自己的思考强度和额外请求参数不行："
+FOLLOWING = "기억 모델이 대화 모델의 설정을 따를 때는 기억 모델 전용 추론 강도나 추가 요청 매개변수를 사용할 수 없어요: "
 """Before why the memory model following the chat model would not work on it."""
 
 FOR_MODEL = "for_model"
@@ -192,14 +192,14 @@ MAX_REASON_LENGTH = 300
 """How much of the service's own error message the admin is shown."""
 
 READ_ONLY: dict[str, str] = {
-    "admins": "改错了会把自己锁在门外，被攻破的后台也能借它把别人加成管理者，只能在服务器上改。",
-    "secret_key": "后台保存的 key 用它加密，封禁名单也靠它，换了就都解不开、认不出，只能在服务器上改。",
-    "oauth": "登录靠它，改错了谁都进不了后台去修。",
-    "domain": "改了以后登录回调、Cookie 和 HTTPS 证书都要跟着变，需要重新部署。",
-    "webrtc": "通话的连接方式由服务器和防火墙一起决定，需要在服务器上改。",
-    "backup": "备份去哪、用什么加密，关系到数据能不能找回，只能在服务器上改。",
-    "paths": "数据库和角色配置的位置，进程启动时就定了。",
-    "embedding": "换了向量化的服务或模型，所有向量都要重新计算（eidolon reembed），不能在运行中切换。",
+    "admins": "관리자 목록을 잘못 바꾸면 관리자 본인도 접근할 수 없어요. 관리자 페이지가 탈취되면 다른 사용자에게 권한을 줄 수 있어 서버에서만 변경할 수 있어요.",
+    "secret_key": "저장한 API 키 암호화와 차단 목록 식별에 사용해요. 변경하면 기존 키를 복호화하거나 차단 사용자를 식별할 수 없어 서버에서만 변경할 수 있어요.",
+    "oauth": "로그인에 사용하는 설정이에요. 잘못 바꾸면 관리자 페이지에 로그인해 복구할 수 없어요.",
+    "domain": "도메인을 바꾸면 로그인 콜백, 쿠키, HTTPS 인증서도 변경하고 다시 배포해야 해요.",
+    "webrtc": "통화 연결은 서버와 방화벽 설정에 따라 결정돼요. 서버에서 변경해 주세요.",
+    "backup": "백업 위치와 암호화 설정은 데이터 복구에 필요해요. 서버에서만 변경할 수 있어요.",
+    "paths": "데이터베이스와 캐릭터 설정 파일 위치는 서버를 시작할 때 정해져요.",
+    "embedding": "임베딩 서비스나 모델을 바꾸면 모든 벡터를 다시 계산해야 해요(eidolon reembed). 서버가 실행 중일 때는 전환할 수 없어요.",
 }
 """What the admin console only shows, and why it cannot change it."""
 
@@ -227,7 +227,7 @@ class KeysReadOnly(Exception):
     """The deployment has no `EIDOLON_SECRET_KEY` to encrypt keys with."""
 
     def __init__(self) -> None:
-        super().__init__("这个部署没有设置 EIDOLON_SECRET_KEY，key 只能在 .env 里修改")
+        super().__init__("EIDOLON_SECRET_KEY가 설정되지 않아 API 키는 .env에서만 변경할 수 있어요.")
 
 
 class Unavailable(Exception):
@@ -450,9 +450,9 @@ class _TTS(_Item):
 
     async def tried(self, values: Values) -> tuple[Values, Any]:
         if not values["api_key"]:
-            raise ConfigRejected("还没有语音合成的 key，请填写")
+            raise ConfigRejected("음성 합성 API 키를 입력해 주세요.")
         if values["model"] not in FISH_AUDIO_MODELS:  # kept before there was a list
-            raise ConfigRejected(f"语音合成的模型只能是 {'、'.join(FISH_AUDIO_MODELS)}，而不是 {values['model']}")
+            raise ConfigRejected(f"음성 합성 모델은 다음 중 하나여야 해요: {', '.join(FISH_AUDIO_MODELS)}. 입력한 값: {values['model']}")
         await self.c._check_speech(
             lambda check: check.check_tts(values["api_key"], values["model"], own=False)
         )
@@ -484,7 +484,7 @@ class _STT(_Item):
         provider = values["provider"]
         api_key = values[STT_KEY_FIELDS[provider]]
         if not api_key:
-            raise ConfigRejected("还没有这家语音识别的 key，请填写")
+            raise ConfigRejected("선택한 음성 인식 서비스의 API 키를 입력해 주세요.")
         key = await self.c._check_speech(
             lambda check: check.check_stt(provider, api_key, own=False)
         )
@@ -523,7 +523,7 @@ class _Image(_Item):
         if values == self.c.effective(self.name):
             return values, None
         if not values["api_key"]:
-            raise ConfigRejected("还没有生图的 key，请填写")
+            raise ConfigRejected("이미지 생성 API 키를 입력해 주세요.")
         try:
             await try_image_service(ImageGenerator(_image(values), self.c._images))
         except ImageFailed as e:
@@ -558,7 +558,7 @@ class _GptImage(_Item):
         if values == self.c.effective(self.name):
             return values, None
         if not values["api_key"]:
-            raise ConfigRejected("还没有 GPT Image 的 key，请填写")
+            raise ConfigRejected("GPT Image API 키를 입력해 주세요.")
         try:
             await try_gpt_image(GptImageGenerator(_gpt_image(values), self.c._gpt_images))
         except ImageFailed as e:
@@ -573,8 +573,8 @@ class _Judge(_Item):
     _per_service = ("api_key", "account_id", "workspace_id", "region")
     """What each service has of its own, and another cannot use."""
     unavailable_reason = (
-        ".env 里没有配置判断模型，检索、记忆和通话中的情绪判断在启动时就关掉了；"
-        "要启用，请在 .env 里配置后重启"
+        ".env에 판정 모델이 없어 서버 시작 시 검색, 기억, 통화 중 감정 판정이 꺼졌어요. "
+        "사용하려면 .env에 판정 모델을 설정한 뒤 서버를 다시 시작해 주세요."
     )
 
     def available(self) -> bool:
@@ -604,21 +604,21 @@ class _Judge(_Item):
                 if field not in change:
                     values[field] = env[field] if env["provider"] == provider else None
             if "api_key" not in change and values["api_key"] is None:
-                raise ConfigInvalid("换了判断模型的服务，需要填写它的 key")
+                raise ConfigInvalid("판정 모델 제공업체를 변경하려면 새 업체의 API 키를 입력해 주세요.")
         if provider != "cloudflare":
             values["account_id"] = None
         if provider != "bailian":
             values["workspace_id"] = values["region"] = None
         if provider == "cloudflare":
             if not values["account_id"]:
-                raise ConfigInvalid("Cloudflare 需要填写账号 ID（account_id）")
+                raise ConfigInvalid("Cloudflare 계정 ID(account_id)를 입력해 주세요.")
             if values["model"] not in CLOUDFLARE_JUDGE_MODELS:
                 raise ConfigInvalid(
-                    f"Cloudflare 的判断模型只能是 {'、'.join(CLOUDFLARE_JUDGE_MODELS)}"
+                    f"지원하는 Cloudflare 판정 모델: {', '.join(CLOUDFLARE_JUDGE_MODELS)}"
                 )
         if provider == "bailian":
             if not values["workspace_id"]:
-                raise ConfigInvalid("阿里云百炼需要填写业务空间 ID（workspace_id）")
+                raise ConfigInvalid("Alibaba Cloud Bailian의 워크스페이스 ID(workspace_id)를 입력해 주세요.")
             values["region"] = values["region"] or DEFAULT_BAILIAN_JUDGE_REGION
         return values
 
@@ -670,7 +670,7 @@ class _Rerank(_Item):
     name = RERANK
     fields = ("references", "memories")
     stored = (FOR_MODEL,)
-    unavailable_reason = ".env 里没有配置重排（SILICONFLOW_API_KEY），检索和记忆在启动时就关掉了"
+    unavailable_reason = ".env에 검색 결과 재정렬 키(SILICONFLOW_API_KEY)가 없어 서버 시작 시 검색과 기억이 꺼졌어요."
 
     def available(self) -> bool:
         return self.c.settings.rerank is not None
@@ -686,15 +686,15 @@ class _Rerank(_Item):
 
 
 LIMIT_LABELS = {
-    "turns_per_hour": "每小时回合数",
-    "calls_per_hour": "每小时通话次数",
-    "photos_per_hour": "每小时照片数",
-    "visits_per_hour": "每小时光顾次数",
-    "read_alouds_per_hour": "每小时朗读次数",
-    "call_minutes": "单次通话的时长上限（分钟）",
-    "turns_per_call": "单次通话的回合上限",
-    "concurrent_calls": "同时进行的通话数上限",
-    "history_turns": "带上的历史回合数",
+    "turns_per_hour": "시간당 텍스트 대화 횟수",
+    "calls_per_hour": "시간당 통화 횟수",
+    "photos_per_hour": "시간당 사진 수",
+    "visits_per_hour": "시간당 바 방문 횟수",
+    "read_alouds_per_hour": "시간당 낭독 횟수",
+    "call_minutes": "통화 한 번당 최대 시간(분)",
+    "turns_per_call": "통화 한 번당 최대 대화 횟수",
+    "concurrent_calls": "최대 동시 통화 수",
+    "history_turns": "대화에 포함할 이전 대화 횟수",
 }
 """The limits, as the admin console names them; each a whole number, 0 for no limit."""
 
@@ -703,13 +703,13 @@ EXEMPTING_FIELDS: dict[Service, str] = {s: f"exempting_{s}" for s in EXEMPTING_S
 「免限额密钥」); true or false, never all false."""
 
 EXEMPTING_LABELS: dict[str, str] = {
-    EXEMPTING_FIELDS["llm"]: "免限额密钥的 LLM 开关",
-    EXEMPTING_FIELDS["tts"]: "免限额密钥的语音合成开关",
-    EXEMPTING_FIELDS["stt"]: "免限额密钥的语音识别开关",
+    EXEMPTING_FIELDS["llm"]: "이용 한도 면제용 LLM 키 설정",
+    EXEMPTING_FIELDS["tts"]: "이용 한도 면제용 음성 합성 키 설정",
+    EXEMPTING_FIELDS["stt"]: "이용 한도 면제용 음성 인식 키 설정",
 }
 """The exempting keys' switches, as the admin console names them."""
 
-NO_EXEMPTING_KEYS = "免限额密钥至少要选一项；想取消限额，请把每小时的回合数和通话次数设成不限"
+NO_EXEMPTING_KEYS = "이용 한도 면제에 사용할 키를 하나 이상 선택해 주세요. 한도를 없애려면 시간당 텍스트 대화와 통화 횟수를 ‘무제한’으로 설정하세요."
 
 
 class _Limits(_Item):
@@ -740,11 +740,11 @@ class _Limits(_Item):
             if field in EXEMPTING_LABELS:
                 if not isinstance(value, bool):
                     raise ConfigInvalid(
-                        f"{EXEMPTING_LABELS[field]}需要是 true 或 false，而不是 {value!r}"
+                        f"{EXEMPTING_LABELS[field]} 값은 true 또는 false여야 해요. 입력한 값: {value!r}"
                     )
             elif isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ConfigInvalid(
-                    f"{LIMIT_LABELS[field]}需要是非负整数（0 表示不限），而不是 {value!r}"
+                    f"{LIMIT_LABELS[field]} 값은 0 이상의 정수여야 해요. 0은 무제한이에요. 입력한 값: {value!r}"
                 )
         values = current | change
         if not _any_exempting(values):
@@ -769,8 +769,8 @@ class _Affinity(_Item):
     name = AFFINITY
     fields = ("enabled",)
     unavailable_reason = (
-        ".env 里没有配置判断模型，好感度要靠它判断，在启动时就关掉了；"
-        "要启用，请在 .env 里配置判断模型后重启"
+        ".env에 판정 모델이 없어 서버 시작 시 호감도 기능이 꺼졌어요. "
+        "사용하려면 .env에 판정 모델을 설정한 뒤 서버를 다시 시작해 주세요."
     )
 
     def available(self) -> bool:
@@ -781,7 +781,7 @@ class _Affinity(_Item):
 
     def candidate(self, current: Values, change: Values) -> Values:
         if not isinstance(change.get("enabled"), bool):
-            raise ConfigInvalid(f"好感度和礼物需要是 true 或 false，而不是 {change.get('enabled')!r}")
+            raise ConfigInvalid(f"호감도와 선물 설정은 true 또는 false여야 해요. 입력한 값: {change.get('enabled')!r}")
         return current | change
 
 
@@ -798,10 +798,10 @@ class _ReachOuts(_Item):
 
     def candidate(self, current: Values, change: Values) -> Values:
         if "enabled" in change and not isinstance(change["enabled"], bool):
-            raise ConfigInvalid(f"搭话需要是 true 或 false，而不是 {change['enabled']!r}")
+            raise ConfigInvalid(f"먼저 말 걸기 설정은 true 또는 false여야 해요. 입력한 값: {change['enabled']!r}")
         per_day = change.get("per_day", current["per_day"])
         if isinstance(per_day, bool) or not isinstance(per_day, int) or per_day < 1:
-            raise ConfigInvalid(f"每位用户每天最多几次搭话需要是正整数，而不是 {per_day!r}")
+            raise ConfigInvalid(f"사용자 한 명에게 하루 동안 먼저 말을 걸 수 있는 횟수는 양의 정수여야 해요. 입력한 값: {per_day!r}")
         return current | change
 
 
@@ -817,7 +817,7 @@ class _Letters(_Item):
 
     def candidate(self, current: Values, change: Values) -> Values:
         if not isinstance(change.get("enabled"), bool):
-            raise ConfigInvalid(f"信需要是 true 或 false，而不是 {change.get('enabled')!r}")
+            raise ConfigInvalid(f"편지 설정은 true 또는 false여야 해요. 입력한 값: {change.get('enabled')!r}")
         return current | change
 
 
@@ -838,15 +838,15 @@ class _Moments(_Item):
 
     def candidate(self, current: Values, change: Values) -> Values:
         if "enabled" in change and not isinstance(change["enabled"], bool):
-            raise ConfigInvalid(f"朋友圈需要是 true 或 false，而不是 {change['enabled']!r}")
+            raise ConfigInvalid(f"피드 설정은 true 또는 false여야 해요. 입력한 값: {change['enabled']!r}")
         per_day = change.get("per_day", current["per_day"])
         if isinstance(per_day, bool) or not isinstance(per_day, int) or per_day < 1:
-            raise ConfigInvalid(f"每位用户每天最多几条动态需要是正整数，而不是 {per_day!r}")
+            raise ConfigInvalid(f"사용자 한 명의 피드에 하루 동안 올릴 수 있는 게시물 수는 양의 정수여야 해요. 입력한 값: {per_day!r}")
         if "map" in change and change["map"] not in MAP_SITES:
-            raise ConfigInvalid(f"地图需要是 {'、'.join(MAP_SITES)} 之一，而不是 {change['map']!r}")
+            raise ConfigInvalid(f"지도 서비스는 다음 중 하나여야 해요: {', '.join(MAP_SITES)}. 입력한 값: {change['map']!r}")
         replies = change.get("replies_per_day", current["replies_per_day"])
         if isinstance(replies, bool) or not isinstance(replies, int) or replies < 1:
-            raise ConfigInvalid(f"每位用户每天最多回几条评论需要是正整数，而不是 {replies!r}")
+            raise ConfigInvalid(f"사용자 한 명의 댓글에 하루 동안 달 수 있는 답글 수는 양의 정수여야 해요. 입력한 값: {replies!r}")
         return current | change
 
 
@@ -882,14 +882,14 @@ class _QWeather(_Item):
     def candidate(self, current: Values, change: Values) -> Values:
         for field, value in change.items():
             if not isinstance(value, str) or not value:
-                raise ConfigInvalid(f"和风天气的 {field} 不能为空")
+                raise ConfigInvalid(f"QWeather의 {field} 항목을 입력해 주세요.")
         return current | change
 
     async def tried(self, values: Values) -> tuple[Values, Any]:
         if values == self.c.effective(self.name):
             return values, None
         if missing := [f for f in QWEATHER_FIELDS if not values[f]]:
-            raise ConfigRejected(f"和风天气还缺 {'、'.join(missing)}，请填写")
+            raise ConfigRejected(f"QWeather를 사용하려면 다음 항목을 입력해 주세요: {', '.join(missing)}")
         try:
             await self.c.qweather.tried(_qweather(values))
         except QWeatherFailed as e:
@@ -909,7 +909,7 @@ class _Schedule(_Item):
 
     def candidate(self, current: Values, change: Values) -> Values:
         if not isinstance(change.get("enabled"), bool):
-            raise ConfigInvalid(f"日程需要是 true 或 false，而不是 {change.get('enabled')!r}")
+            raise ConfigInvalid(f"일정 설정은 true 또는 false여야 해요. 입력한 값: {change.get('enabled')!r}")
         return current | change
 
 
@@ -925,7 +925,7 @@ class _Cycles(_Item):
 
     def candidate(self, current: Values, change: Values) -> Values:
         if not isinstance(change.get("enabled"), bool):
-            raise ConfigInvalid(f"周期需要是 true 或 false，而不是 {change.get('enabled')!r}")
+            raise ConfigInvalid(f"생리 주기 설정은 true 또는 false여야 해요. 입력한 값: {change.get('enabled')!r}")
         return current | change
 
 
@@ -941,24 +941,24 @@ class _Bar(_Item):
 
     def candidate(self, current: Values, change: Values) -> Values:
         if not isinstance(change.get("enabled"), bool):
-            raise ConfigInvalid(f"酒吧需要是 true 或 false，而不是 {change.get('enabled')!r}")
+            raise ConfigInvalid(f"바 설정은 true 또는 false여야 해요. 입력한 값: {change.get('enabled')!r}")
         return current | change
 
 
 PROXY_LABELS: dict[ProxiedService, str] = {
-    "chat_llm": "扮演角色的 LLM",
-    "memory_llm": "后台模型",
-    "judge": "判断模型",
-    "embedding": "向量化",
-    "rerank": "重排",
-    "tts": "语音合成",
-    "stt": "语音识别",
-    "image": "生图",
+    "chat_llm": "캐릭터 대화 LLM",
+    "memory_llm": "백그라운드 모델",
+    "judge": "판정 모델",
+    "embedding": "임베딩",
+    "rerank": "검색 결과 재정렬",
+    "tts": "음성 합성",
+    "stt": "음성 인식",
+    "image": "이미지 생성",
     "gpt_image": "GPT Image",
-    "own_llm": "自带的 LLM",
-    "own_tts": "自带的语音合成",
-    "own_stt": "自带的语音识别",
-    "own_image": "自带的生图",
+    "own_llm": "개인 LLM",
+    "own_tts": "개인 음성 합성",
+    "own_stt": "개인 음성 인식",
+    "own_image": "개인 이미지 생성",
 }
 """What may go through the proxy, as the admin console names it."""
 
@@ -1009,7 +1009,7 @@ class _Proxy(_Item):
     def candidate(self, current: Values, change: Values) -> Values:
         values = current | change
         if values["enabled"] and not values["url"]:
-            raise ConfigInvalid("打开代理需要填写代理地址")
+            raise ConfigInvalid("프록시를 켜려면 프록시 주소를 입력해 주세요.")
         return values
 
     async def tried(self, values: Values) -> tuple[Values, Any]:
@@ -1050,10 +1050,10 @@ class _ServiceStatus(_Item):
             if field == "window_minutes":
                 if isinstance(value, bool) or value not in STATUS_WINDOWS:
                     raise ConfigInvalid(
-                        f"统计时段只能是 {'、'.join(map(str, STATUS_WINDOWS))} 分钟，而不是 {value!r}"
+                        f"집계 시간은 다음 분 단위 값 중 하나여야 해요: {', '.join(map(str, STATUS_WINDOWS))}. 입력한 값: {value!r}"
                     )
             elif not isinstance(value, bool):
-                raise ConfigInvalid(f"显示与否需要是 true 或 false，而不是 {value!r}")
+                raise ConfigInvalid(f"표시 여부는 true 또는 false여야 해요. 입력한 값: {value!r}")
         return current | change
 
 
@@ -1070,7 +1070,7 @@ class _Registration(_Item):
     def candidate(self, current: Values, change: Values) -> Values:
         if change.get("mode") not in REGISTRATIONS:
             raise ConfigInvalid(
-                f"注册方式只能是 {'、'.join(REGISTRATIONS)}，而不是 {change.get('mode')!r}"
+                f"가입 방식은 다음 중 하나여야 해요: {', '.join(REGISTRATIONS)}. 입력한 값: {change.get('mode')!r}"
             )
         return current | change
 
@@ -1412,10 +1412,10 @@ class LiveConfig:
         if not api_key:
             current = self.effective(name)
             if _bare(base_url) != _bare(current["base_url"] or ""):
-                raise ConfigRejected("换了接口地址，要先填这家的 API key")
+                raise ConfigRejected("API 주소를 바꾸려면 새 제공업체의 API 키를 입력해 주세요.")
             api_key = current["api_key"]
             if not api_key:
-                raise ConfigRejected("还没有 API key，请填写")
+                raise ConfigRejected("API 키를 입력해 주세요.")
         try:
             return await self._clients.list_models(name, protocol, base_url, api_key)
         except LLMError as e:
@@ -1529,8 +1529,8 @@ class LiveConfig:
             failure = self._failures.get(name)
             if override is not None and failure is None and not self._bound_holds(item):
                 failure = (
-                    f"这项覆盖是为 {override.get(FOR_MODEL)} 设的，现在用的是"
-                    f" {item.bound_model()}，所以没有生效"
+                    f"이 설정은 {override.get(FOR_MODEL)} 모델에만 적용돼요. 현재 모델은"
+                    f" {item.bound_model()}이므로 이 설정을 적용하지 않았어요."
                 )
             status: Status = "failed" if failure else "env" if override is None else "overridden"
             entry = {
@@ -1629,7 +1629,10 @@ class LiveConfig:
             )
         env = self.settings.judge
         base_url = env.base_url if isinstance(env, JevSettings) else DEFAULT_JEV_BASE_URL
-        return JevSettings(values["api_key"], values["model"], base_url)
+        return JevSettings(
+            values["api_key"], values["model"], base_url,
+            local=isinstance(env, JevSettings) and env.local,
+        )
 
     def _memory_follows(self) -> bool:
         """Whether the memory model is the chat model in effect: `.env` has it nowhere
@@ -1677,7 +1680,7 @@ class LiveConfig:
 
     async def _check_speech(self, check: Callable[[KeyCheck], Any]) -> Any:
         if self._speech is None:
-            raise ConfigRejected("这个部署没有语音服务")
+            raise ConfigRejected("이 서버에는 음성 서비스가 설정되어 있지 않아요.")
         try:
             return await check(self._speech)
         except OwnKeyRejected as e:
@@ -1725,13 +1728,13 @@ class LiveConfig:
         failed: list[str] = []
         for (service, url), result in zip(targets.items(), results, strict=True):
             if isinstance(result, Unreachable):
-                way = "经代理" if after.proxy_for(service) else "直连"
+                way = "프록시 사용" if after.proxy_for(service) else "직접 연결"
                 host = urlsplit(url).hostname
-                failed.append(f"{PROXY_LABELS[service]}（{way}）连 {host} 不通：{result}")
+                failed.append(f"{PROXY_LABELS[service]}({way}): {host}에 연결하지 못했어요. {result}")
             elif isinstance(result, BaseException):
                 raise result
         if failed:
-            raise ConfigRejected("；".join(failed)[:MAX_REASON_LENGTH])
+            raise ConfigRejected(" / ".join(failed)[:MAX_REASON_LENGTH])
 
     def _in_effect(self, item: _Item, model: str | None = None) -> bool:
         return (
@@ -1763,12 +1766,12 @@ class LiveConfig:
                 continue
             if field in item.secrets:
                 if self._cipher is None:
-                    raise _Unreadable("没有设置 EIDOLON_SECRET_KEY，后台保存的 key 无法解密")
+                    raise _Unreadable("EIDOLON_SECRET_KEY가 없어 관리자 페이지에 저장한 키를 복호화할 수 없어요.")
                 try:
                     values[field] = self._cipher.decrypt(row.value.encode()).decode()
                 except InvalidToken:
                     raise _Unreadable(
-                        "后台保存的 key 无法解密（EIDOLON_SECRET_KEY 改过），请重新填写"
+                        "EIDOLON_SECRET_KEY가 변경되어 저장한 API 키를 복호화할 수 없어요. 키를 다시 입력해 주세요."
                     ) from None
             else:
                 values[field] = json.loads(row.value)
@@ -1964,7 +1967,7 @@ def _check_ranges(item: _Item, values: Values) -> None:
     if isinstance(item, _JudgeThresholds | _Rerank):
         for field in item.fields:
             if not 0 <= values[field] <= 1:
-                raise ConfigInvalid("阈值需要在 0 到 1 之间")
+                raise ConfigInvalid("기준값은 0 이상 1 이하여야 해요.")
 
 
 def _release(held: list[Lease[Any, Any]]) -> None:

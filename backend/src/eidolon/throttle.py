@@ -56,11 +56,11 @@ class Throttle:
         self._asked[user_id] = asked
         recent = [t for t in asked if now - t < _MINUTE]
         if len(recent) >= self._per_minute:
-            raise Throttled("试得太频繁了", _wait(recent[0] + _MINUTE - now))
+            raise Throttled("시도 간격이 너무 짧아요.", _wait(recent[0] + _MINUTE - now))
         if len(asked) >= self._per_hour:
-            raise Throttled("这一小时试得太多了", _wait(asked[0] + _HOUR - now))
+            raise Throttled("지난 한 시간 동안 허용된 테스트 횟수를 모두 사용했어요.", _wait(asked[0] + _HOUR - now))
         if self._running >= self._at_once:
-            raise Throttled("现在试调的人太多了", 10)
+            raise Throttled("지금은 테스트 중인 사람이 많아요.", 10)
         asked.append(now)
         self._running += 1
         try:

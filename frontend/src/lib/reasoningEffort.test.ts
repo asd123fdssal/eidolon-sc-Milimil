@@ -16,7 +16,7 @@ describe("effortOptions", () => {
       expect(options.map((o) => o.value)).toEqual(effortChoices(protocol));
       expect(options.filter((o) => o.unlisted)).toEqual([]);
     }
-    expect(effortOptions("chat-completions", null)[0]).toEqual({ value: EFFORT_UNSET, label: "不设置", unlisted: false });
+    expect(effortOptions("chat-completions", null)[0]).toEqual({ value: EFFORT_UNSET, label: "설정 안 함", unlisted: false });
   });
 
   it("notes the efforts the catalog does not list, leaving every one to choose", () => {
@@ -24,7 +24,7 @@ describe("effortOptions", () => {
 
     expect(options.map((o) => o.value)).toEqual(effortChoices("chat-completions"));
     expect(options.filter((o) => o.unlisted).map((o) => o.value)).toEqual(["none", "minimal", "medium", "xhigh"]);
-    expect(options.find((o) => o.value === "medium")?.label).toBe("中（medium）");
+    expect(options.find((o) => o.value === "medium")?.label).toBe("중간 (medium)");
   });
 
   it("notes none only where the catalog does not say it turns off by that effort", () => {
@@ -48,16 +48,16 @@ describe("effortHintText", () => {
 
   it("names the catalog's entry, the efforts it lists and how it turns off", () => {
     expect(effortHintText(deepseek)).toBe(
-      "据 models.dev 里 deepseek 的 deepseek-v4-pro：支持低、高、最高；用它自己的开关关闭思考，「关闭」不一定管用，可以改用额外请求参数关。仅供参考，不影响保存。",
+      "models.dev의 deepseek 모델 정보 · deepseek-v4-pro 지원하는 추론 강도: 낮음, 높음, 최대 이 모델에는 별도의 추론 스위치가 있어요. ‘끄기’가 적용되지 않으면 추가 요청 매개변수로 추론을 끄세요. 참고용 정보예요. 설정은 그대로 저장할 수 있어요.",
     );
     expect(effortHintText({ ...deepseek, efforts: ["low", "medium", "high"], turns_off: "by_effort" })).toBe(
-      "据 models.dev 里 deepseek 的 deepseek-v4-pro：支持低、中、高；可以关闭思考。仅供参考，不影响保存。",
+      "models.dev의 deepseek 모델 정보 · deepseek-v4-pro 지원하는 추론 강도: 낮음, 중간, 높음 추론을 끌 수 있어요. 참고용 정보예요. 설정은 그대로 저장할 수 있어요.",
     );
     expect(effortHintText({ ...deepseek, efforts: [], turns_off: null })).toBe(
-      "据 models.dev 里 deepseek 的 deepseek-v4-pro：不按档位调节；不能关闭思考。仅供参考，不影响保存。",
+      "models.dev의 deepseek 모델 정보 · deepseek-v4-pro 추론 강도를 단계별로 조절할 수 없어요. 추론을 끌 수 없어요. 참고용 정보예요. 설정은 그대로 저장할 수 있어요.",
     );
     expect(effortHintText({ ...deepseek, thinks: false, efforts: [], turns_off: null })).toBe(
-      "据 models.dev 里 deepseek 的 deepseek-v4-pro：这个模型不思考。仅供参考，不影响保存。",
+      "models.dev의 deepseek 모델 정보 · deepseek-v4-pro 추론 기능이 없는 모델이에요. 참고용 정보예요. 설정은 그대로 저장할 수 있어요.",
     );
   });
 });

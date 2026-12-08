@@ -44,7 +44,7 @@ async def test_until_they_agree_new_users_are_sent_to_agree_first(
         await client.get("/api/account"),
     ]:
         assert res.status_code == CONSENT_REQUIRED
-        assert "同意" in res.json()["detail"]
+        assert "동의" in res.json()["detail"]
 
 
 async def test_once_they_agree_they_can_talk(

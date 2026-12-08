@@ -65,20 +65,20 @@ _WRITING = """\
 - 上酒后的反应：2 到 4 句，照给你的判定写；上得对不对由判定说了算，不要自己判断。上错了抱怨几句就照常往下聊，不要求重做。
 - 闲聊：8 到 12 句，围着话题聊，来意也往深里说一点；最后一杯后的闲聊短一些，4 到 6 句。
 - 告别：2 到 4 句，收住来意，心情比进门时有了变化，用一句话带出这次喝得怎么样，可以说下次再来。
-- 句数是你和制作人合计的。制作人是在和你聊天：进门、反应和告别里都有他一两句；闲聊里你们一来一回，他接话、追问、说说自己的看法和今天的小事，占三到四成，不要连着好几句都是你在说。他不替你挑饮品、不提议你点什么，只说中文。
+- 句数是你和制作人合计的。制作人是在和你聊天：进门、反应和告别里都有他一两句；闲聊里你们一来一回，他接话、追问、说说自己的看法和今天的小事，占三到四成，不要连着好几句都是你在说。他不替你挑饮品、不提议你点什么，只说韩文。
 - 不写选项，不替制作人做决定，也不写制作人调酒、上酒：那由制作人自己来。
 - 今天、今晚的小事和心情可以即兴；过去的经历，家人、组合伙伴和别的偶像的名字、关系和设定，只用人设和「角色资料」里有的，没有的就说得笼统些，不编具体的名字和事件。"""
 
 _FORMAT = """\
 # 输出格式
-每句台词一组。你的台词用日语，后面附中文字幕，并标上说这句时的表情；制作人的台词只写中文：
-<her emotion="happy"><ja>日语台词</ja><zh>中文字幕</zh></her>
-<producer>制作人的台词</producer>
-<her emotion="calm" order="true"><ja>点单的那句</ja><zh>它的中文字幕</zh></her>
+每句台词一组。你的台词用日语，后面附韩文字幕，并标上说这句时的表情；制作人的台词只写韩文：
+<her emotion="happy"><ja>こんばんは。</ja><zh>안녕하세요.</zh></her>
+<producer>어서 와요.</producer>
+<her emotion="calm" order="true"><ja>甘いのを一杯。</ja><zh>달콤한 걸로 한 잔 주세요.</zh></her>
 - 表情只能是 calm、happy、shy、surprised、sad、angry、thinking 之一。
-- 中文字幕照日语台词完整译出，不增不减；日语台词里不夹英文。
-- 饮品的名字在日语台词里用日文名，在中文字幕里用英文原名，不要翻译。
-- 制作人的台词只用中文写，前面都是日语也一样；不写日语，不套 <ja>、<zh>，不加引号。
+- <zh> 是保留的标签名，内容用自然的韩语。韩文字幕照日语台词完整译出，不增不减；日语台词里不夹英文。
+- 饮品的名字在日语台词里用日文名，在韩文字幕里用英文原名，不要翻译。
+- 制作人的台词只用韩文写，前面都是日语也一样；不写日语，不套 <ja>、<zh>，不加引号。
 - 除了这些标签和标签里的内容，不要输出任何其他文字，也不要写动作和旁白。"""
 
 
@@ -133,12 +133,12 @@ def visit_prompt(
     return "\n\n".join(parts)
 
 
-_CHINESE = "制作人的台词只写中文。"
+_KOREAN = "制作人的台词只写韩文。"
 
 
 def opening_ask(order: Order) -> str:
     """The last part of the first call: her coming in and ordering."""
-    return "\n\n".join([f"这次写：进门，然后点第一杯。{_CHINESE}", order_card(order)])
+    return "\n\n".join([f"这次写：进门，然后点第一杯。{_KOREAN}", order_card(order)])
 
 
 def serving_ask(serving: Serving, enjoy: str, order: Order) -> str:
@@ -146,7 +146,7 @@ def serving_ask(serving: Serving, enjoy: str, order: Order) -> str:
     another to come: her reaction, the talk and her next order."""
     return "\n\n".join([
         _served(serving, enjoy),
-        f"这次写：这杯的反应、闲聊，然后点下一杯。{_CHINESE}",
+        f"这次写：这杯的反应、闲聊，然后点下一杯。{_KOREAN}",
         order_card(order),
     ])
 
@@ -159,7 +159,7 @@ def farewell_ask(
     reaction if she is."""
     each = "；".join(f"第 {i} 杯{_TIERS[s.tier]}" for i, s in enumerate(servings, 1))
     parts = [
-        _served(serving, enjoy), f"这次写：这杯的反应、一小段闲聊，然后告别。不再点单。{_CHINESE}",
+        _served(serving, enjoy), f"这次写：这杯的反应、一小段闲聊，然后告别。不再点单。{_KOREAN}",
     ]
     if drunk:
         parts.append(
@@ -198,10 +198,10 @@ def order_card(order: Order) -> str:
         card.append(f"- 描述：{drink.description}")
     if order.phrasing in NAMING:
         card.append(
-            f"- 名字：要说出来，日语台词里说「{drink.name_ja}」，中文字幕里写「{drink.name}」。"
+            f"- 名字：要说出来，日语台词里说「{drink.name_ja}」，韩文字幕里写「{drink.name}」。"
         )
     else:
-        card.append("- 名字：不能说出来。日语台词和中文字幕里都不要出现任何饮品的名字。")
+        card.append("- 名字：不能说出来。日语台词和韩文字幕里都不要出现任何饮品的名字。")
     card.append(f"- 要提的条件：{'、'.join(order.words()) or '没有'}。")
     return "\n".join(card)
 
@@ -211,8 +211,8 @@ def rewrite_ask(ask: str, order: Order, before: Sequence[BarLine]) -> str:
     the one it should, after the lines `before` it, which stand."""
     drink = order.target
     naming = (
-        f"一定要说出名字：日语台词里说「{drink.name_ja}」，中文字幕里写「{drink.name}」。"
-        if order.phrasing in NAMING else "不要提任何饮品的名字，日语台词和中文字幕里都不行。"
+        f"一定要说出名字：日语台词里说「{drink.name_ja}」，韩文字幕里写「{drink.name}」。"
+        if order.phrasing in NAMING else "不要提任何饮品的名字，日语台词和韩文字幕里都不行。"
     )
     written = "\n".join(line.written() for line in before)
     return "\n\n".join([

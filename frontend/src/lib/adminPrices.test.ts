@@ -99,14 +99,14 @@ describe("formatTotals", () => {
 
 describe("formatPrice", () => {
   it("names input and output apart, or one price when output costs as input does", () => {
-    expect(formatPrice(PRESET, "tokens")).toBe("输入 $2 · 输出 $8 / 每百万 tokens");
-    expect(formatPrice({ ...PRESET, output: null, currency: "CNY", per: 3600 }, "seconds")).toBe("¥2 / 每小时");
+    expect(formatPrice(PRESET, "tokens")).toBe("입력 $2 · 출력 $8 / 100만 토큰당");
+    expect(formatPrice({ ...PRESET, output: null, currency: "CNY", per: 3600 }, "seconds")).toBe("¥2 / 시간당");
   });
 
   it("names the price of the input read from the cache where there is one", () => {
-    expect(formatPrice({ ...PRESET, cache_read: 0.2 }, "tokens")).toBe("输入 $2 · 命中缓存 $0.2 · 输出 $8 / 每百万 tokens");
+    expect(formatPrice({ ...PRESET, cache_read: 0.2 }, "tokens")).toBe("입력 $2 · 캐시 적중 $0.2 · 출력 $8 / 100만 토큰당");
     expect(formatPrice({ ...PRESET, output: null, cache_read: 0.04, currency: "CNY" }, "tokens")).toBe(
-      "输入 ¥2 · 命中缓存 ¥0.04 / 每百万 tokens",
+      "입력 ¥2 · 캐시 적중 ¥0.04 / 100만 토큰당",
     );
   });
 });
@@ -122,8 +122,8 @@ describe("formatMoneyTick", () => {
 
 describe("formatRowUsage", () => {
   it("shows input and output, input alone, or nothing when no call said", () => {
-    expect(formatRowUsage({ unit: "tokens", input: 12_000, output: 3400 })).toBe("输入 1.2万 · 输出 3,400 tokens");
-    expect(formatRowUsage({ unit: "seconds", input: 360, output: null })).toBe("360 秒");
+    expect(formatRowUsage({ unit: "tokens", input: 12_000, output: 3400 })).toBe("입력 1.2만 · 출력 3,400 토큰");
+    expect(formatRowUsage({ unit: "seconds", input: 360, output: null })).toBe("360 초");
     expect(formatRowUsage({ unit: null, input: null, output: null })).toBe("—");
   });
 });

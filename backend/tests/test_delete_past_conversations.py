@@ -88,7 +88,7 @@ async def test_her_current_conversation_is_not_deleted(make_client: ClientFactor
     res = await client.delete(f"/api/conversations/{current}")
 
     assert res.status_code == 409
-    assert res.json()["detail"] == "当前对话不能删除"
+    assert res.json()["detail"] == "현재 대화는 삭제할 수 없어요."
     assert (await client.delete(f"/api/conversations/{other}")).status_code == 409
     assert len(await hers(client)) == 2
 
@@ -106,7 +106,7 @@ async def test_only_their_own_conversations_that_are_there_are_deleted(
     assert (await producer.delete(f"/api/conversations/{past}")).status_code == 204
     res = await producer.delete(f"/api/conversations/{past}")
     assert res.status_code == 404
-    assert res.json()["detail"] == "对话不存在"
+    assert res.json()["detail"] == "대화를 찾을 수 없어요."
 
 
 async def test_deleting_a_conversation_needs_a_session(make_client: ClientFactory):

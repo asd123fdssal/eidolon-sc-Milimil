@@ -101,7 +101,7 @@ function serviceNotes(row: Cost["services"][number]): string {
     row.usage_unknown > 0 ? t.unknownCalls(formatCount(row.usage_unknown)) : null,
   ]
     .filter(Boolean)
-    .join("，");
+    .join(", ");
 }
 
 function ServicesTable({ cost }: { cost: Cost }) {

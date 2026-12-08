@@ -77,8 +77,8 @@ async def test_documents_are_embedded_in_batches_and_kept_in_order():
     "response, error",
     [
         (httpx.Response(403, text="PERMISSION_DENIED"), "403"),
-        (httpx.Response(200, json={"oops": []}), "无法解析"),
-        (httpx.Response(200, json={"embeddings": [{"values": [1.0]}] * 2}), "2 个向量"),
+        (httpx.Response(200, json={"oops": []}), "해석할 수 없어요"),
+        (httpx.Response(200, json={"embeddings": [{"values": [1.0]}] * 2}), "벡터 2개"),
     ],
 )
 async def test_service_errors_are_reported(response: httpx.Response, error: str):
@@ -93,7 +93,7 @@ async def test_an_unsupported_region_is_explained():
                         "message": "User location is not supported for the API use."}},
     )
 
-    with pytest.raises(EmbeddingError, match="不对中国大陆、香港、澳门开放"):
+    with pytest.raises(EmbeddingError, match="중국 본토, 홍콩, 마카오에서 제공되지 않아요"):
         await embedder([], refused).embed_query("在吗")
 
 
@@ -104,7 +104,7 @@ async def test_an_unreachable_service_is_reported():
     client = httpx.AsyncClient(transport=httpx.MockTransport(refuse))
     gemini = GeminiEmbedder("k", "gemini-embedding-2", 1536, "http://gemini.test/v1beta", client)
 
-    with pytest.raises(EmbeddingError, match="无法连接"):
+    with pytest.raises(EmbeddingError, match="연결하지 못했어요"):
         await gemini.embed_query("在吗")
 
 
@@ -189,5 +189,5 @@ async def test_a_query_failing_in_passing_is_asked_again_at_once(failure: Answer
 async def test_a_rate_limit_that_waiting_does_not_lift_is_reported(answers: list[httpx.Response]):
     gemini = rate_limited(answers, [])
 
-    with pytest.raises(EmbeddingError, match="免费层"):
+    with pytest.raises(EmbeddingError, match="무료 등급"):
         await gemini.embed_documents([Document("doc")])

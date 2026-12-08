@@ -13,27 +13,27 @@ const now = local(31, 12, 0);
 
 describe("时间线一行的时间", () => {
   it("不到 1 分钟写「刚刚」，露出在将来（钟慢了）也是", () => {
-    expect(postedText(local(31, 11, 59, 30).toISOString(), now)).toBe("刚刚");
-    expect(postedText(now.toISOString(), now)).toBe("刚刚");
-    expect(postedText(local(31, 12, 5).toISOString(), now)).toBe("刚刚");
+    expect(postedText(local(31, 11, 59, 30).toISOString(), now)).toBe("방금");
+    expect(postedText(now.toISOString(), now)).toBe("방금");
+    expect(postedText(local(31, 12, 5).toISOString(), now)).toBe("방금");
   });
 
   it("不到 1 小时写几分钟前，向下取整", () => {
-    expect(postedText(local(31, 11, 59).toISOString(), now)).toBe("1 分钟前");
-    expect(postedText(local(31, 11, 0, 30).toISOString(), now)).toBe("59 分钟前");
+    expect(postedText(local(31, 11, 59).toISOString(), now)).toBe("1분 전");
+    expect(postedText(local(31, 11, 0, 30).toISOString(), now)).toBe("59분 전");
   });
 
   it("不到 24 小时写几小时前，跨过半夜也是", () => {
-    expect(postedText(local(31, 11, 0).toISOString(), now)).toBe("1 小时前");
-    expect(postedText(local(30, 12, 0, 1).toISOString(), now)).toBe("23 小时前");
-    expect(postedText(local(30, 23, 0).toISOString(), local(31, 1, 0))).toBe("2 小时前");
+    expect(postedText(local(31, 11, 0).toISOString(), now)).toBe("1시간 전");
+    expect(postedText(local(30, 12, 0, 1).toISOString(), now)).toBe("23시간 전");
+    expect(postedText(local(30, 23, 0).toISOString(), local(31, 1, 0))).toBe("2시간 전");
   });
 
   it("再早按日历算：前一天写「昨天」，更早写几天前", () => {
-    expect(postedText(local(30, 12, 0).toISOString(), now)).toBe("昨天");
-    expect(postedText(local(30, 0, 0).toISOString(), now)).toBe("昨天");
-    expect(postedText(local(29, 23, 0).toISOString(), now)).toBe("2 天前");
-    expect(postedText(local(1, 12, 0).toISOString(), now)).toBe("30 天前");
+    expect(postedText(local(30, 12, 0).toISOString(), now)).toBe("어제");
+    expect(postedText(local(30, 0, 0).toISOString(), now)).toBe("어제");
+    expect(postedText(local(29, 23, 0).toISOString(), now)).toBe("2일 전");
+    expect(postedText(local(1, 12, 0).toISOString(), now)).toBe("30일 전");
   });
 });
 
@@ -58,13 +58,13 @@ describe("时间线一行的 Meta", () => {
   it("有地名时是「时间 · 地名」，地名带地图链接", () => {
     const parts = metaParts({ ...moment, place: { name: "井の頭恩賜公園", map } }, now);
     expect(parts).toEqual([
-      { kind: "time", text: "1 小时前" },
+      { kind: "time", text: "1시간 전" },
       { kind: "place", text: "井の頭恩賜公園", href: map },
     ]);
   });
 
   it("没有地名时只有时间，分隔点也省掉", () => {
-    expect(metaParts(moment, now)).toEqual([{ kind: "time", text: "1 小时前" }]);
+    expect(metaParts(moment, now)).toEqual([{ kind: "time", text: "1시간 전" }]);
   });
 
   it("有天气时排在最后，是图标加整数气温：「时间 · 地名 · ☀ 18°」", () => {
@@ -73,16 +73,16 @@ describe("时间线一行的 Meta", () => {
       now,
     );
     expect(parts).toEqual([
-      { kind: "time", text: "1 小时前" },
+      { kind: "time", text: "1시간 전" },
       { kind: "place", text: "井の頭恩賜公園", href: map },
-      { kind: "weather", text: "18°", icon: Sun, label: "晴" },
+      { kind: "weather", text: "18°", icon: Sun, label: "맑음" },
     ]);
   });
 
   it("没有地名、有天气时是「时间 · 天气」，零下照写负号", () => {
     expect(metaParts({ ...moment, weather: { kind: "snow", temperature: -2 } }, now)).toEqual([
-      { kind: "time", text: "1 小时前" },
-      { kind: "weather", text: "-2°", icon: CloudSnow, label: "雪" },
+      { kind: "time", text: "1시간 전" },
+      { kind: "weather", text: "-2°", icon: CloudSnow, label: "눈" },
     ]);
   });
 
@@ -94,13 +94,13 @@ describe("时间线一行的 Meta", () => {
   });
 
   it.each<[WeatherKind, unknown, string]>([
-    ["clear", Sun, "晴"],
-    ["cloudy", CloudSun, "多云"],
-    ["overcast", Cloud, "阴"],
-    ["fog", CloudFog, "雾"],
-    ["rain", CloudRain, "雨"],
-    ["snow", CloudSnow, "雪"],
-    ["thunder", CloudLightning, "雷雨"],
+    ["clear", Sun, "맑음"],
+    ["cloudy", CloudSun, "구름 많음"],
+    ["overcast", Cloud, "흐림"],
+    ["fog", CloudFog, "안개"],
+    ["rain", CloudRain, "비"],
+    ["snow", CloudSnow, "눈"],
+    ["thunder", CloudLightning, "뇌우"],
   ])("天气「%s」用它自己的图标", (kind, icon, label) => {
     const weather = metaParts({ ...moment, weather: { kind, temperature: 10 } }, now).at(-1);
     expect(weather).toEqual({ kind: "weather", text: "10°", icon, label });
@@ -133,16 +133,16 @@ describe("一条动态下面赞和评论的那一块", () => {
 
   it("赞的人按先后用「，」连成一行", () => {
     expect(reactions({ ...moment, likes: ["meguru", "hiori"] }, nameOf, "櫻木真乃")).toEqual({
-      likers: "八宮めぐる，風野灯織",
+      likers: "八宮めぐる, 風野灯織",
       comments: [],
     });
   });
 
   it("他赞了排在最前，写「制作人」；只有他赞时也有这一块", () => {
     expect(reactions({ ...moment, likes: ["meguru"], producer_liked: true }, nameOf, "櫻木真乃")?.likers).toBe(
-      "制作人，八宮めぐる",
+      "프로듀서, 八宮めぐる",
     );
-    expect(reactions({ ...moment, producer_liked: true }, nameOf, "櫻木真乃")).toEqual({ likers: "制作人", comments: [] });
+    expect(reactions({ ...moment, producer_liked: true }, nameOf, "櫻木真乃")).toEqual({ likers: "프로듀서", comments: [] });
   });
 
   it("评论按先后，每条「名字：」打头，带日语和字幕；没人赞时没有赞的一行", () => {
@@ -150,8 +150,8 @@ describe("一条动态下面赞和评论的那一块", () => {
     expect(reactions({ ...moment, comments: [hiori, meguru] }, nameOf, "櫻木真乃")).toEqual({
       likers: null,
       comments: [
-        { kind: "idol", by: "風野灯織：", ja: hiori.ja, zh: hiori.zh },
-        { kind: "idol", by: "八宮めぐる：", ja: meguru.ja, zh: meguru.zh },
+        { kind: "idol", by: "風野灯織: ", ja: hiori.ja, zh: hiori.zh },
+        { kind: "idol", by: "八宮めぐる: ", ja: meguru.ja, zh: meguru.zh },
       ],
     });
   });
@@ -163,13 +163,13 @@ describe("一条动态下面赞和评论的那一块", () => {
       producer_comment: { text: "鸽子叫什么名字？", commented_at: local(31, 11, 30).toISOString() },
     };
     expect(reactions(commented, nameOf, "櫻木真乃")?.comments).toEqual([
-      { kind: "idol", by: "風野灯織：", ja: hiori.ja, zh: hiori.zh },
-      { kind: "producer", by: "制作人：", text: "鸽子叫什么名字？" },
+      { kind: "idol", by: "風野灯織: ", ja: hiori.ja, zh: hiori.zh },
+      { kind: "producer", by: "프로듀서: ", text: "鸽子叫什么名字？" },
     ]);
     const replied = { ...commented, reply: { ja: "ピーちゃんです！", zh: "叫小哔！" } };
     expect(reactions(replied, nameOf, "櫻木真乃")?.comments.slice(1)).toEqual([
-      { kind: "producer", by: "制作人：", text: "鸽子叫什么名字？" },
-      { kind: "idol", by: "櫻木真乃 回复 制作人：", ja: "ピーちゃんです！", zh: "叫小哔！" },
+      { kind: "producer", by: "프로듀서: ", text: "鸽子叫什么名字？" },
+      { kind: "idol", by: "櫻木真乃 → 프로듀서: ", ja: "ピーちゃんです！", zh: "叫小哔！" },
     ]);
   });
 
@@ -203,23 +203,23 @@ describe("一条动态行尾「⋯」里的几项", () => {
 
   it("没赞没评论时是「赞」「评论」，都能点", () => {
     expect(momentActions(moment)).toEqual([
-      { action: "like", label: "赞", disabled: false },
-      { action: "comment", label: "评论", disabled: false },
+      { action: "like", label: "좋아요", disabled: false },
+      { action: "comment", label: "댓글", disabled: false },
     ]);
   });
 
   it("赞过了是「取消赞」", () => {
     expect(momentActions({ ...moment, producer_liked: true })[0]).toEqual({
       action: "unlike",
-      label: "取消赞",
+      label: "좋아요 취소",
       disabled: false,
     });
   });
 
   it("评论过以后「评论」不能点，另多一项「删除评论」", () => {
     expect(momentActions({ ...moment, producer_comment: commented }).slice(1)).toEqual([
-      { action: "comment", label: "评论", disabled: true },
-      { action: "uncomment", label: "删除评论", disabled: false },
+      { action: "comment", label: "댓글", disabled: true },
+      { action: "uncomment", label: "댓글 삭제", disabled: false },
     ]);
   });
 });

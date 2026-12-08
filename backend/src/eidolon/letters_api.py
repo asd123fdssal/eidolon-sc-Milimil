@@ -24,27 +24,27 @@ def add_letter_routes(app: FastAPI, backend: Backend) -> None:
     async def letter(letter_id: int, user_id: UserId) -> dict:
         found = await backend.letters.letter(user_id, letter_id)
         if found is None:
-            raise HTTPException(404, "信不存在")
+            raise HTTPException(404, "편지를 찾을 수 없어요.")
         return found.shown()
 
     @app.get("/api/letters/{letter_id}/voice/{block}")
     async def voice(letter_id: int, block: int, user_id: UserId) -> Response:
         mp3 = await backend.letters.voice(user_id, letter_id, block)
         if mp3 is None:
-            raise HTTPException(404, "信不存在")
+            raise HTTPException(404, "편지를 찾을 수 없어요.")
         return Response(mp3, media_type="audio/mpeg", headers=_VOICE_CACHE)
 
     @app.put("/api/letters/{letter_id}/read", status_code=204)
     async def mark_read(letter_id: int, user_id: UserId) -> None:
         if not await backend.letters.mark_read(user_id, letter_id):
-            raise HTTPException(404, "信不存在")
+            raise HTTPException(404, "편지를 찾을 수 없어요.")
 
     @app.put("/api/letters/{letter_id}/popped", status_code=204)
     async def mark_popped(letter_id: int, user_id: UserId) -> None:
         if not await backend.letters.mark_popped(user_id, letter_id):
-            raise HTTPException(404, "信不存在")
+            raise HTTPException(404, "편지를 찾을 수 없어요.")
 
     @app.delete("/api/letters/{letter_id}", status_code=204)
     async def delete(letter_id: int, user_id: UserId) -> None:
         if not await backend.letters.delete(user_id, letter_id):
-            raise HTTPException(404, "信不存在")
+            raise HTTPException(404, "편지를 찾을 수 없어요.")

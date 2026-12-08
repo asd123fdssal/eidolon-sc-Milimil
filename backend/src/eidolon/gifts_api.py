@@ -100,7 +100,7 @@ def add_gift_routes(app: FastAPI, backend: Backend) -> None:
         """How far the user has come with her own achievements, and whether she is complete;
         None while affinity and gifts are closed."""
         if character_id not in backend.characters:
-            raise HTTPException(404, "角色不存在")
+            raise HTTPException(404, "캐릭터를 찾을 수 없어요.")
         achieved = await happenings.hers(user_id, character_id)
         return achieved and achieved.shown()
 

@@ -46,7 +46,7 @@ class ForcedInput(BaseModel):
     def _day_within(self) -> Self:
         most = {"period": LONGEST_PERIOD, "premenstrual": max(PREMENSTRUAL_DAYS)}.get(self.phase)
         if most is not None and not 1 <= self.day <= most:
-            raise ValueError(f"day 应在 1 到 {most} 之间")
+            raise ValueError(f"일은 1일부터 {most}일 사이로 선택해 주세요.")
         return self
 
 
@@ -62,11 +62,11 @@ def add_cycle_routes(app: FastAPI, backend: Backend) -> None:
 
     @app.exception_handler(NoSuchRecord)
     async def no_such_record(_: Request, e: NoSuchRecord) -> JSONResponse:
-        return JSONResponse({"detail": "没有这条记录或这位角色"}, status_code=404)
+        return JSONResponse({"detail": "기록이나 캐릭터를 찾을 수 없어요."}, status_code=404)
 
     @app.exception_handler(CyclesOff)
     async def cycles_off(_: Request, e: CyclesOff) -> JSONResponse:
-        return JSONResponse({"detail": "周期没有开"}, status_code=409)
+        return JSONResponse({"detail": "생리 주기 기능이 꺼져 있어요."}, status_code=409)
 
     @app.get("/api/cycles")
     async def read(user_id: UserId, device_timezone: DeviceTimezone = None) -> dict:
@@ -109,7 +109,7 @@ def add_cycle_routes(app: FastAPI, backend: Backend) -> None:
 def _add_dev_routes(app: FastAPI, backend: Backend) -> None:
     def character_or_404(character_id: str) -> str:
         if character_id not in backend.characters:
-            raise HTTPException(404, "角色不存在")
+            raise HTTPException(404, "캐릭터를 찾을 수 없어요.")
         return character_id
 
     @app.put("/api/dev/cycles/{character_id}", status_code=204)

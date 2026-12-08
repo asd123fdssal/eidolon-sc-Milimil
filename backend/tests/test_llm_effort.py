@@ -147,7 +147,7 @@ def test_an_extra_body_setting_thinking_or_anything_else_is_taken():
 
 
 def test_an_extra_body_that_is_not_an_object_is_refused():
-    with pytest.raises(ValueError, match="JSON 对象"):
+    with pytest.raises(ValueError, match="JSON 객체"):
         checked_extra_body(["enable_thinking"])
 
 

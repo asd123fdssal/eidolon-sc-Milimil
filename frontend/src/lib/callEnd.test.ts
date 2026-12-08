@@ -61,7 +61,7 @@ describe("endCard", () => {
 
   it("says only that she hung up, when she did for what the user said, and offers a redial", () => {
     expect(endCard({ reason: "she_hung_up", detail: null, counts: true }, context)).toEqual({
-      title: "真乃挂断了电话。",
+      title: "真乃 님이 전화를 끊었어요.",
       detail: null,
       body: null,
       counts: true,
@@ -73,9 +73,9 @@ describe("endCard", () => {
     const end = { reason: "cooldown", detail: null, counts: true, cooldownUntil: "2026-10-14T01:30:00Z" } as const;
 
     expect(endCard(end, context)).toEqual({
-      title: "真乃挂断了电话。",
+      title: "真乃 님이 전화를 끊었어요.",
       detail: null,
-      body: "她现在不想说话，明天 10:30 以后可以再找她。",
+      body: "지금은 대화를 쉬고 싶어 해요. 내일 10:30 이후에 다시 말을 걸 수 있어요.",
       counts: true,
       action: "gift",
     });
@@ -89,12 +89,12 @@ describe("endCard", () => {
 
   it("gives the other ends their own title and body, and the main button they call for", () => {
     expect(endCard({ reason: "turn_limit", detail: null, counts: true }, context)).toMatchObject({
-      title: "这次通话说到回合数上限了",
+      title: "이번 통화의 대화 횟수를 모두 사용했어요",
       action: "redial",
     });
     expect(endCard({ reason: "busy", detail: null, counts: false }, context)).toMatchObject({
-      title: "现在打电话的人太多",
-      body: "稍后再拨一次试试。",
+      title: "지금은 통화 중인 사람이 많아요",
+      body: "잠시 후 다시 걸어 보세요.",
       action: "redial",
     });
     expect(endCard({ reason: "own_key", detail: "密钥调用失败", counts: false }, context)).toMatchObject({
@@ -108,9 +108,9 @@ describe("endCard", () => {
     const end = { reason: "over_limit", detail: "这一小时的通话次数已经用完了", counts: false } as const;
 
     expect(endCard(end, { ...context, exemptingKeys: ["llm"] })).toEqual({
-      title: "通话次数超出了限额",
+      title: "통화 횟수 한도에 도달했어요",
       detail: "这一小时的通话次数已经用完了",
-      body: "这个部署上，带上自己的 LLM 的通话不计入限额。",
+      body: "이 서버에서는 LLM에 개인 API 키를 사용하면 통화가 이용 한도에 포함되지 않아요.",
       counts: false,
       action: "own_keys",
     });

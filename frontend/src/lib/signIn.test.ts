@@ -8,12 +8,12 @@ describe("signInFailure", () => {
   });
 
   it("explains each reason the backend gives", () => {
-    expect(signInFailure("too_new")).toContain("一年");
-    expect(signInFailure("email_unverified")).toContain("验证");
-    expect(signInFailure("banned")).toContain("封禁");
-    expect(signInFailure("not_invited")).toContain("邀请链接");
-    expect(signInFailure("invite_invalid")).toContain("失效");
-    expect(signInFailure("taken")).toContain("另一位用户");
+    expect(signInFailure("too_new")).toContain("1년");
+    expect(signInFailure("email_unverified")).toContain("인증");
+    expect(signInFailure("banned")).toContain("정지");
+    expect(signInFailure("not_invited")).toContain("초대 링크");
+    expect(signInFailure("invite_invalid")).toContain("만료");
+    expect(signInFailure("taken")).toContain("다른 사용자");
   });
 
   it("tells a banned user, or one who needs an invite link, how to reach the deployer, when the deployer says how", () => {
@@ -23,7 +23,7 @@ describe("signInFailure", () => {
   });
 
   it("still says signing in failed for a reason it does not know", () => {
-    expect(signInFailure("something_new")).toBe("登录失败，请重新登录。");
+    expect(signInFailure("something_new")).toBe("로그인하지 못했어요. 다시 시도해 주세요.");
   });
 });
 

@@ -200,7 +200,7 @@ async def test_no_admin_can_be_banned_in_the_admin_console_not_even_oneself(
         target = await find(admin, name)
         res = await admin.post(f"/api/admin/users/{target['id']}/ban", json={"note": "试试"})
         assert res.status_code == 409, name
-        assert "管理者" in res.json()["detail"], name
+        assert "관리자" in res.json()["detail"], name
         assert (await details(admin, target["id"]))["banned"] is False, name
     assert (await other.get("/api/admin")).status_code == 200
 

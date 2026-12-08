@@ -17,75 +17,75 @@
 # 吃的
 [[gifts]]
 id = "cake"
-name = "蛋糕"
+name = "케이크"
 category = "food"
 rarity = "common"
 
 [[gifts]]
 id = "ice-cream"
-name = "冰淇淋"
+name = "아이스크림"
 category = "food"
 rarity = "common"
 
 [[gifts]]
 id = "pudding"
-name = "布丁"
+name = "푸딩"
 category = "food"
 rarity = "common"
 
 [[gifts]]
 id = "chocolate"
-name = "巧克力"
+name = "초콜릿"
 category = "food"
 rarity = "common"
 
 [[gifts]]
 id = "candy"
-name = "糖果"
+name = "사탕"
 category = "food"
 rarity = "common"
 
 [[gifts]]
 id = "meat-bun"
-name = "肉包"
+name = "고기만두"
 category = "food"
 rarity = "common"
 
 [[gifts]]
 id = "wagashi"
-name = "和果子"
+name = "화과자"
 category = "food"
 rarity = "uncommon"
 
 # 饮品
 [[gifts]]
 id = "black-tea"
-name = "红茶"
+name = "홍차"
 category = "drink"
 rarity = "common"
 
 [[gifts]]
 id = "coffee"
-name = "咖啡"
+name = "커피"
 category = "drink"
 rarity = "common"
 
 [[gifts]]
 id = "milk-tea"
-name = "奶茶"
+name = "밀크티"
 category = "drink"
 rarity = "common"
 
 [[gifts]]
 id = "cocoa"
-name = "热可可"
+name = "핫초코"
 category = "drink"
 rarity = "uncommon"
 warm = true
 
 [[gifts]]
 id = "honey-drink"
-name = "蜂蜜热饮"
+name = "따뜻한 꿀차"
 category = "drink"
 rarity = "uncommon"
 warm = true
@@ -93,50 +93,50 @@ warm = true
 # 花草
 [[gifts]]
 id = "bouquet"
-name = "花束"
+name = "꽃다발"
 category = "flower"
 rarity = "uncommon"
 
 [[gifts]]
 id = "potted-plant"
-name = "盆栽"
+name = "화분"
 category = "flower"
 rarity = "uncommon"
 
 [[gifts]]
 id = "preserved-flower"
-name = "永生花"
+name = "보존화"
 category = "flower"
 rarity = "rare"
 
 # 小物件
 [[gifts]]
 id = "book"
-name = "书"
+name = "책"
 category = "trinket"
 rarity = "uncommon"
 
 [[gifts]]
 id = "music-cd"
-name = "音乐 CD"
+name = "음악 CD"
 category = "trinket"
 rarity = "uncommon"
 
 [[gifts]]
 id = "hot-water-bag"
-name = "热水袋"
+name = "온수 주머니"
 category = "trinket"
 rarity = "uncommon"
 warm = true
 
 [[gifts]]
 id = "plush"
-name = "毛绒玩偶"
+name = "봉제 인형"
 category = "trinket"
 rarity = "rare"
 
 [[gifts]]
 id = "jewelry"
-name = "首饰"
+name = "장신구"
 category = "trinket"
 rarity = "rare"

@@ -410,7 +410,7 @@ async def test_a_reply_that_is_not_streamed_is_an_error(protocol: str):
         serving(lambda _: httpx.Response(200, json=NOT_STREAMED[protocol]), [])
     )
 
-    with pytest.raises(LLMError, match="流式"):
+    with pytest.raises(LLMError, match="스트리밍"):
         await collect(llm, [ChatMessage("user", "你好")])
 
 

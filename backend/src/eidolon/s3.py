@@ -51,20 +51,20 @@ class S3Settings:
     """Address the bucket by host rather than by path (Aliyun OSS takes nothing else)."""
 
     @classmethod
-    def from_env(cls, prefix: str = "EIDOLON_STAND_S3_", purpose: str = "上传立绘") -> "S3Settings":
+    def from_env(cls, prefix: str = "EIDOLON_STAND_S3_", purpose: str = "스탠딩 이미지 업로드") -> "S3Settings":
         """From the environment variables starting with `prefix`: `EIDOLON_STAND_S3_*`
         for the stands, `EIDOLON_BACKUP_S3_*` for the backups; `purpose` says what the
         bucket is for when one is missing."""
         missing = [f"{prefix}{name}" for name in NEEDED if not os.environ.get(f"{prefix}{name}")]
         if missing:
-            raise RuntimeError(f"{purpose}需要存储桶的设置，环境变量 {'、'.join(missing)} 未设置")
+            raise RuntimeError(f"{purpose}에 필요한 버킷 설정이 없어요. 설정되지 않은 환경 변수: {', '.join(missing)}")
         endpoint, bucket, key_id, secret = (os.environ[f"{prefix}{name}"].strip() for name in NEEDED)
         endpoint = endpoint.rstrip("/")
         if not endpoint.startswith(("https://", "http://")):
-            raise RuntimeError(f"环境变量 {prefix}ENDPOINT 应为 http:// 或 https:// 开头的地址，而不是 {endpoint}")
+            raise RuntimeError(f"{prefix}ENDPOINT에는 http:// 또는 https://로 시작하는 주소를 입력해 주세요. 현재 값: {endpoint}")
         addressing = (os.environ.get(f"{prefix}ADDRESSING") or "path").strip()
         if addressing not in ("path", "virtual"):
-            raise RuntimeError(f"环境变量 {prefix}ADDRESSING 应为 path 或 virtual，而不是 {addressing}")
+            raise RuntimeError(f"{prefix}ADDRESSING은 path 또는 virtual이어야 해요. 현재 값: {addressing}")
         return cls(
             endpoint,
             bucket,
@@ -111,7 +111,7 @@ class Bucket:
             try:
                 root = ElementTree.fromstring(response.content)
             except ElementTree.ParseError:  # e.g. an endpoint that is not an S3 API at all
-                raise S3Error(f"存储桶列出的对象不是 XML：{_error_of(response)}") from None
+                raise S3Error(f"버킷의 객체 목록이 XML 형식이 아니에요. {_error_of(response)}") from None
             last = None
             for contents in _children(root, "Contents"):
                 key, etag = _text(contents, "Key"), _text(contents, "ETag")
@@ -128,7 +128,7 @@ class Bucket:
             elif marker := _text(root, "NextMarker") or last:
                 params = listing | {"marker": marker}
             else:
-                raise S3Error("存储桶说对象没有列完，却没有给出下一页从哪里开始")
+                raise S3Error("버킷에 객체가 더 있지만 다음 페이지를 읽을 위치가 응답에 없어요.")
 
     async def etags(self, prefix: str = "") -> dict[str, str]:
         """Every object in the bucket whose key starts with `prefix`, and its ETag without
@@ -192,10 +192,10 @@ class Bucket:
         try:
             response = await self._client.request(method, url, headers=headers, content=content)
         except httpx.HTTPError as e:
-            raise S3Error(f"连不上存储桶 {settings.endpoint}：{e!r}") from None
+            raise S3Error(f"스토리지 버킷 {settings.endpoint}에 연결하지 못했어요. {e!r}") from None
         if response.is_success:
             return response
-        raise S3Error(f"存储桶拒绝了 {method} {url.path}：{response.status_code} {_error_of(response)}")
+        raise S3Error(f"버킷이 {method} {url.path} 요청을 거부했어요. {response.status_code} {_error_of(response)}")
 
 
 def sign(

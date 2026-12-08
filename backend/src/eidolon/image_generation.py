@@ -79,7 +79,7 @@ class ImageFailed(Exception):
 def _bad_image(why: str) -> ImageFailed:
     """The service answered with what is not one picture of the size asked for: what is
     recorded as an answer that could not be read (`activity.error_kind`)."""
-    return ImageFailed("bad_image", f"生图服务的返回无法解析（{why}）")
+    return ImageFailed("bad_image", f"이미지 생성 서비스의 응답을 해석할 수 없어요. {why}")
 
 
 @dataclass(frozen=True)
@@ -148,9 +148,9 @@ class ImageGenerator:
                 else:
                     picture = await self._novelai(prompt)
         except (TimeoutError, httpx.TimeoutException) as e:
-            raise ImageFailed("timeout", f"生图服务没有及时回应：{e!r}") from e
+            raise ImageFailed("timeout", f"이미지 생성 서비스의 응답 시간이 초과됐어요. {e!r}") from e
         except httpx.HTTPError as e:
-            raise ImageFailed("service_error", f"无法连接生图服务：{e!r}") from e
+            raise ImageFailed("service_error", f"이미지 생성 서비스에 연결하지 못했어요. {e!r}") from e
         # On a thread: decoding and encoding take a while, which the event loop cannot spare.
         return GeneratedImage(await asyncio.to_thread(kept_as_webp, picture, prompt.size))
 
@@ -166,7 +166,7 @@ class ImageGenerator:
         if pictures:
             bill("images", 1)
         if len(pictures) != 1:
-            raise _bad_image(f"ZIP 里有 {len(pictures)} 个文件")
+            raise _bad_image(f"ZIP 파일에 이미지가 {len(pictures)}개 들어 있어요.")
         return pictures[0]
 
     async def _openai(self, prompt: ImagePrompt) -> bytes:
@@ -225,9 +225,9 @@ class GptImageGenerator:
                 )
                 picture = await _openai_picture(self._client, res)
         except (TimeoutError, httpx.TimeoutException) as e:
-            raise ImageFailed("timeout", f"生图服务没有及时回应：{e!r}") from e
+            raise ImageFailed("timeout", f"이미지 생성 서비스의 응답 시간이 초과됐어요. {e!r}") from e
         except httpx.HTTPError as e:
-            raise ImageFailed("service_error", f"无法连接生图服务：{e!r}") from e
+            raise ImageFailed("service_error", f"이미지 생성 서비스에 연결하지 못했어요. {e!r}") from e
         return GeneratedImage(
             await asyncio.to_thread(kept_as_webp, picture, prompt.size, fit=True)
         )
@@ -271,16 +271,16 @@ async def _openai_picture(client: httpx.AsyncClient, res: httpx.Response) -> byt
     try:
         answer = res.json()
     except ValueError:
-        raise _bad_image("不是 JSON") from None
+        raise _bad_image("JSON 형식이 아니에요.") from None
     data = answer.get("data") if isinstance(answer, dict) else None
     if not isinstance(data, list) or not all(isinstance(d, dict) for d in data):
-        raise _bad_image("不是 OpenAI 图像格式的返回")
+        raise _bad_image("OpenAI 이미지 응답 형식이 아니에요.")
     if not data:
-        raise _bad_image("返回了 0 张图")
+        raise _bad_image("반환된 이미지가 없어요.")
     picture = await _openai_item(client, data[0])
     bill("images", 1)
     if len(data) != 1:
-        raise _bad_image(f"返回了 {len(data)} 张图")
+        raise _bad_image(f"이미지가 {len(data)}장 반환됐어요.")
     return picture
 
 
@@ -293,12 +293,12 @@ async def _openai_item(client: httpx.AsyncClient, item: dict) -> bytes:
         downloaded = await client.get(url)
         _check_status(downloaded)
         return downloaded.content
-    raise _bad_image("返回里没有 b64_json，也没有 url")
+    raise _bad_image("응답에 b64_json과 url이 모두 없어요.")
 
 
 def _check_status(res: httpx.Response) -> None:
     if res.status_code >= 400:
-        raise ImageFailed("service_error", f"生图服务返回 {res.status_code}: {res.text[:300]}")
+        raise ImageFailed("service_error", f"이미지 생성 서비스 응답 {res.status_code}: {res.text[:300]}")
 
 
 def _decoded(encoded: str) -> bytes:
@@ -308,7 +308,7 @@ def _decoded(encoded: str) -> bytes:
     try:
         return base64.b64decode(encoded, validate=True)
     except (binascii.Error, ValueError):
-        raise _bad_image("b64_json 不是 base64") from None
+        raise _bad_image("b64_json의 데이터가 올바른 Base64 형식이 아니에요.") from None
 
 
 def files_in(archive: bytes) -> list[bytes]:
@@ -317,7 +317,7 @@ def files_in(archive: bytes) -> list[bytes]:
         with zipfile.ZipFile(io.BytesIO(archive)) as zipped:
             return [zipped.read(n) for n in zipped.namelist() if not n.endswith("/")]
     except (zipfile.BadZipFile, OSError) as e:
-        raise _bad_image(f"不是 ZIP：{e}") from None
+        raise _bad_image(f"ZIP 형식이 아니에요. {e}") from None
 
 
 def kept_as_webp(picture: bytes, size: tuple[int, int], fit: bool = False) -> bytes:
@@ -331,12 +331,12 @@ def kept_as_webp(picture: bytes, size: tuple[int, int], fit: bool = False) -> by
             pixels = opened.convert("RGB")
             if pixels.size != size:
                 if not fit:
-                    raise _bad_image(f"{opened.size[0]}×{opened.size[1]}，不是 {width}×{height}")
+                    raise _bad_image(f"이미지 크기는 {opened.size[0]}×{opened.size[1]}예요. 필요한 크기는 {width}×{height}예요.")
                 pixels = ImageOps.fit(pixels, size, Image.Resampling.LANCZOS)
             # Made anew from its pixels alone, so nothing of what came with it is written.
             bare = Image.frombytes("RGB", size, pixels.tobytes())
     except (UnidentifiedImageError, OSError, ValueError) as e:
-        raise _bad_image(f"不是图片：{e}") from None
+        raise _bad_image(f"이미지 형식이 아니에요. {e}") from None
     out = io.BytesIO()
     bare.save(out, "WEBP", quality=WEBP_QUALITY)
     return out.getvalue()

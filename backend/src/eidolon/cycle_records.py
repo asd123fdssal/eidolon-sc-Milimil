@@ -108,11 +108,11 @@ class Refused(Exception):
         self.overlapping = overlapping
         if overlapping is not None:
             first = overlapping.first_day
-            said = f"和 {first.month}月{first.day}日 那次重叠了，要改就编辑那一次"
+            said = f"{first.month}월 {first.day}일에 시작한 기록과 겹쳐요. 그날의 기록을 수정해 주세요."
         elif reason == "future":
-            said = "不能记未来"
+            said = "미래 날짜에는 기록할 수 없어요."
         else:
-            said = f"天数应在 {FEWEST_DAYS} 到 {MOST_DAYS} 天之间"
+            said = f"기간은 {FEWEST_DAYS}일부터 {MOST_DAYS}일 사이로 입력해 주세요."
         super().__init__(said)
 
 

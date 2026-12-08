@@ -18,16 +18,16 @@ describe("badgeOf：页首标识显示什么、读屏读什么", () => {
       kind: "tier",
       tier: "close",
       heart: "half",
-      text: "亲近",
-      label: "你们的关系：亲近",
+      text: "친근",
+      label: "두 사람의 관계: 친근",
     });
   });
 
   it("冷却中：沙漏加解除时刻，读作「{角色名}现在不想说话」", () => {
     expect(badgeOf({ tier: "cold", cooldown_until: "2026-10-14T06:30:00+09:00" }, "凛世", now, zone)).toEqual({
       kind: "cooldown",
-      text: "明天 06:30",
-      label: "凛世现在不想说话",
+      text: "내일 06:30",
+      label: "凛世 님은 지금 대화를 쉬고 싶어 해요.",
     });
   });
 });
@@ -36,8 +36,8 @@ describe("untilText：解除时刻按制作人的时区写成今天或明天加�
   it("按给定的时区判断，不按 UTC 的日期", () => {
     // 东京已经是 14 日，UTC 还是 13 日。
     const tokyoMorning = new Date("2026-10-13T16:00:00Z");
-    expect(untilText(new Date("2026-10-13T20:00:00Z"), tokyoMorning, zone)).toBe("今天 05:00");
-    expect(untilText(new Date("2026-10-13T20:00:00Z"), now, zone)).toBe("明天 05:00");
+    expect(untilText(new Date("2026-10-13T20:00:00Z"), tokyoMorning, zone)).toBe("오늘 05:00");
+    expect(untilText(new Date("2026-10-13T20:00:00Z"), now, zone)).toBe("내일 05:00");
   });
 });
 
@@ -46,13 +46,13 @@ describe("cueText：胶囊上的那句话，进了或解除了冷却最先说，
     const cue = (up: boolean, tier_changed: boolean, cooldown = false) =>
       cueText({ up, tier_changed, tier: up ? "close" : "cold", cooldown, thawed: false }, "凛世");
 
-    expect(cue(false, true, true)).toBe("凛世现在不想说话了");
+    expect(cue(false, true, true)).toBe("凛世 님은 지금 대화를 쉬고 싶어 해요.");
     expect(cueText({ up: true, tier_changed: false, tier: "cold", cooldown: false, thawed: true }, "凛世")).toBe(
-      "凛世愿意和你说话了",
+      "凛世 님이 다시 이야기하고 싶어 해요.",
     );
-    expect(cue(true, true)).toBe("和凛世更近了一步：亲近");
-    expect(cue(false, true)).toBe("凛世和你疏远了一些：冷淡");
-    expect(cue(true, false)).toBe("凛世有点开心");
-    expect(cue(false, false)).toBe("凛世有点不高兴");
+    expect(cue(true, true)).toBe("凛世 님과 조금 더 가까워졌어요 · 친근");
+    expect(cue(false, true)).toBe("凛世 님과 조금 멀어졌어요 · 냉담");
+    expect(cue(true, false)).toBe("凛世 님이 조금 기뻐해요.");
+    expect(cue(false, false)).toBe("凛世 님의 기분이 조금 상했어요.");
   });
 });

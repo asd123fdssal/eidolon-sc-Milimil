@@ -185,7 +185,7 @@ async def test_a_chat_model_the_memory_models_own_effort_cannot_be_written_for_i
 
     assert res.status_code == 422
     detail = res.json()["detail"]
-    assert "记忆模型" in detail and "Anthropic 接口没有「极低」" in detail
+    assert "기억 모델" in detail and "Anthropic API는 ‘매우 낮음’" in detail
     assert (await client.get(CONFIG)).json()["chat_llm"]["status"] == "env"
     assert clients.memory_opened == [replace(ENV_SETTINGS, reasoning_effort="minimal")]
 
@@ -204,8 +204,8 @@ async def test_a_memory_model_following_is_tried_at_its_own_effort_on_the_chat_m
     saved = await client.put("/api/admin/config/chat_llm", json=NEW)
 
     assert refused.status_code == 422
-    assert "记忆模型" in refused.json()["detail"]
-    assert "思考强度『极高』被服务拒绝：400 'xhigh'" in refused.json()["detail"]
+    assert "기억 모델" in refused.json()["detail"]
+    assert "서비스가 추론 강도 ‘매우 높음’ 설정을 거부했어요. 400 'xhigh'" in refused.json()["detail"]
     assert saved.status_code == 200, saved.text
     followed = LLMSettings(
         "https://llm.example/v1", NEW["api_key"], "new-model", "anthropic", reasoning_effort="xhigh"
@@ -323,7 +323,7 @@ async def test_a_memory_models_effort_left_as_env_has_it_follows_env(
     ("change", "reason"),
     [
         ({"extra_body": {"model": "x"}}, "「model」"),
-        ({"reasoning_effort": "minimal"}, "Anthropic 接口没有「极低」"),
+        ({"reasoning_effort": "minimal"}, "Anthropic API는 ‘매우 낮음’"),
     ],
 )
 async def test_a_memory_model_with_an_effort_or_extra_body_it_cannot_take_is_refused(
@@ -357,7 +357,7 @@ async def test_a_memory_model_whose_effort_the_service_refuses_is_not_saved_sayi
     assert res.status_code == 422
     detail = res.json()["detail"]
     # Cut short, what the service said is cut at its end, never its start.
-    assert "思考强度『高』被服务拒绝：400 Unsupported value: 'high' is not supported" in detail
+    assert "서비스가 추론 강도 ‘높음’ 설정을 거부했어요. 400 Unsupported value: 'high' is not supported" in detail
     assert len(detail) < len(said)
     assert (await client.get(CONFIG)).json()["memory_llm"]["status"] == "env"
 
@@ -445,7 +445,7 @@ async def test_a_speech_key_that_fails_its_try_is_not_saved(
     stt = await client.put(STT, json={"provider": "bailian", "api_key": NEW_DASHSCOPE})
     no_key = await client.put(STT, json={"provider": "bailian"})
 
-    for res, said in ((tts, "401 invalid fish key"), (stt, "InvalidApiKey"), (no_key, "key")):
+    for res, said in ((tts, "401 invalid fish key"), (stt, "InvalidApiKey"), (no_key, "API 키")):
         assert res.status_code == 422, said
         assert said in res.json()["detail"], said
     shown = (await client.get(CONFIG)).json()
@@ -583,7 +583,7 @@ async def test_a_judge_model_that_fails_its_try_is_not_saved(
     keyless = await client.put(JUDGE, json={k: v for k, v in CLOUDFLARE.items() if k != "api_key"})
 
     assert rejected.status_code == 422 and "返回 401" in rejected.json()["detail"]
-    assert keyless.status_code == 422 and "key" in keyless.json()["detail"]
+    assert keyless.status_code == 422 and "API 키" in keyless.json()["detail"]
     assert (await client.get(CONFIG)).json()["judge"]["status"] == "env"
     assert clients.judges_closed == [CloudflareJudgeSettings(CF_TOKEN, "account-1", "clef-flash")]
 
@@ -607,7 +607,7 @@ async def test_bailian_saved_judges_the_next_turn_at_its_workspace_in_beijing_un
     await send_turn(client, conversation_id, "你好")
     singapore = await client.put(JUDGE, json=BAILIAN | {"region": "singapore"})
 
-    assert workspaceless.status_code == 422 and "业务空间" in workspaceless.json()["detail"]
+    assert workspaceless.status_code == 422 and "워크스페이스" in workspaceless.json()["detail"]
     assert saved.status_code == 200, saved.text
     assert singapore.status_code == 200, singapore.text
     assert clients.judges_opened[1:] == [
@@ -816,7 +816,7 @@ async def test_what_cannot_be_changed_here_is_only_shown_saying_why(
     assert read_only["admins"]["value"] == ["github:1001"]
     assert read_only["secret_key"]["value"] is True
     assert admins.secret_key and admins.secret_key not in shown.text
-    assert refused.status_code == 403 and "服务器" in refused.json()["detail"]
+    assert refused.status_code == 403 and "서버" in refused.json()["detail"]
     assert unconfigured.status_code == 409
     assert "unavailable" in shown.json()["judge"]
 

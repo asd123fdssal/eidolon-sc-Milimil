@@ -228,7 +228,7 @@ export class ReadAloud {
  * producer's time zone, to the minute and never early (within the hour, so no day). */
 export function readAloudsUsedUpText(retryAt: string, timeZone: string): string {
   const at = new Date(Math.ceil(Date.parse(retryAt) / 60_000) * 60_000);
-  const time = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(at);
+  const time = new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(at);
   return copy.conversation.readAloud.usedUp(time);
 }
 

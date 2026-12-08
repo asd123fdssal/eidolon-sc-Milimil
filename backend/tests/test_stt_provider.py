@@ -147,7 +147,7 @@ async def test_the_server_does_not_start_on_a_dashscope_key_neither_region_takes
     assert await serve() == 1
 
     err = capsys.readouterr().err
-    assert "DASHSCOPE_API_KEY" in err and "北京、新加坡" in err
+    assert "DASHSCOPE_API_KEY" in err and "베이징, 싱가포르" in err
     assert started == []
 
 
@@ -162,7 +162,7 @@ async def test_the_server_does_not_start_without_the_model_enabled(
 
     assert await serve() == 1
 
-    assert f"去阿里云百炼控制台开通 {DEFAULT_BAILIAN_STT_MODEL}" in capsys.readouterr().err
+    assert f"Alibaba Cloud Bailian 콘솔에서 {DEFAULT_BAILIAN_STT_MODEL}" in capsys.readouterr().err
     assert started == []
 
 
@@ -217,10 +217,10 @@ async def test_a_users_dashscope_key_is_tried_with_the_deployers_model_and_found
 async def test_a_users_dashscope_key_refused_in_both_regions_is_said_to_be_invalid(
     dashscope: FakeDashScope,
 ):
-    with pytest.raises(OwnKeyRejected, match="key 无效") as caught:
+    with pytest.raises(OwnKeyRejected, match="API 키가 유효하지 않아요") as caught:
         await SpeechServices().check_stt("bailian", "not-a-dashscope-key", own=True)
 
-    assert "北京、新加坡" in str(caught.value)
+    assert "베이징, 싱가포르" in str(caught.value)
 
 
 async def test_a_users_dashscope_key_without_the_model_enabled_says_where_to_enable_it(
@@ -232,4 +232,4 @@ async def test_a_users_dashscope_key_without_the_model_enabled_says_where_to_ena
     with pytest.raises(OwnKeyRejected) as caught:
         await SpeechServices().check_stt("bailian", "my-dashscope-key", own=True)
 
-    assert f"去阿里云百炼控制台开通 {DEFAULT_BAILIAN_STT_MODEL}" in str(caught.value)
+    assert f"Alibaba Cloud Bailian 콘솔에서 {DEFAULT_BAILIAN_STT_MODEL}" in str(caught.value)

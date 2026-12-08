@@ -57,7 +57,7 @@ async def test_a_user_set_to_1_turn_is_told_1_and_back_to_the_deployments_once_t
     assert (await find(admin, "producer"))["limits"] == limits
     assert (await find(admin, "boss"))["limits"] is None
     assert refused.status_code == 429
-    assert "每小时 1 次" in refused.json()["detail"]
+    assert "한도(1회)" in refused.json()["detail"]
     assert datetime.fromisoformat(refused.json()["retry_at"]) == START + timedelta(hours=1)
 
     res = await admin.delete(f"/api/admin/users/{producer_id}/limits")
@@ -67,7 +67,7 @@ async def test_a_user_set_to_1_turn_is_told_1_and_back_to_the_deployments_once_t
     assert (await send_turn(producer, conversation_id, "在吗"))[-1]["type"] == "done"
     refused = await post_turn(producer, conversation_id)
     assert refused.status_code == 429
-    assert "每小时 2 次" in refused.json()["detail"]
+    assert "한도(2회)" in refused.json()["detail"]
 
 
 async def test_a_user_set_to_unlimited_turns_goes_past_the_deployments(
@@ -94,7 +94,7 @@ async def test_a_user_set_to_0_turns_has_only_their_own_llm(
     refused = await post_turn(producer, conversation_id)
 
     assert refused.status_code == 429
-    assert "只能用自带密钥" in refused.json()["detail"]
+    assert "개인 API 키로만" in refused.json()["detail"]
     assert refused.json()["retry_at"] is None
     assert "Retry-After" not in refused.headers
     assert deployers.prompts == []
@@ -116,7 +116,7 @@ async def test_with_only_turns_set_calls_follow_the_deployments(
         refused = await second.call(producer, conversation_id=conversation_id)
 
     assert refused.status_code == 429
-    assert "语音通话" in refused.json()["detail"] and "每小时 1 次" in refused.json()["detail"]
+    assert "음성 통화" in refused.json()["detail"] and "한도(1회)" in refused.json()["detail"]
 
 
 async def test_a_users_own_limits_are_deleted_with_them(

@@ -113,5 +113,5 @@ async def test_no_admin_can_be_deleted_in_the_admin_console_not_even_oneself(
     res = await admin.delete(f"/api/admin/users/{boss['id']}")
 
     assert res.status_code == 409
-    assert "管理者" in res.json()["detail"]
+    assert "관리자" in res.json()["detail"]
     assert (await admin.get("/api/admin")).status_code == 200

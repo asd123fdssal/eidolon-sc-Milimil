@@ -141,7 +141,7 @@ async def test_call_is_unavailable_until_voice_services_are_configured(
         await browser.call(client, conversation_id=conversation_id),
     ]:
         assert res.status_code == 503
-        assert "语音" in res.json()["detail"]
+        assert "음성" in res.json()["detail"]
 
 
 async def test_only_your_own_call_can_be_renegotiated(

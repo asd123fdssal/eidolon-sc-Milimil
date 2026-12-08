@@ -62,7 +62,7 @@ async def test_deleting_a_memory_that_is_gone_is_not_found(make_client: ClientFa
     res = await client.delete(f"/api/memories/{cat['id']}")
 
     assert res.status_code == 404
-    assert res.json()["detail"] == "记忆不存在"
+    assert res.json()["detail"] == "기억을 찾을 수 없어요."
 
 
 async def test_users_see_and_touch_only_their_own_memories(

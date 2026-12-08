@@ -186,6 +186,8 @@ class Character:
     """Her call opener on the landing page; None, and her call there has no words."""
     short_name: str | None = None
     """What the original calls her, the end of her name, e.g. 真乃; None shows her name."""
+    name_ko: str | None = None
+    """Her name in Hangul, for Korean subtitles and directory searches."""
     name_zh: str | None = None
     """Her name in simplified Chinese as the community writes it, e.g. 八宫巡."""
     name_kana: str | None = None
@@ -362,6 +364,7 @@ def _parse_character(
         greeting=_greeting(entry, label, readings),
         call_opener=_call_opener(entry, label, readings),
         short_name=_short_name(entry, label),
+        name_ko=_other_name(entry, "name_ko", label),
         name_zh=_other_name(entry, "name_zh", label),
         name_kana=_other_name(entry, "name_kana", label),
         name_romaji=_other_name(entry, "name_romaji", label),

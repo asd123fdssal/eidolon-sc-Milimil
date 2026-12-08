@@ -226,7 +226,7 @@ export function doorNotice(error: ApiError | null, now = new Date()): string {
   const exact = Date.parse(error.retryAt);
   if (isNaN(exact)) return error.message;
   const at = new Date(Math.ceil(exact / 60_000) * 60_000);
-  const time = at.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
-  const day = at.toDateString() === now.toDateString() ? "" : `${at.getMonth() + 1}月${at.getDate()}日 `;
+  const time = at.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const day = at.toDateString() === now.toDateString() ? "" : `${at.getMonth() + 1}월 ${at.getDate()}일 `;
   return t.overLimit(`${day}${time}`);
 }

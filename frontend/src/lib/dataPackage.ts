@@ -13,7 +13,7 @@ export const CATEGORIES = ["conversations", "photos", "memories", "profile", "cy
 export type Category = (typeof CATEGORIES)[number];
 
 /** 这一版能读的最新格式，和后端 `data_package.FORMAT` 一样。 */
-export const FORMAT = 5;
+export const FORMAT = 6;
 
 const MANIFEST = "manifest.json";
 
@@ -146,10 +146,10 @@ export function importSummary(result: DataPackageImported): string {
   else imported = t.imported(counts.join(t.separator));
   if (result.skipped.length > 0) {
     const skipped = result.skipped.map((s) => t.skippedPart(s.character_name, s.conversations)).join(t.separator);
-    imported += t.skipped(skipped, result.skipped.length > 1);
+    imported += ` ${t.skipped(skipped, result.skipped.length > 1)}`;
   }
-  if (result.cycles_skipped > 0) imported += t.skippedCycles(result.cycles_skipped);
-  return result.letters_skipped > 0 ? imported + t.skippedLetters(result.letters_skipped) : imported;
+  if (result.cycles_skipped > 0) imported += ` ${t.skippedCycles(result.cycles_skipped)}`;
+  return result.letters_skipped > 0 ? `${imported} ${t.skippedLetters(result.letters_skipped)}` : imported;
 }
 
 /**
@@ -165,7 +165,7 @@ function failureMessage(error: unknown, timeZone?: string): string {
   // 反向代理先挡下的太大，回的 413 没有错误码。
   if (error instanceof ApiError && error.status === 413) return copy.settings.dataPackage.failures.too_large;
   if (error instanceof ApiError && error.code === "used_up" && error.retryAt) {
-    const time = new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(
+    const time = new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }).format(
       new Date(error.retryAt),
     );
     return copy.settings.dataPackage.usedUp(time);

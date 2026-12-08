@@ -10,7 +10,7 @@ export const BACKEND_URL = process.env.BACKEND_URL ?? "http://localhost:8000";
 export async function getAdmin(cookie: string): Promise<{ name: string } | null> {
   const res = await fetch(`${BACKEND_URL}/api/admin`, { headers: { cookie }, cache: "no-store" });
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`后台接口出错（${res.status}）`);
+  if (!res.ok) throw new Error(`서버 요청에 실패했어요 (HTTP ${res.status}).`);
   return res.json();
 }
 

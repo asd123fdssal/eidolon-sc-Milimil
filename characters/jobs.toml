@@ -6,6 +6,7 @@
 #   id        规范标识（小写字母、数字、- 和 _）
 #   name      名字，制作人在日历上看到的，一行
 #   note      一句说明，一行：制作人看得到，她也拿它当底。不点名角色、不写组合名，地点要写就写进这里
+#   legacy_name, legacy_note  기존 주간 일정에 저장된 기본 중국어 문구. 정확히 일치하는 필드만 번역한다.
 #   category  类别：practice（练习）、appearance（出镜）、business（事务）、private（私人）；
 #             工作类（前三类）和私人大约 3:1，每周每位至少一项工作类、最多一项私人
 #   length    占几个时间段：1、2 或 3（3 就是一整天，只能从上午排）
@@ -19,57 +20,73 @@
 # 练习
 [[jobs]]
 id = "vocal-lesson"
-name = "声乐课"
-note = "跟老师练发声，重点是新歌高音的部分。"
+name = "보컬 레슨"
+note = "선생님과 발성을 연습하며 신곡의 고음 구간을 집중적으로 익힌다."
+legacy_name = "声乐课"
+legacy_note = "跟老师练发声，重点是新歌高音的部分。"
 category = "practice"
 length = 1
 
 [[jobs]]
 id = "dance-lesson"
-name = "舞蹈课"
-note = "在练习室跟着老师抠新编舞蹈的细节。"
+name = "댄스 레슨"
+note = "연습실에서 선생님과 새 안무의 세부 동작을 맞춘다."
+legacy_name = "舞蹈课"
+legacy_note = "在练习室跟着老师抠新编舞蹈的细节。"
 category = "practice"
 length = 1
 
 [[jobs]]
 id = "acting-lesson"
-name = "表演课"
-note = "练台词和即兴表演，老师会当场点评。"
+name = "연기 레슨"
+note = "대사와 즉흥 연기를 연습하고 선생님에게 바로 피드백을 받는다."
+legacy_name = "表演课"
+legacy_note = "练台词和即兴表演，老师会当场点评。"
 category = "practice"
 length = 1
 
 [[jobs]]
 id = "expression-lesson"
-name = "表情管理课"
-note = "对着镜头练笑容和眼神，老师会回放给她看。"
+name = "표정 연습"
+note = "카메라 앞에서 미소와 눈빛을 연습하고 선생님과 영상을 돌려 본다."
+legacy_name = "表情管理课"
+legacy_note = "对着镜头练笑容和眼神，老师会回放给她看。"
 category = "practice"
 length = 1
 
 [[jobs]]
 id = "self-practice"
-name = "自主练习"
-note = "一个人在练习室对着镜子复习最近学的动作。"
+name = "자율 연습"
+note = "연습실 거울 앞에서 최근에 배운 동작을 혼자 복습한다."
+legacy_name = "自主练习"
+legacy_note = "一个人在练习室对着镜子复习最近学的动作。"
 category = "practice"
 length = 1
 
 [[jobs]]
 id = "song-practice"
-name = "新歌练习"
-note = "对着伴奏反复唱新歌，为下次录音做准备。"
+name = "신곡 연습"
+note = "다음 녹음을 위해 반주에 맞춰 신곡을 반복해서 부른다."
+legacy_name = "新歌练习"
+legacy_note = "对着伴奏反复唱新歌，为下次录音做准备。"
 category = "practice"
 length = 1
 
 [[jobs]]
 id = "stamina-training"
-name = "体能训练"
-note = "在健身房跑步、练核心，打好基础。"
+name = "체력 훈련"
+note = "헬스장에서 달리기와 코어 운동으로 기초 체력을 기른다."
+legacy_name = "体能训练"
+legacy_note = "在健身房跑步、练核心，打好基础。"
 category = "practice"
 length = 1
 
 [[jobs]]
 id = "morning-run"
-name = "晨跑"
-note = "沿着河边慢跑一圈，顺便练呼吸。"
+name = "아침 조깅"
+note = "강변을 가볍게 한 바퀴 달리며 호흡을 가다듬는다."
+legacy_name = "晨跑"
+legacy_note = "沿着河边慢跑一圈，顺便练呼吸。"
 category = "practice"
 length = 1
 places = ["park"]
@@ -77,95 +94,121 @@ slots = ["morning"]
 
 [[jobs]]
 id = "unit-rehearsal"
-name = "组合排练"
-note = "和组合的伙伴们把整首歌从头到尾合几遍。"
+name = "유닛 합동 연습"
+note = "유닛 멤버들과 곡 전체를 처음부터 끝까지 몇 차례 맞춰 본다."
+legacy_name = "组合排练"
+legacy_note = "和组合的伙伴们把整首歌从头到尾合几遍。"
 category = "practice"
 length = 2
 
 [[jobs]]
 id = "training-camp"
-name = "集训"
-note = "去郊外的训练设施待一整天，从体能练到合舞。"
+name = "합숙 훈련"
+note = "교외 훈련 시설에서 하루 종일 체력 훈련과 단체 안무 연습을 한다."
+legacy_name = "集训"
+legacy_note = "去郊外的训练设施待一整天，从体能练到合舞。"
 category = "practice"
 length = 3
 
 # 出镜
 [[jobs]]
 id = "magazine-shoot"
-name = "杂志拍摄"
-note = "给杂志拍一组内页照片，要换三四套衣服。"
+name = "잡지 화보 촬영"
+note = "서너 벌의 의상을 갈아입으며 잡지에 실릴 화보를 찍는다."
+legacy_name = "杂志拍摄"
+legacy_note = "给杂志拍一组内页照片，要换三四套衣服。"
 category = "appearance"
 length = 2
 
 [[jobs]]
 id = "commercial-shoot"
-name = "拍摄广告"
-note = "给一款饮料拍电视广告，同一个镜头要拍很多遍。"
+name = "광고 촬영"
+note = "음료 TV 광고를 촬영하며 같은 장면을 여러 번 찍는다."
+legacy_name = "拍摄广告"
+legacy_note = "给一款饮料拍电视广告，同一个镜头要拍很多遍。"
 category = "appearance"
 length = 2
 
 [[jobs]]
 id = "radio-show"
-name = "电台节目录音"
-note = "作为嘉宾上电台节目，聊近况、读听众来信。"
+name = "라디오 녹음"
+note = "라디오에 게스트로 출연해 근황을 전하고 청취자 사연을 읽는다."
+legacy_name = "电台节目录音"
+legacy_note = "作为嘉宾上电台节目，聊近况、读听众来信。"
 category = "appearance"
 length = 1
 
 [[jobs]]
 id = "variety-show"
-name = "综艺节目录制"
-note = "在摄影棚录一期综艺，有游戏环节。"
+name = "예능 녹화"
+note = "스튜디오에서 게임 코너가 있는 예능 프로그램을 녹화한다."
+legacy_name = "综艺节目录制"
+legacy_note = "在摄影棚录一期综艺，有游戏环节。"
 category = "appearance"
 length = 2
 
 [[jobs]]
 id = "song-recording"
-name = "新歌录音"
-note = "在录音棚录新歌，一句一句录到满意为止。"
+name = "신곡 녹음"
+note = "녹음실에서 한 소절씩 마음에 들 때까지 신곡을 녹음한다."
+legacy_name = "新歌录音"
+legacy_note = "在录音棚录新歌，一句一句录到满意为止。"
 category = "appearance"
 length = 2
 
 [[jobs]]
 id = "meet-and-greet"
-name = "见面会"
-note = "和粉丝面对面说话、握手，一个一个道谢。"
+name = "팬 미팅"
+note = "팬들과 직접 이야기하고 악수하며 한 사람씩 고마움을 전한다."
+legacy_name = "见面会"
+legacy_note = "和粉丝面对面说话、握手，一个一个道谢。"
 category = "appearance"
 length = 2
 
 [[jobs]]
 id = "location-shoot"
-name = "外景拍摄"
-note = "去海边拍外景，天气好的时候要抓紧。"
+name = "야외 촬영"
+note = "바닷가에서 날씨가 좋을 때를 놓치지 않고 촬영한다."
+legacy_name = "外景拍摄"
+legacy_note = "去海边拍外景，天气好的时候要抓紧。"
 category = "appearance"
 length = 3
 places = ["seaside"]
 
 [[jobs]]
 id = "music-video-shoot"
-name = "MV 拍摄"
-note = "拍新歌的 MV，在摄影棚里从早拍到晚。"
+name = "뮤직비디오 촬영"
+note = "스튜디오에서 아침부터 저녁까지 신곡 뮤직비디오를 찍는다."
+legacy_name = "MV 拍摄"
+legacy_note = "拍新歌的 MV，在摄影棚里从早拍到晚。"
 category = "appearance"
 length = 3
 
 [[jobs]]
 id = "web-stream"
-name = "网络直播"
-note = "在事务所的频道上直播聊天，和观众一起玩小游戏。"
+name = "라이브 방송"
+note = "사무소 채널에서 팬들과 이야기하고 미니 게임도 함께 즐긴다."
+legacy_name = "网络直播"
+legacy_note = "在事务所的频道上直播聊天，和观众一起玩小游戏。"
 category = "appearance"
 length = 1
 slots = ["evening"]
 
 [[jobs]]
 id = "interview"
-name = "采访"
-note = "接受网络媒体的采访，谈最近的工作和目标。"
+name = "인터뷰"
+note = "온라인 매체와 인터뷰하며 최근 활동과 목표를 이야기한다."
+legacy_name = "采访"
+legacy_note = "接受网络媒体的采访，谈最近的工作和目标。"
 category = "appearance"
 length = 1
 
 [[jobs]]
 id = "night-shoot"
-name = "夜景拍摄"
-note = "在街上拍一组夜景写真。"
+name = "야경 촬영"
+note = "밤거리를 배경으로 화보를 촬영한다."
+legacy_name = "夜景拍摄"
+legacy_note = "在街上拍一组夜景写真。"
 category = "appearance"
 length = 1
 places = ["night-view", "shopping-street"]
@@ -174,96 +217,122 @@ slots = ["evening"]
 # 事务
 [[jobs]]
 id = "planning-meeting"
-name = "企划会议"
-note = "和制作人、工作人员开会，商量下一个企划。"
+name = "기획 회의"
+note = "프로듀서, 스태프와 함께 다음 기획을 논의한다."
+legacy_name = "企划会议"
+legacy_note = "和制作人、工作人员开会，商量下一个企划。"
 category = "business"
 length = 1
 
 [[jobs]]
 id = "costume-fitting"
-name = "试装"
-note = "试穿新的衣装，量尺寸、确认细节。"
+name = "의상 피팅"
+note = "새 의상을 입어 보고 치수와 세부 장식을 확인한다."
+legacy_name = "试装"
+legacy_note = "试穿新的衣装，量尺寸、确认细节。"
 category = "business"
 length = 1
 
 [[jobs]]
 id = "social-media"
-name = "写官方账号的近况"
-note = "给事务所的官方账号写近况，挑要发的照片。"
+name = "공식 계정 소식 작성"
+note = "사무소 공식 계정에 올릴 근황을 쓰고 사진을 고른다."
+legacy_name = "写官方账号的近况"
+legacy_note = "给事务所的官方账号写近况，挑要发的照片。"
 category = "business"
 length = 1
 
 [[jobs]]
 id = "fan-letters"
-name = "回粉丝来信"
-note = "在事务所读粉丝的来信，挑几封写回信。"
+name = "팬레터 답장"
+note = "사무소에서 팬레터를 읽고 몇 통을 골라 답장을 쓴다."
+legacy_name = "回粉丝来信"
+legacy_note = "在事务所读粉丝的来信，挑几封写回信。"
 category = "business"
 length = 1
 
 [[jobs]]
 id = "script-reading"
-name = "读剧本"
-note = "拿到新剧本，标出自己的台词、查不懂的地方。"
+name = "대본 읽기"
+note = "새 대본에서 자기 대사를 표시하고 궁금한 부분을 찾아본다."
+legacy_name = "读剧本"
+legacy_note = "拿到新剧本，标出自己的台词、查不懂的地方。"
 category = "business"
 length = 1
 
 [[jobs]]
 id = "proof-check"
-name = "确认宣传物料"
-note = "确认海报和宣传册上的照片、文字有没有错。"
+name = "홍보물 검토"
+note = "포스터와 안내 책자에 실릴 사진과 문구를 확인한다."
+legacy_name = "确认宣传物料"
+legacy_note = "确认海报和宣传册上的照片、文字有没有错。"
 category = "business"
 length = 1
 
 [[jobs]]
 id = "partner-visit"
-name = "拜访合作方"
-note = "跟着制作人去合作的公司打招呼。"
+name = "협력사 방문"
+note = "프로듀서와 함께 협력사를 찾아가 인사한다."
+legacy_name = "拜访合作方"
+legacy_note = "跟着制作人去合作的公司打招呼。"
 category = "business"
 length = 1
 
 [[jobs]]
 id = "health-check"
-name = "体检"
-note = "去医院做定期体检。"
+name = "건강 검진"
+note = "병원에서 정기 건강 검진을 받는다."
+legacy_name = "体检"
+legacy_note = "去医院做定期体检。"
 category = "business"
 length = 1
 slots = ["morning"]
 
 [[jobs]]
 id = "autographs"
-name = "签名"
-note = "在事务所给周边和色纸签名。"
+name = "사인하기"
+note = "사무소에서 굿즈와 사인지에 사인한다."
+legacy_name = "签名"
+legacy_note = "在事务所给周边和色纸签名。"
 category = "business"
 length = 1
 
 [[jobs]]
 id = "review-meeting"
-name = "复盘会"
-note = "和工作人员一起看上次工作的录像，说哪里好、哪里能改。"
+name = "활동 돌아보기"
+note = "스태프와 지난 활동 영상을 보며 잘된 점과 개선할 점을 짚어 본다."
+legacy_name = "复盘会"
+legacy_note = "和工作人员一起看上次工作的录像，说哪里好、哪里能改。"
 category = "business"
 length = 1
 
 # 私人
 [[jobs]]
 id = "shopping"
-name = "逛街"
-note = "去商店街逛逛，买点想要的小东西。"
+name = "쇼핑"
+note = "상점가를 둘러보며 마음에 드는 소품을 산다."
+legacy_name = "逛街"
+legacy_note = "去商店街逛逛，买点想要的小东西。"
 category = "private"
 length = 1
 places = ["shopping-street", "fashion-street", "mall"]
 
 [[jobs]]
 id = "cafe"
-name = "去咖啡馆"
-note = "找一家安静的咖啡馆坐一坐。"
+name = "카페 가기"
+note = "조용한 카페를 찾아 잠시 쉬어 간다."
+legacy_name = "去咖啡馆"
+legacy_note = "找一家安静的咖啡馆坐一坐。"
 category = "private"
 length = 1
 places = ["cafe"]
 
 [[jobs]]
 id = "dinner-out"
-name = "出去吃饭"
-note = "和朋友出去吃晚饭。"
+name = "외식"
+note = "친구와 밖에서 저녁을 먹는다."
+legacy_name = "出去吃饭"
+legacy_note = "和朋友出去吃晚饭。"
 category = "private"
 length = 1
 places = ["cafe"]
@@ -271,15 +340,19 @@ slots = ["evening"]
 
 [[jobs]]
 id = "reading"
-name = "看书"
-note = "在家看一直想看的书。"
+name = "독서"
+note = "집에서 그동안 읽고 싶었던 책을 펼친다."
+legacy_name = "看书"
+legacy_note = "在家看一直想看的书。"
 category = "private"
 length = 1
 
 [[jobs]]
 id = "movie"
-name = "看电影"
-note = "去电影院看一部最近上映的电影。"
+name = "영화 보기"
+note = "영화관에서 최근 개봉한 영화를 본다."
+legacy_name = "看电影"
+legacy_note = "去电影院看一部最近上映的电影。"
 category = "private"
 length = 1
 places = ["mall"]
@@ -287,30 +360,38 @@ slots = ["afternoon", "evening"]
 
 [[jobs]]
 id = "day-trip"
-name = "一日游"
-note = "坐电车去附近的城市玩一整天。"
+name = "당일치기 여행"
+note = "전철을 타고 가까운 도시로 가서 하루를 보낸다."
+legacy_name = "一日游"
+legacy_note = "坐电车去附近的城市玩一整天。"
 category = "private"
 length = 3
 places = ["nearby"]
 
 [[jobs]]
 id = "family-time"
-name = "陪家人"
-note = "和家人一起吃顿饭、聊聊天。"
+name = "가족과 시간 보내기"
+note = "가족과 함께 밥을 먹고 이야기를 나눈다."
+legacy_name = "陪家人"
+legacy_note = "和家人一起吃顿饭、聊聊天。"
 category = "private"
 length = 1
 
 [[jobs]]
 id = "rest"
-name = "好好休息"
-note = "什么都不安排，在家睡个懒觉、放松一下。"
+name = "푹 쉬기"
+note = "일정을 비워 두고 집에서 늦잠을 자며 여유를 즐긴다."
+legacy_name = "好好休息"
+legacy_note = "什么都不安排，在家睡个懒觉、放松一下。"
 category = "private"
 length = 1
 
 [[jobs]]
 id = "park-walk"
-name = "去公园散步"
-note = "在公园里散散步，晒晒太阳。"
+name = "공원 산책"
+note = "공원을 거닐며 햇볕을 쬔다."
+legacy_name = "去公园散步"
+legacy_note = "在公园里散散步，晒晒太阳。"
 category = "private"
 length = 1
 places = ["park"]
@@ -318,8 +399,10 @@ slots = ["morning", "afternoon"]
 
 [[jobs]]
 id = "hobby"
-name = "做喜欢的事"
-note = "花半天时间做自己的爱好。"
+name = "취미 생활"
+note = "좋아하는 취미에 반나절을 보낸다."
+legacy_name = "做喜欢的事"
+legacy_note = "花半天时间做自己的爱好。"
 category = "private"
 length = 2
 places = ["cafe", "park", "shrine", "shopping-street", "fashion-street", "books", "mall", "seaside", "amusement", "museum", "night-view", "bath", "seasonal"]

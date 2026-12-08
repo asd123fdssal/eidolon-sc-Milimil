@@ -36,7 +36,7 @@ from datetime import time as clock_time
 from zoneinfo import ZoneInfo
 
 from eidolon.affinity import Affinities, tier_prompt
-from eidolon.characters import Character, chinese_names
+from eidolon.characters import Character
 from eidolon.clock import Clock
 from eidolon.data_access import Database
 from eidolon.llm import ChatMessage
@@ -274,10 +274,10 @@ class Line:
 
     def shown(self, characters: dict[str, Character]) -> dict:
         if self.speaker == USER_SPEAKER:
-            name, color = "你", None
+            name, color = "나", None
         else:
             character = characters.get(self.speaker)
-            name = character.name if character else self.speaker
+            name = (character.name_ko or character.name) if character else self.speaker
             color = character.color if character else None
         return {"speaker": self.speaker, "name": name, "color": color, "text": self.text,
                 "zh": self.zh, "created_at": self.created_at}
@@ -397,7 +397,7 @@ class Groups:
             )
         ]
         return [
-            {"id": member, "name": self._characters[member].name}
+            {"id": member, "name": self._characters[member].name_ko or self._characters[member].name}
             for member in ids
             if member in self._characters
         ]
@@ -675,7 +675,7 @@ class Groups:
             self._names_block(members), past, material,
         )
         answer = await self._ask(prompt)
-        said = _parse_line(answer) or Said("今天想聊点什么呢。", "今天想聊点什么好呢。")
+        said = _parse_line(answer) or Said("今日は何を話そうかな。", "오늘은 무슨 이야기를 해 볼까?")
         return said if said.zh else await self._subtitle(said)
 
     def _names_block(self, members: Sequence[Member]) -> str:
@@ -688,18 +688,17 @@ class Groups:
         Written tighter than `reply_format.names_instructions`, which a conversation reads
         once a turn: a group writes a line every few seconds, and neither the header nor the
         fallback is worth that many tokens each time."""
-        in_group = {
-            member.id: self._characters[member.id]
-            for member in members
-            if member.id in self._characters
-        }
-        names = chinese_names(in_group)
-        rest = {ja: zh for ja, zh in chinese_names(self._characters).items() if ja not in names}
-        lines = ["# 名字怎么译", "字幕里提到人时照下面的中文名写，不要自己音译："]
-        lines += [f"- {ja} → {zh}" for ja, zh in names.items()]
+        member_ids = {member.id for member in members}
+        lines = ["# 名字怎么译", "韩语字幕里的人名按以下韩文写法使用，保持一致："]
+        rest = []
+        for character in self._characters.values():
+            if character.name_ko:
+                if character.id in member_ids:
+                    lines.append(f"- {character.name} → {character.name_ko}")
+                else:
+                    rest.append(character.name_ko)
         if rest:
-            lines.append("其余人：" + "、".join(rest.values()))
-        lines.append("同一个名字在整段里写法要一致。")
+            lines.append("其余人：" + "、".join(rest))
         return "\n".join(lines)
 
     async def _material(self, user_id: str, member: Member) -> str:
@@ -841,7 +840,7 @@ class Groups:
                 [
                     ChatMessage(
                         "system",
-                        "你是翻译。把用户给的日语翻成自然的中文口语，只输出译文，不要解释。",
+                        "你是翻译。把用户给的日语翻成自然的韩语口语，只输出译文，不要解释。",
                     ),
                     ChatMessage("user", line.ja),
                 ]
@@ -1102,7 +1101,7 @@ class Groups:
 
 def _clean_name(name: str) -> str:
     cleaned = " ".join(name.split())[:MAX_NAME_CHARS]
-    return cleaned or "群聊"
+    return cleaned or "그룹 채팅"
 
 
 def _sheet(character: Character) -> str:
@@ -1129,9 +1128,9 @@ def _topic_prompt(
         "- 不要问「有人在吗」，不要提「换个话题」，不要解释。\n"
         "- 一到两句，口语。\n"
         + names
-        + "\n用 <ja>日语原文</ja><zh>中文字幕</zh> 输出；<ja> 里只写日语、不要混入中文；"
-        "<zh> 是这句日语的中文翻译；专有名词和拟声词可以保留原文，其余都要译成中文、不要夹日语；"
-        "「ちゃん」「さん」这类称呼译成「酱」「小姐」或省略；不要留孤零零的假名；只输出这一组标签。"
+        + "\n用 <ja>日语原文</ja><zh>韩语字幕</zh> 输出；<ja> 里只写日语、不要混入中文；"
+        "<zh> 是这句日语自然的韩语翻译；专有名词和拟声词可以保留原文，其余都要译成韩语、不要夹日语；"
+        "「ちゃん」「さん」这类称呼按韩语习惯处理；不要留孤零零的假名；只输出这一组标签。"
     )
     return [ChatMessage("system", f"{system}\n群里的其他人：{others}"), ChatMessage("user", user)]
 
@@ -1161,9 +1160,9 @@ def _say_prompt(
         + hint
         + "\n"
         + names
-        + "\n用 <ja>日语原文</ja><zh>中文字幕</zh> 输出；<ja> 里只写日语、不要混入中文；"
-        "<zh> 是这句日语的中文翻译；专有名词和拟声词可以保留原文，其余都要译成中文、不要夹日语；"
-        "「ちゃん」「さん」这类称呼译成「酱」「小姐」或省略；不要留孤零零的假名；只输出这一组标签。"
+        + "\n用 <ja>日语原文</ja><zh>韩语字幕</zh> 输出；<ja> 里只写日语、不要混入中文；"
+        "<zh> 是这句日语自然的韩语翻译；专有名词和拟声词可以保留原文，其余都要译成韩语、不要夹日语；"
+        "「ちゃん」「さん」这类称呼按韩语习惯处理；不要留孤零零的假名；只输出这一组标签。"
     )
     return [ChatMessage("system", system), ChatMessage("user", user)]
 

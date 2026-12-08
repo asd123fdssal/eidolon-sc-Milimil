@@ -68,7 +68,7 @@ export function Memory({
 function Said({ line, copy, name }: { line: Line; copy: MemoryCopy; name: string }) {
   const props = { className: `lp-line lp-line-${line.kind}`, "data-lp-line": line.key, "data-lp-find": `memory-${line.key}` };
   // 一整段字：拆成两个文字节点时无障碍树上也是两段。
-  const by = (who: string) => <span className="sr-only">{`${who}：`}</span>;
+  const by = (who: string) => <span className="sr-only">{`${who}: `}</span>;
   switch (line.kind) {
     case "producer":
       return (

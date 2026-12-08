@@ -37,11 +37,11 @@ function run(...actions: BarSceneAction[]): BarSceneState {
 }
 
 describe("打字和翻页", () => {
-  it("第一句一到就开始打，每秒 30 字", () => {
+  it("첫 대사가 도착하면 초당 18자로 표시하고 자막도 같은 진행률로 보여 준다", () => {
     const state = run(line(HELLO, 100));
 
     expect(shownText(state, 100)?.rows.map((row) => row.text)).toEqual(["", ""]);
-    expect(shownText(state, 100 + 100)?.rows.map((row) => row.text)).toEqual(["こんば", "晚上"]);
+    expect(shownText(state, 100 + 167)?.rows.map((row) => row.text)).toEqual(["こんば", "晚上"]);
   });
 
   it("句子按到达顺序排队，打完一页、点了才翻下一页", () => {

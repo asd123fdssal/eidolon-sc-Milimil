@@ -13,7 +13,7 @@ from eidolon.sessions import UserId
 class NewGroup(BaseModel):
     """A group to start: what to call it and who is in it, by character id."""
 
-    name: str = "群聊"
+    name: str = "그룹 채팅"
     character_ids: list[str] = []
 
 
@@ -47,7 +47,7 @@ def add_group_routes(app: FastAPI, backend: Backend) -> None:
     async def shown(user_id: str, group_id: str) -> dict:
         group = await groups.read(user_id, group_id)
         if group is None:
-            raise HTTPException(404, "群聊不存在")
+            raise HTTPException(404, "그룹 채팅을 찾을 수 없어요.")
         return group
 
     @app.get("/api/groups")
@@ -73,7 +73,7 @@ def add_group_routes(app: FastAPI, backend: Backend) -> None:
         """Start a group with the chosen members (拉群), its first topic raised right away."""
         group_id = await groups.create(user_id, body.name, body.character_ids)
         if group_id is None:
-            raise HTTPException(400, "群聊里至少要有一个人")
+            raise HTTPException(400, "그룹 채팅에는 최소 한 명이 있어야 해요.")
         return await shown(user_id, group_id)
 
     @app.get("/api/group/{group_id}")

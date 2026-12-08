@@ -623,11 +623,11 @@ export function changeOf(spec: ItemSpec, form: Form, keysEditable: boolean): { c
 export function readOnlyValue(value: unknown, words: { set: string; unset: string; none: string }): string {
   if (value === null || value === undefined || value === "") return words.none;
   if (typeof value === "boolean") return value ? words.set : words.unset;
-  if (Array.isArray(value)) return value.length ? value.map((v) => readOnlyValue(v, words)).join("、") : words.none;
+  if (Array.isArray(value)) return value.length ? value.map((v) => readOnlyValue(v, words)).join(", ") : words.none;
   if (typeof value === "object") {
     return Object.entries(value)
-      .map(([key, part]) => `${key}：${readOnlyValue(part, words)}`)
-      .join("；");
+      .map(([key, part]) => `${key}: ${readOnlyValue(part, words)}`)
+      .join(", ");
   }
   return String(value);
 }

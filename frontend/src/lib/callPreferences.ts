@@ -4,9 +4,9 @@
 export type Quality = "low" | "standard" | "high";
 
 export const QUALITY_LABELS: Record<Quality, string> = {
-  low: "普通",
-  standard: "清晰",
-  high: "高保真",
+  low: "일반",
+  standard: "선명",
+  high: "고음질",
 };
 
 export type CallPreferences = {

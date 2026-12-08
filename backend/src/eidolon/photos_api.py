@@ -12,7 +12,7 @@ from eidolon.sessions import UserId
 _PHOTO_CACHE = {"Cache-Control": "private, max-age=31536000, immutable"}
 """A photo's picture never changes once sent."""
 
-NOT_FOUND = "照片不存在"
+NOT_FOUND = "사진을 찾을 수 없어요."
 
 
 def add_photo_routes(app: FastAPI, backend: Backend) -> None:

@@ -257,7 +257,7 @@ async def test_a_reply_that_is_not_streamed_is_an_error():
         ),
     )
 
-    with pytest.raises(LLMError, match="流式"):
+    with pytest.raises(LLMError, match="스트리밍"):
         [c async for c in llm.stream([ChatMessage("user", "你好")])]
 
 

@@ -85,7 +85,7 @@ async def check_chat_llm(
         if effort is None or not e.effort_may_be_why:
             raise
         raise LLMError(
-            f"{whose}思考强度『{EFFORT_NAMES[effort]}』被服务拒绝：{e.service_said}"
+            f"서비스가 {whose}추론 강도 ‘{EFFORT_NAMES[effort]}’ 설정을 거부했어요. {e.service_said}"
         ) from None
 
 
@@ -95,8 +95,8 @@ async def check_chat_models(models: ChatModels, settings: ChatModelSettings) -> 
     if settings.text.reasoning_effort == settings.call_effort:
         await check_chat_llm(models.text, settings.call_effort)
         return
-    await check_chat_llm(models.text, settings.text.reasoning_effort, "文字的")
-    await check_chat_llm(models.call, settings.call_effort, "通话的")
+    await check_chat_llm(models.text, settings.text.reasoning_effort, "텍스트 대화 ")
+    await check_chat_llm(models.call, settings.call_effort, "통화 ")
 
 
 async def _check(llm: ChatLLM) -> None:
@@ -117,7 +117,7 @@ async def _check(llm: ChatLLM) -> None:
         return
     except LLMError as e:
         raise _CheckFailed(
-            f"对话模型不支持工具调用（不提供工具时可以正常回复），无法使用「回顾剧情」：{e}", e,
+            f"대화 모델이 도구 없이 응답하지만 도구 호출을 지원하지 않아 스토리 회상 기능을 사용할 수 없어요. {e}", e,
             effort_may_be_why=False,
         ) from None
 
@@ -133,7 +133,7 @@ async def _failed_without_tool(
         await _probe(llm, [], _PLAIN_PROBE)
     except LLMError:
         return _CheckFailed(
-            f"对话模型需要支持流式输出和工具调用，但检查请求失败：{with_tool}", with_tool
+            f"대화 모델은 스트리밍 출력과 도구 호출을 지원해야 해요. 테스트 요청에 실패했어요. {with_tool}", with_tool
         )
     try:
         await _probe(llm, [])
@@ -141,7 +141,7 @@ async def _failed_without_tool(
     except LLMError as e:
         without_tool = e
     return _CheckFailed(
-        f"对话模型不接受对话里的缓存标记或中途的系统消息（不带它们时可以正常回复）：{without_tool}",
+        f"캐시 표시와 대화 중간의 시스템 메시지를 제외하면 정상적으로 응답해요. 모델이 둘 중 하나를 처리하지 못해요. {without_tool}",
         without_tool,
         effort_may_be_why=False,
     )
@@ -172,7 +172,7 @@ async def _probe(
             pass
     except LLMError as e:
         raise _AnswerRefused(
-            f"对话模型调用了工具，但收到工具结果后的下一轮请求失败，无法使用「回顾剧情」：{e}", e
+            f"모델이 도구를 호출한 뒤 결과를 처리하는 요청에 실패해 스토리 회상 기능을 사용할 수 없어요. {e}", e
         ) from None
 
 

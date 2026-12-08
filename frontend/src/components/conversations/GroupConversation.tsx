@@ -194,7 +194,7 @@ export function GroupConversation({
     <div className="flex h-full flex-col bg-background text-foreground">
       <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-2">
         {isFullScreen && (
-          <Button variant="ghost" size="icon" onClick={back} aria-label="返回">
+          <Button variant="ghost" size="icon" onClick={back} aria-label="뒤로">
             <BackIcon aria-hidden />
           </Button>
         )}
@@ -331,7 +331,7 @@ export function GroupConversation({
             >
               {t.members}
             </Button>
-            <Button onClick={() => setRosterOpen(false)}>关闭</Button>
+            <Button onClick={() => setRosterOpen(false)}>닫기</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -354,10 +354,10 @@ export function GroupConversation({
           />
           <DialogFooter>
             <Button variant="outline" onClick={() => setRenaming(false)} disabled={busy !== null}>
-              取消
+              취소
             </Button>
             <Button onClick={confirmRename} disabled={busy !== null || !newName.trim()}>
-              改名
+              이름 변경
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -401,7 +401,7 @@ export function GroupConversation({
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPicking(false)} disabled={busy !== null}>
-              取消
+              취소
             </Button>
             <Button onClick={confirmMembers} disabled={busy !== null || chosen.length === 0}>
               {busy === "picking" ? t.creating : t.create}
@@ -417,7 +417,7 @@ export function GroupConversation({
             <AlertDialogDescription>{t.dissolveDescription}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy !== null}>取消</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy !== null}>취소</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
               onClick={confirmDissolve}

@@ -43,10 +43,10 @@ describe("pageOffset", () => {
 
 describe("describeLimit", () => {
   it("says what a user's own limit is: the deployment's, unlimited, own keys only, or a number", () => {
-    expect(describeLimit(null)).toBe("跟随全站");
-    expect(describeLimit("unlimited")).toBe("不限");
-    expect(describeLimit(0)).toBe("只能用自带密钥");
-    expect(describeLimit(3)).toBe("每小时 3 次");
+    expect(describeLimit(null)).toBe("사이트 기본값 사용");
+    expect(describeLimit("unlimited")).toBe("무제한");
+    expect(describeLimit(0)).toBe("개인 API 키만 허용");
+    expect(describeLimit(3)).toBe("시간당 3회");
   });
 });
 
@@ -128,20 +128,20 @@ describe("describeLimits", () => {
   };
 
   it("puts turns and calls in a line, with nothing about using the deployer's LLM", () => {
-    expect(describeLimits(limits)).toBe("回合 每小时 5 次 · 通话 跟随全站");
+    expect(describeLimits(limits)).toBe("대화 턴 시간당 5회 · 통화 사이트 기본값 사용");
   });
 
   it("adds the photos where they are set apart", () => {
-    expect(describeLimits({ ...limits, photos_per_hour: 2 })).toBe("回合 每小时 5 次 · 通话 跟随全站 · 照片 每小时 2 张");
+    expect(describeLimits({ ...limits, photos_per_hour: 2 })).toBe("대화 턴 시간당 5회 · 통화 사이트 기본값 사용 · 사진 시간당 2장");
     expect(describeLimits({ ...limits, photos_per_hour: 0 })).toBe(
-      "回合 每小时 5 次 · 通话 跟随全站 · 照片 只能用自带密钥",
+      "대화 턴 시간당 5회 · 통화 사이트 기본값 사용 · 사진 개인 API 키만 허용",
     );
   });
 
   it("adds the visits and the read-alouds where they are set apart, after the photos", () => {
-    expect(describeLimits({ ...limits, visits_per_hour: 2 })).toBe("回合 每小时 5 次 · 通话 跟随全站 · 光顾 每小时 2 次");
+    expect(describeLimits({ ...limits, visits_per_hour: 2 })).toBe("대화 턴 시간당 5회 · 통화 사이트 기본값 사용 · 바 방문 시간당 2회");
     expect(describeLimits({ ...limits, photos_per_hour: 1, visits_per_hour: "unlimited", read_alouds_per_hour: 0 })).toBe(
-      "回合 每小时 5 次 · 通话 跟随全站 · 照片 每小时 1 张 · 光顾 不限 · 朗读 只能用自带密钥",
+      "대화 턴 시간당 5회 · 통화 사이트 기본값 사용 · 사진 시간당 1장 · 바 방문 무제한 · 읽어주기 개인 API 키만 허용",
     );
   });
 });
@@ -159,12 +159,12 @@ describe("describeCount", () => {
     expect(describeCount({ deployer: 0, own_keys: 0 }, "turns")).toEqual({ total: "0", split: null });
     expect(describeCount({ deployer: 3, own_keys: 2 }, "turns")).toEqual({
       total: "5",
-      split: "部署者 3 · 自带密钥 2",
+      split: "운영자 키 3 · 개인 키 2",
     });
   });
 
   it("splits calls by whether they counted, a call on own keys being one that brought every exempting key", () => {
-    expect(describeCount({ deployer: 3, own_keys: 2 }, "calls")).toEqual({ total: "5", split: "计入限额 3 · 不计入 2" });
+    expect(describeCount({ deployer: 3, own_keys: 2 }, "calls")).toEqual({ total: "5", split: "한도에 포함 3 · 제외 2" });
   });
 });
 
@@ -175,9 +175,9 @@ describe("usageRows", () => {
     const rows = usageRows({ "24h": range(1), "7d": range(2), "30d": range(3) });
 
     expect(rows.map((row) => [row.what, row.label])).toEqual([
-      ["turns", "回合"],
-      ["calls", "通话"],
-      ["rejected", "被拒绝"],
+      ["turns", "대화 턴"],
+      ["calls", "통화"],
+      ["rejected", "거부됨"],
     ]);
     expect([rows[0]["24h"], rows[0]["7d"], rows[0]["30d"]]).toEqual([counted(1, 0), counted(2, 0), counted(3, 0)]);
     expect(rows[1]["30d"]).toEqual(counted(0, 3));

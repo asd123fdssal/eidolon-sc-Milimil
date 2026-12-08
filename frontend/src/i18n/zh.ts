@@ -526,6 +526,8 @@ export const zh = {
     pageTitle: (page: string) => `${page} · Eidolon-SC`,
   },
   failure: {
+    pageMissing: "找不到这个页面",
+    home: "返回首页",
     signIn: "去登录",
     /** 填上自带密钥就能解决时，和通话结束卡上的同一句。 */
     toOwnKeys: "去设置自带密钥",
@@ -2395,6 +2397,24 @@ export const zh = {
     },
     /** 配方书：四个标签、每栏的标题、口味和种类的菜单分类名，翻页的读屏。饮品名用英文原名，不在这里。 */
     book: {
+      guide: "B.T.C. 调酒指南",
+      welcome: "欢迎回来，Jill。",
+      browse: "选择上面的标签，浏览饮品和配方。",
+      ingredients: "原料（份）",
+      iceLabel: "冰",
+      optional: "可选",
+      mix: "摇匀不到 5 秒",
+      blend: "搅拌至少 5 秒",
+      ice: "加冰",
+      aged: "陈化",
+      big: "大杯",
+      sound: "声音",
+      display: "图像",
+      scanOn: "扫描线开",
+      scanOff: "扫描线关",
+      previewLoading: "正在加载试听",
+      made: "调制成功",
+      broken: "调制失败",
       tabs: { name: "按名称", flavor: "按口味", kind: "按种类", bottle: "瓶装饮品" },
       search: { name: "按名称搜索", flavor: "按口味搜索", kind: "按种类搜索", bottle: "瓶装饮品" },
       flavors: { sweet: "甜味", bitter: "苦味", sour: "酸味", spicy: "辛辣", bubbly: "发泡" },

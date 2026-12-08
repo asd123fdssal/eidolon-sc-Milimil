@@ -109,16 +109,16 @@ describe("教程台词", () => {
     expect(path(["piano-man"])).toEqual(["opening", "lesson1", "first.piano-man", "closing", "jukebox"]);
     const said = (id: TutorialSectionId) => TUTORIAL[id].lines.map((l) => `${l.who === "her" ? l.ja : ""}${l.zh}`).join("");
     for (const id of ["first.piano-man", "closing", "jukebox"] as const) {
-      expect(said(id)).not.toMatch(/ムーンブラスト|Moonblast|ブレンド|调和|もう一杯|再来一杯/);
+      expect(said(id)).not.toMatch(/ムーンブラスト|Moonblast|문블라스트|ブレンド|블렌드|もう一杯|한 잔 더/);
     }
   });
 
   it("不讲讨厌的口味、上得最好、醉的门槛、电视、快捷键、离开", () => {
     const all = SECTIONS.flatMap(([, s]) => [s.then.type === "mixer" ? s.then.memo : "", ...s.lines.flatMap((l) => (l.who === "her" ? [l.ja, l.zh] : [l.zh]))]).join("\n");
-    expect(all).not.toMatch(/讨厌|苦手|嫌い|最好|ベスト|门槛|電視|电视|テレビ|快捷键|キーボード|键盘|Shift|离开|退出/);
+    expect(all).not.toMatch(/싫어하는|苦手|嫌い|최고|ベスト|기준치|텔레비전|텔레비|テレビ|단축키|キーボード|키보드|Shift|나가기|퇴장/);
   });
 
   it("点唱机那句说要先选好 12 首", () => {
-    expect(TUTORIAL.jukebox.lines.map((l) => l.zh).join("")).toMatch(/12 首/);
+    expect(TUTORIAL.jukebox.lines.map((l) => l.zh).join("")).toMatch(/12곡/);
   });
 });

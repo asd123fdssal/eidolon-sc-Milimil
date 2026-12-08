@@ -10,6 +10,7 @@ import { Sprite } from "@/components/play/bar/Sprite";
 import type { BarSound } from "@/components/play/bar/useBarSound";
 import { copy } from "@/i18n";
 import type { Drink } from "@/lib/api";
+import { INGREDIENTS } from "@/lib/barMixer";
 import {
   categories,
   COVER,
@@ -43,6 +44,44 @@ const NOTE = { x: 90, y: 75 };
 
 const t = copy.bar.book;
 
+const ingredientNames = {
+  adelhyde: "Adelhyde", bronson_extract: "Bronson Extract", powdered_delta: "Powdered Delta",
+  flanergide: "Flanergide", karmotrine: "Karmotrine",
+};
+
+// The prices printed on the original CALICOMP cards. Custom drinks have no printed price.
+const menuPrices: Partial<Record<string, number>> = {
+  "bad-touch": 250, beer: 200, "bleeding-jane": 200, "bloom-light": 230,
+  "blue-fairy": 170, brandtini: 250, "cobalt-velvet": 280, "crevice-spike": 140,
+  "fluffy-dream": 170, "fringe-weaver": 260, "frothy-water": 150, "grizzly-temple": 220,
+  "gut-punch": 80, marsblast: 170, "mercury-blast": 250, moonblast: 180,
+  "piano-man": 320, "piano-woman": 320, piledriver: 160, "sparkle-star": 150,
+  "sugar-rush": 150, "sunshine-cloud": 150, suplex: 160, "zen-star": 210,
+};
+
+export function RecipeCard({ drink }: { drink: Exclude<Drink, { method: "bottle" }> }) {
+  const price = menuPrices[drink.id];
+  const preparation = [drink.ice && t.ice, drink.aged && t.aged, t[drink.method]].filter(Boolean);
+  return (
+    <article aria-label={drink.name} tabIndex={0} className="bar-recipe-card">
+      <h3>{drink.name}{price !== undefined && <span> · ${price}</span>}</h3>
+      <p className="bar-recipe-meta">
+        {[t.category(t.flavors[drink.flavor]), t.category(t.kinds[drink.kind]), drink.big && t.big].filter(Boolean).join(" · ")}
+      </p>
+      <div className="bar-recipe-ingredients">
+        <h4>{t.ingredients}</h4>
+        <ul aria-label={t.ingredients}>
+          {INGREDIENTS.filter((key) => drink[key] !== 0).map((key) => (
+            <li key={key}>{ingredientNames[key]} <strong>{drink[key] === "optional" ? t.optional : drink[key]}</strong></li>
+          ))}
+        </ul>
+      </div>
+      <p>{preparation.join(" · ")}</p>
+      {drink.description && <p className="bar-recipe-note">{drink.description}</p>}
+    </article>
+  );
+}
+
 /** What a category is called: an initial as it is, a flavor or kind by the menu's name (「甜味饮品」). */
 function categoryName(tab: RecipeTab, key: string): string {
   if (tab === "flavor") return t.category(t.flavors[key as keyof typeof t.flavors]);
@@ -53,7 +92,7 @@ function categoryName(tab: RecipeTab, key: string): string {
 /**
  * 配方书（.scratch/bar-room spec「配方书」，坐标照原型 `pieces.tsx` 的 RecipeBook）：调酒时盖住客人窗，进来时从上往下刷开、
  * 响 `boot_up`。CALICOMP 蓝窗里一个白框，顶上四个标签，当前的反白；下面黑色的一页先是封面，点标签出标题和一列灰字分类
- * （按名称是两列大写字母），点分类列出饮品，点饮品看官方中文的配方卡，卡下左右翻页加「n/24」，到头的箭头变淡（lib/barRecipeBook）。
+ * （按名称是两列大写字母），点分类列出饮品，点饮品看当前语言的配方卡，卡下左右翻页加「n/24」，到头的箭头变淡（lib/barRecipeBook）。
  * 瓶装那一栏点开看图和一句小字，图拖得进摇酒器（BarCounter 的 `drag`，只在调酒台开着时）。
  * 音效：悬停 `mouse_hover`，换标签 `jukeselect`，点分类 `jukepick`，点饮品 `jukechange`，翻页 `jukepick`（到头 `jukechange`）。
  */
@@ -114,7 +153,7 @@ export function BarRecipeBook({
   const page = pageOf(book, drinks);
   let body;
   if (open && open.method !== "bottle" && open.page !== null) {
-    body = <Sprite name={`recipe_${open.page}`} x={0} y={0} width={PAGE.width} height={PAGE.height} />;
+    body = <RecipeCard key={open.id} drink={open} />;
   } else if (open?.method === "bottle") {
     const bottle = { bottle: open };
     const isDragged = counter.drag.isDragging(bottle);
@@ -136,11 +175,17 @@ export function BarRecipeBook({
           }}
           {...(isCounterOpen ? counter.drag.handlers(bottle) : {})}
         />
-        <PixelText {...NOTE} runs={open.description} color={BAR_INK.bookGrey} />
+        <p className="bar-recipe-bottle-note absolute" style={{ left: NOTE.x, top: NOTE.y }}>{open.description}</p>
       </>
     );
   } else if (book.tab === null) {
-    body = <Sprite name="recipe_intro" x={0} y={0} width={PAGE.width} height={PAGE.height} />;
+    body = (
+      <div className="bar-recipe-cover">
+        <h3>{t.guide}</h3>
+        <p>{t.welcome}</p>
+        <p>{t.browse}</p>
+      </div>
+    );
   } else if (book.tab === "bottle") {
     body = (
       <>

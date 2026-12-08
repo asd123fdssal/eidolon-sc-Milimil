@@ -18,7 +18,7 @@ async def stream_events(
         async with client.stream("POST", url, json=body, headers=headers) as res:
             if res.status_code >= 400:
                 await res.aread()
-                raise LLMError(f"模型返回 {res.status_code}: {res.text[:500]}")
+                raise LLMError(f"모델 응답 {res.status_code}: {res.text[:500]}")
             streamed = False
             other = ""  # what came instead of events, for the error message
             async for line in res.aiter_lines():
@@ -35,14 +35,14 @@ async def stream_events(
                 try:
                     event = json.loads(data)
                 except json.JSONDecodeError:
-                    raise LLMError(f"模型的流式输出无法解析（{len(data)} 字）") from None
+                    raise LLMError(f"모델의 스트리밍 응답을 해석할 수 없어요({len(data)}자).") from None
                 yield event
             if not streamed:
                 raise LLMError(
-                    "模型没有以流式输出返回（这个模型或服务可能不支持流式输出）: " + other[:500]
+                    "모델이 스트리밍으로 응답하지 않았어요. 모델이나 서비스가 스트리밍을 지원하는지 확인해 주세요. 응답: " + other[:500]
                 )
     except httpx.HTTPError as e:
-        raise LLMError(f"请求模型失败: {e!r}") from e
+        raise LLMError(f"모델에 요청하지 못했어요. {e!r}") from e
 
 
 def parse_arguments(text: str) -> dict[str, Any] | None:

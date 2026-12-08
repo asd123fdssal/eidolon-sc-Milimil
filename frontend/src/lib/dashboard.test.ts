@@ -71,7 +71,7 @@ describe("formatFetchedAt", () => {
   it("gives the clock today and the day as well on another day", () => {
     const now = new Date(2026, 9, 8, 16, 30);
     expect(formatFetchedAt(new Date(2026, 9, 8, 9, 5), now)).toBe("09:05");
-    expect(formatFetchedAt(new Date(2026, 9, 7, 23, 59), now)).toBe("10月7日 23:59");
+    expect(formatFetchedAt(new Date(2026, 9, 7, 23, 59), now)).toBe("10월 7일 23:59");
   });
 });
 
@@ -80,14 +80,14 @@ describe("number formats", () => {
     const cases: [number, string][] = [
       [0, "0"],
       [1284, "1,284"],
-      [12_900, "1.3万"],
-      [40_000, "4万"],
-      [99_940_000, "9994万"],
-      [99_999_600, "1亿"],
-      [122_380_000, "1.22亿"],
-      [149_063_000, "1.49亿"],
-      [210_000_000, "2.1亿"],
-      [300_000_000, "3亿"],
+      [12_900, "1.3만"],
+      [40_000, "4만"],
+      [99_940_000, "9994만"],
+      [99_999_600, "1억"],
+      [122_380_000, "1.22억"],
+      [149_063_000, "1.49억"],
+      [210_000_000, "2.1억"],
+      [300_000_000, "3억"],
     ];
     for (const [n, shown] of cases) expect(formatCount(n), String(n)).toBe(shown);
   });
@@ -161,15 +161,15 @@ describe("the health table's rows", () => {
   });
 
   it("are named by service and whose keys", () => {
-    expect(healthRowName(tts)).toBe("语音合成");
-    expect(healthRowName(llm())).toBe("扮演角色的 LLM");
-    expect(healthRowName(llm(true))).toBe("扮演角色的 LLM（自带密钥）");
+    expect(healthRowName(tts)).toBe("음성 합성");
+    expect(healthRowName(llm())).toBe("아이돌 대화 모델(LLM)");
+    expect(healthRowName(llm(true))).toBe("아이돌 대화 모델(LLM) (개인 API 키)");
   });
 
   it("say from how many photos tags were stripped, by part of the line, for image generation alone", () => {
     const image = { ...base, service: "image" } as Row;
     expect(strippedText({ ...image, stripped_photos: 2, stripped: { nudity: 2, appearance: 1 } })).toBe(
-      "2 张剥掉了 tag：裸露 2、外貌 1",
+      "사진 2장에서 제거된 태그: 노출 2, 외모 1",
     );
     expect(strippedText({ ...image, stripped_photos: 0, stripped: {} })).toBeNull();
     expect(strippedText(tts)).toBeNull();
@@ -189,13 +189,13 @@ describe("splitZeroRows", () => {
 describe("formatUsage", () => {
   it("shows input and output where billed apart, input alone otherwise, and the calls that did not say", () => {
     expect(formatUsage([{ unit: "tokens", input: 12_345, output: 678, cached: 9000 }], 0)).toBe(
-      "输入 1.2万 · 输出 678 tokens",
+      "입력 1.2만 · 출력 678 토큰",
     );
-    expect(formatUsage([{ unit: "tokens", input: 300, output: null }], 2)).toBe("300 tokens；2 次未知");
+    expect(formatUsage([{ unit: "tokens", input: 300, output: null }], 2)).toBe("300 토큰 · 사용량 미상 2건");
     expect(formatUsage([], 0)).toBe("—");
     // 单位译成中文，和花费表一致，不再是后端的 bytes、seconds。
-    expect(formatUsage([{ unit: "bytes", input: 770, output: null }], 0)).toBe("770 字节");
-    expect(formatUsage([{ unit: "seconds", input: 89, output: null }], 0)).toBe("89 秒");
+    expect(formatUsage([{ unit: "bytes", input: 770, output: null }], 0)).toBe("770 바이트");
+    expect(formatUsage([{ unit: "seconds", input: 89, output: null }], 0)).toBe("89 초");
   });
 });
 
@@ -203,23 +203,23 @@ describe("stretches of the trend", () => {
   it("are labelled by hour, by day, or by day at midnight for six-hour stretches", () => {
     expect(stretchLabel(local(10, 7, 14), "hour")).toBe("14:00");
     expect(stretchLabel(local(10, 7, 6), "6h")).toBe("06:00");
-    expect(stretchLabel(local(10, 7, 0), "6h")).toBe("10月7日");
-    expect(stretchLabel(local(10, 7, 0), "day")).toBe("10月7日");
+    expect(stretchLabel(local(10, 7, 0), "6h")).toBe("10월 7일");
+    expect(stretchLabel(local(10, 7, 0), "day")).toBe("10월 7일");
   });
 
   it("span their whole length in the tooltip", () => {
-    expect(stretchSpan(local(10, 7, 14), "hour")).toBe("10月7日 14:00–15:00");
-    expect(stretchSpan(local(10, 7, 18), "6h")).toBe("10月7日 18:00–00:00");
-    expect(stretchSpan(local(10, 7, 0), "day")).toBe("10月7日");
+    expect(stretchSpan(local(10, 7, 14), "hour")).toBe("10월 7일 14:00–15:00");
+    expect(stretchSpan(local(10, 7, 18), "6h")).toBe("10월 7일 18:00–00:00");
+    expect(stretchSpan(local(10, 7, 0), "day")).toBe("10월 7일");
   });
 
   it("label six-hour stretches by day where the day changes, so a week never reads 12:00 throughout", () => {
     // 28 six-hour stretches starting at 02:00 local, as UTC-aligned stretches do at UTC+8.
     const starts = Array.from({ length: 28 }, (_, i) => local(10, 1, 2 + i * 6));
     const every4 = axisLabels(starts, "6h", labelledStretches(28, 7));
-    expect([...every4.values()]).toEqual(["10月1日", "10月2日", "10月3日", "10月4日", "10月5日", "10月6日", "10月7日"]);
+    expect([...every4.values()]).toEqual(["10월 1일", "10월 2일", "10월 3일", "10월 4일", "10월 5일", "10월 6일", "10월 7일"]);
     const every2 = axisLabels(starts, "6h", labelledStretches(28, 14));
-    expect([...every2.values()].slice(0, 3)).toEqual(["10月1日", "20:00", "10月2日"]);
+    expect([...every2.values()].slice(0, 3)).toEqual(["10월 1일", "20:00", "10월 2일"]);
     expect(axisLabels(starts, "hour", new Set([0])).get(0)).toBe("02:00");
   });
 
@@ -245,20 +245,20 @@ describe("call durations", () => {
   it("a duration is in seconds under a minute, then minutes, then hours", () => {
     const cases: [number | null, string][] = [
       [null, "—"],
-      [0.4, "0 秒"],
-      [45, "45 秒"],
-      [125, "2 分 5 秒"],
-      [600, "10 分"],
-      [3725, "1 小时 2 分"],
+      [0.4, "0초"],
+      [45, "45초"],
+      [125, "2분 5초"],
+      [600, "10분"],
+      [3725, "1시간 2분"],
     ];
     for (const [seconds, shown] of cases) expect(formatDuration(seconds), String(seconds)).toBe(shown);
   });
 
   it("each stretch of the distribution is named by its bounds", () => {
     const cases: [number, number | null, string][] = [
-      [0, 60, "1 分钟以内"],
-      [60, 180, "1–3 分钟"],
-      [1800, null, "30 分钟以上"],
+      [0, 60, "1분 이내"],
+      [60, 180, "1–3분"],
+      [1800, null, "30분 이상"],
     ];
     for (const [from, to, shown] of cases) expect(durationRange(from, to), `${from}-${to}`).toBe(shown);
   });
@@ -286,9 +286,9 @@ describe("affinityRows", () => {
     expect([none.raised, none.lowered]).toEqual(["0%", "0%"]);
     expect(many.judged).toBe("1,200");
     // On a phone, each row ends on the two shares, the rest beneath.
-    expect(many.end).toBe("加分 40% · 减分 12.5%");
-    expect(few.end).toBe("加分 — · 减分 —");
-    expect(many.details).toBe("判断过 1,200 个回合 · 冷却 2 · 挂断或结束对话 3");
+    expect(many.end).toBe("상승 40% · 하락 12.5%");
+    expect(few.end).toBe("상승 — · 하락 —");
+    expect(many.details).toBe("판정한 대화 1,200턴 · 쿨다운 2회 · 통화 또는 대화 종료 3회");
   });
 });
 
@@ -299,8 +299,8 @@ describe("letterTiles", () => {
 
   it("count the letters written and the times writing one failed", () => {
     expect(letterTiles({ succeeded: 1200, failed: 3 }).map((tile) => [tile.label, tile.value])).toEqual([
-      ["写了", "1,200"],
-      ["失败", "3"],
+      ["작성 완료", "1,200"],
+      ["실패", "3"],
     ]);
   });
 });
@@ -312,9 +312,9 @@ describe("reachOutTiles", () => {
 
   it("count those reached out and failed, and tell the share answered, a dash of none reached out", () => {
     expect(reachOutTiles({ succeeded: 1200, failed: 3, answered_share: 0.25 }).map((tile) => [tile.label, tile.value])).toEqual([
-      ["成功", "1,200"],
-      ["失败", "3"],
-      ["被回了", "25%"],
+      ["성공", "1,200"],
+      ["실패", "3"],
+      ["답장을 받은 비율", "25%"],
     ]);
     expect(reachOutTiles({ succeeded: 0, failed: 2, answered_share: null })[2].value).toBe("—");
   });
@@ -328,11 +328,11 @@ describe("momentTiles", () => {
   it("count the moments posted and failed, the replies and failed, and tell the share liked or commented on, a dash of none", () => {
     const section = { posted: 1200, posts_failed: 3, replied: 40, replies_failed: 2, liked_or_commented_share: 0.25 };
     expect(momentTiles(section).map((tile) => [tile.label, tile.value])).toEqual([
-      ["发了", "1,200"],
-      ["发失败", "3"],
-      ["回评论", "40"],
-      ["回失败", "2"],
-      ["近 30 天制作人赞或评论过", "25%"],
+      ["게시 성공", "1,200"],
+      ["게시 실패", "3"],
+      ["댓글 답글 작성", "40"],
+      ["답글 작성 실패", "2"],
+      ["최근 30일간 프로듀서가 좋아요나 댓글을 남긴 게시물 비율", "25%"],
     ]);
     expect(momentTiles({ ...section, liked_or_commented_share: null })[4].value).toBe("—");
   });
@@ -345,9 +345,9 @@ describe("barTiles", () => {
 
   it("count the visits begun, done and failed", () => {
     expect(barTiles({ visits: 1200, done: 800, failed: 3 }).map((tile) => [tile.label, tile.value])).toEqual([
-      ["光顾", "1,200"],
-      ["玩完", "800"],
-      ["失败", "3"],
+      ["방문", "1,200"],
+      ["플레이 완료", "800"],
+      ["실패", "3"],
     ]);
   });
 });
@@ -358,7 +358,7 @@ describe("scheduleTiles", () => {
   });
 
   it("count the users who saved a schedule this week", () => {
-    expect(scheduleTiles(1234).map((tile) => [tile.label, tile.value])).toEqual([["本周排了日程的人数", "1,234"]]);
+    expect(scheduleTiles(1234).map((tile) => [tile.label, tile.value])).toEqual([["이번 주 일정이 있는 사용자 수", "1,234"]]);
   });
 });
 
@@ -368,7 +368,7 @@ describe("cycleTiles", () => {
   });
 
   it("count the users who wrote down any period", () => {
-    expect(cycleTiles(1234).map((tile) => [tile.label, tile.value])).toEqual([["记过周期的用户数", "1,234"]]);
+    expect(cycleTiles(1234).map((tile) => [tile.label, tile.value])).toEqual([["주기를 기록한 사용자 수", "1,234"]]);
   });
 });
 
@@ -385,9 +385,9 @@ describe("achievementTiles", () => {
 
   it("count the stages unlocked, the draws they gave and the reset cards", () => {
     expect(achievementTiles({ stages: 1200, draws: 3400, reset_cards: 0 }).map((tile) => [tile.label, tile.value])).toEqual([
-      ["解锁的阶段", "1,200"],
-      ["发出的抽奖次数", "3,400"],
-      ["重置卡", "0"],
+      ["달성한 업적 단계 수", "1,200"],
+      ["지급한 뽑기 기회", "3,400"],
+      ["초기화 카드", "0"],
     ]);
   });
 });

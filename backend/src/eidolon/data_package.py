@@ -23,6 +23,7 @@ from collections.abc import Callable, Container, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from itertools import chain
 from pathlib import Path
 from typing import Annotated, Literal, get_args
 
@@ -37,7 +38,7 @@ from pydantic import (
     model_validator,
 )
 
-from eidolon.affinity import Change, Tier, next_day
+from eidolon.affinity import NO_EFFECT, Change, Tier, next_day
 from eidolon import cycle_records
 from eidolon.characters import Character
 from eidolon.data_access import Database
@@ -81,11 +82,12 @@ from eidolon.store import (
     write_profile,
 )
 
-FORMAT = 5
+FORMAT = 6
 """The newest format this version reads, and the one it exports. Changing the format adds
 one to it, and keeps reading the older ones: 2 added her reach-outs (`reach_outs`), 3 her
 being unwell among the events (`unwell`) and the periods the user wrote down (`cycles`), 4
-the producer's city in the profile (`city`), 5 the letters she wrote (`letters`)."""
+the producer's city in the profile (`city`), 5 the letters she wrote (`letters`), and 6 the
+level of recorded affinity changes (`level`)."""
 
 REACH_OUTS_SINCE = 2
 """The format whose conversations first held her reach-outs: before it, none may."""
@@ -101,6 +103,9 @@ CITY_SINCE = 4
 
 LETTERS_SINCE = 5
 """The format whose packages first held the letters she wrote: before it, none may."""
+
+AFFINITY_LEVEL_SINCE = 6
+"""Older packages kept the direction and tier of a change, but not its level."""
 
 Category = Literal["conversations", "photos", "memories", "profile", "cycles", "letters"]
 CATEGORIES: tuple[Category, ...] = get_args(Category)
@@ -153,7 +158,7 @@ class ImportsUsedUp(Exception):
     as the next day begins."""
 
     def __init__(self, retry_at: datetime, now: datetime) -> None:
-        super().__init__(f"今天的导入次数已经用完了（每天 {IMPORTS_PER_DAY} 次）")
+        super().__init__(f"오늘 가져올 수 있는 횟수를 모두 사용했어요. 하루 한도는 {IMPORTS_PER_DAY}회예요.")
         self.retry_at = retry_at
         self.now = now
 
@@ -269,6 +274,7 @@ class PackagedChange(_Strict):
     tier: Tier
     cooldown: bool
     thawed: bool = False
+    level: Annotated[int, Field(ge=0, le=4)] = NO_EFFECT
 
     @classmethod
     def of(cls, change: Change | None) -> "PackagedChange | None":
@@ -1086,6 +1092,12 @@ def _read(zipped: zipfile.ZipFile) -> tuple[Manifest, PackageData, dict[str, byt
             raise BrokenPackage("the producer's city in a format before it")
         if manifest.format < LETTERS_SINCE and data.letters is not None:
             raise BrokenPackage("letters in a format before them")
+        if manifest.format < AFFINITY_LEVEL_SINCE and any(
+            entry.affinity is not None and "level" in entry.affinity.model_fields_set
+            for conversation in data.conversations or []
+            for entry in chain(conversation.messages, conversation.events)
+        ):
+            raise BrokenPackage("affinity level in a format before it")
         listed = set(manifest.categories)
         held = {c for c in CATEGORIES if c != "photos" and getattr(data, c) is not None}
         photos = data.photos()

@@ -222,7 +222,7 @@ async def test_while_a_backup_is_under_way_the_button_answers_conflict(
     assert board["under_way"] == {"source": "cron", "started_at": START.isoformat()}
     assert board["last"] is None
     assert res.status_code == 409
-    assert "上一次备份还没结束" in res.json()["detail"]
+    assert "이전 백업이 아직 진행 중" in res.json()["detail"]
     assert storage.puts == []
 
 

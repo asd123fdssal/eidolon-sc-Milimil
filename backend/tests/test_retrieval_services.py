@@ -57,8 +57,8 @@ async def test_reranker_returns_the_best_documents_first():
     "response, error",
     [
         (httpx.Response(401, text="unauthorized"), "401"),
-        (httpx.Response(200, json={"oops": []}), "无法解析"),
-        (httpx.Response(200, json={"results": [{"index": 7, "relevance_score": 1}]}), "不存在"),
+        (httpx.Response(200, json={"oops": []}), "해석할 수 없어요"),
+        (httpx.Response(200, json={"results": [{"index": 7, "relevance_score": 1}]}), "존재하지 않는 문서"),
     ],
 )
 async def test_reranker_errors_are_reported(response: httpx.Response, error: str):
@@ -97,10 +97,10 @@ async def test_a_rerank_failing_in_passing_is_asked_again_at_once(failure: Answe
 @pytest.mark.parametrize(
     "answers, error",
     [
-        ([HANG, HANG], "没有回应"),
+        ([HANG, HANG], "응답이 없었어요"),
         ([HANG, httpx.Response(503, text="unavailable")], "503"),
         ([httpx.Response(403, text="forbidden")], "403"),
-        ([httpx.Response(200, json={"oops": []})], "无法解析"),
+        ([httpx.Response(200, json={"oops": []})], "해석할 수 없어요"),
     ],
 )
 async def test_a_rerank_failing_again_or_refused_is_reported(answers: list[Answer], error: str):

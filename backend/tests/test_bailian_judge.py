@@ -65,7 +65,7 @@ def test_singapore_is_its_own_endpoint_and_either_is_recorded_without_the_worksp
 
 async def test_a_refusal_is_reported_as_bailian_s():
     response = refused(429, "Throttling", "Requests rate limit exceeded")
-    with pytest.raises(JudgeError, match="百炼 返回 429.*rate limit"):
+    with pytest.raises(JudgeError, match="Bailian 응답 429.*rate limit"):
         await bailian(lambda _: response).ask({"测试": "x"}, {"q": {"type": "noul"}})
 
 
@@ -117,11 +117,11 @@ def test_bailian_misconfigured_stops_the_start(
     "response, refusal",
     [
         # As Model Studio answered on 2026-10-18.
-        (refused(401, "invalid_api_key", "Invalid API-key provided."), "BAILIAN_JUDGE_API_KEY 无效"),
+        (refused(401, "invalid_api_key", "Invalid API-key provided."), "BAILIAN_JUDGE_API_KEY가 유효하지 않"),
         # Malformed, it is "Workspace endpoint is invalid." (400), taken alike.
         (refused(403, "access_denied", "Workspace endpoint access denied."),
-         "BAILIAN_JUDGE_WORKSPACE_ID 不对.*不属于"),
-        (refused(404, "model_not_found", "Model not exist."), "BAILIAN_JUDGE_MODEL 不对"),
+         "BAILIAN_JUDGE_WORKSPACE_ID가 잘못됐거나.*속하지 않"),
+        (refused(404, "model_not_found", "Model not exist."), "BAILIAN_JUDGE_MODEL을 확인"),
     ],
     ids=["bad key", "another workspace", "bad model"],
 )

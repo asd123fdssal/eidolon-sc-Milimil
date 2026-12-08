@@ -80,7 +80,7 @@ OVERDUE = timedelta(hours=26)
 """How long after the last backup that went well the dashboard says something is wrong:
 the cron's are a day apart, and one takes minutes."""
 
-BUSY_MESSAGE = "上一次备份还没结束（cron、手动或后台按钮发起的），这次没有运行"
+BUSY_MESSAGE = "이전 백업이 아직 진행 중이라 새 백업을 시작하지 않았어요. 예약 작업, 수동 실행 또는 관리자 페이지에서 시작한 백업일 수 있어요."
 
 _BUCKET_PREFIX = "EIDOLON_BACKUP_S3_"
 
@@ -104,25 +104,25 @@ class BackupSettings:
         """From `EIDOLON_BACKUP_S3_*`, `EIDOLON_BACKUP_AGE_RECIPIENT` and, if they are
         set, `EIDOLON_BACKUP_PING_URL`, `EIDOLON_BACKUP_KEEP_DAYS` and
         `EIDOLON_BACKUP_WARN_GB`."""
-        bucket = S3Settings.from_env(_BUCKET_PREFIX, "备份数据库")
+        bucket = S3Settings.from_env(_BUCKET_PREFIX, "데이터베이스 백업")
         recipient = (os.environ.get("EIDOLON_BACKUP_AGE_RECIPIENT") or "").strip()
         if not recipient:
-            raise RuntimeError("备份数据库需要 age 公钥，环境变量 EIDOLON_BACKUP_AGE_RECIPIENT 未设置")
+            raise RuntimeError("백업에 필요한 age 공개 키를 EIDOLON_BACKUP_AGE_RECIPIENT에 설정해 주세요.")
         try:
             parsed = pyrage.x25519.Recipient.from_str(recipient)
         except pyrage.RecipientError:
             raise RuntimeError(
-                "环境变量 EIDOLON_BACKUP_AGE_RECIPIENT 应为 age1 开头的 age 公钥"
-                "（age-keygen 输出的 public key，不是 AGE-SECRET-KEY 开头的私钥）"
+                "EIDOLON_BACKUP_AGE_RECIPIENT에는 age1로 시작하는 age 공개 키를 입력해 주세요. "
+                "age-keygen이 출력하는 public key를 사용하세요. AGE-SECRET-KEY로 시작하는 개인 키는 사용할 수 없어요."
             ) from None
         ping_url = (os.environ.get("EIDOLON_BACKUP_PING_URL") or "").strip() or None
         if ping_url is not None and not ping_url.startswith(("https://", "http://")):
-            raise RuntimeError(f"环境变量 EIDOLON_BACKUP_PING_URL 应为 http:// 或 https:// 开头的地址，而不是 {ping_url}")
+            raise RuntimeError(f"EIDOLON_BACKUP_PING_URL에는 http:// 또는 https://로 시작하는 주소를 입력해 주세요. 현재 값: {ping_url}")
         days = (os.environ.get("EIDOLON_BACKUP_KEEP_DAYS") or "").strip() or str(MOST_DAYS_KEPT)
         if not re.fullmatch(r"\d+", days) or not 1 <= int(days) <= MOST_DAYS_KEPT:
             raise RuntimeError(
-                f"环境变量 EIDOLON_BACKUP_KEEP_DAYS 应为 1 到 {MOST_DAYS_KEPT} 的整数天数，而不是 {days}"
-                f"（最长 {MOST_DAYS_KEPT} 天，是隐私政策的承诺：删除的数据最多 {MOST_DAYS_KEPT} 天后从备份里消失）"
+                f"EIDOLON_BACKUP_KEEP_DAYS에는 1부터 {MOST_DAYS_KEPT} 사이의 정수를 입력해 주세요. 현재 값: {days}. "
+                f"개인정보 처리방침에 따라 삭제한 데이터는 백업에서도 최대 {MOST_DAYS_KEPT}일 안에 지워져요."
             )
         warn = (os.environ.get("EIDOLON_BACKUP_WARN_GB") or "").strip()
         try:
@@ -131,7 +131,7 @@ class BackupSettings:
             warn_gb = math.nan
         if warn_gb is not None and not (math.isfinite(warn_gb) and warn_gb > 0):
             raise RuntimeError(
-                f"环境变量 EIDOLON_BACKUP_WARN_GB 应为正数（单位 GB，可以是小数），而不是 {warn}"
+                f"EIDOLON_BACKUP_WARN_GB에는 GB 단위의 양수를 입력해 주세요. 소수도 사용할 수 있어요. 현재 값: {warn}"
             )
         return cls(bucket, parsed, ping_url, int(days), warn_gb)
 
@@ -261,8 +261,8 @@ async def back_up(
             and report.total > settings.warn_gb * GB
         ):
             report.space_warning = (
-                f"存储桶里的备份共 {report.total / GB:.2f} GB，"
-                f"超过了 EIDOLON_BACKUP_WARN_GB 设的 {settings.warn_gb:g} GB"
+                f"백업 저장 용량이 {report.total / GB:.2f}GB로, "
+                f"EIDOLON_BACKUP_WARN_GB에 설정한 {settings.warn_gb:g}GB를 초과했어요."
             )
     finally:
         await bucket.aclose()
@@ -619,7 +619,7 @@ def _export(database: Path, work: Path, recipient: pyrage.x25519.Recipient) -> P
     """The database copied whole into `work`, checked, compressed and encrypted; the path
     of the encrypted file."""
     if not database.is_file():
-        raise _ExportFailed(f"找不到数据库 {database}")
+        raise _ExportFailed(f"데이터베이스를 찾을 수 없어요: {database}")
     copy = work / "eidolon.db"
     try:
         db = connect(database)
@@ -633,7 +633,7 @@ def _export(database: Path, work: Path, recipient: pyrage.x25519.Recipient) -> P
         finally:
             db.close()
         if check != ["ok"]:
-            raise _ExportFailed(f"导出的副本没有通过完整性检查：{'；'.join(check[:5])}")
+            raise _ExportFailed(f"내보낸 사본이 무결성 검사를 통과하지 못했어요. {'; '.join(check[:5])}")
         compressed = work / "eidolon.db.gz"
         with copy.open("rb") as source, gzip.open(compressed, "wb") as target:
             shutil.copyfileobj(source, target)
@@ -642,7 +642,7 @@ def _export(database: Path, work: Path, recipient: pyrage.x25519.Recipient) -> P
         pyrage.encrypt_file(str(compressed), str(encrypted), [recipient])
         compressed.unlink()
     except (sqlite3.Error, OSError, pyrage.EncryptError) as e:  # a broken database, a full disk
-        raise _ExportFailed(f"导出数据库失败：{e}") from None
+        raise _ExportFailed(f"데이터베이스를 내보내지 못했어요. {e}") from None
     return encrypted
 
 
@@ -677,7 +677,7 @@ async def _ping(url: str, transport: httpx.AsyncBaseTransport | None) -> str | N
         try:
             response = await client.get(url)
         except (httpx.HTTPError, httpx.InvalidURL) as e:
-            return f"访问心跳地址失败：{e!r}"
+            return f"상태 확인 주소에 연결하지 못했어요. {e!r}"
     if not response.is_success:
-        return f"心跳地址返回了 {response.status_code}"
+        return f"상태 확인 주소의 응답 코드: {response.status_code}"
     return None

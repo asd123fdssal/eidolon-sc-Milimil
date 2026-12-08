@@ -58,7 +58,7 @@ ApiKey = Field(None, min_length=8, max_length=500, pattern=r"^[\x21-\x7e]+$")
 def _trimmed(value: str) -> str:
     value = value.strip()
     if not value:
-        raise ValueError("不能为空")
+        raise ValueError("값을 입력해 주세요.")
     return value
 
 
@@ -343,9 +343,9 @@ def add_admin_config_routes(app: FastAPI, backend: Backend) -> None:
 
     def item_or_error(item: str) -> str:
         if item in READ_ONLY:
-            raise HTTPException(403, f"这一项只能在服务器上改：{READ_ONLY[item]}")
+            raise HTTPException(403, f"이 항목은 서버에서만 변경할 수 있어요. {READ_ONLY[item]}")
         if item not in INPUTS:
-            raise HTTPException(404, "没有这项配置")
+            raise HTTPException(404, "설정 항목을 찾을 수 없어요.")
         return item
 
     @app.get("/api/admin/config")
@@ -369,7 +369,7 @@ def add_admin_config_routes(app: FastAPI, backend: Backend) -> None:
         except ConfigInvalid as e:
             raise HTTPException(422, str(e)) from None
         except ConfigRejected as e:
-            raise HTTPException(422, f"试调失败，没有保存：{e}") from None
+            raise HTTPException(422, f"테스트에 실패해 저장하지 않았어요. {e}") from None
         return config.describe()
 
     @app.post("/api/admin/config/{item}/models")
@@ -377,13 +377,13 @@ def add_admin_config_routes(app: FastAPI, backend: Backend) -> None:
         """The models the service offers the key, as it lists them, for the model slot
         `item` to pick one from; 422 saying why not."""
         if item not in (CHAT_LLM, MEMORY_LLM):
-            raise HTTPException(404, "这一项不是模型")
+            raise HTTPException(404, "모델 설정 항목이 아니에요.")
         try:
             models = await config.list_models(
                 item, body.protocol, body.base_url, _trimmed_if_given(body.api_key)
             )
         except ConfigRejected as e:
-            raise HTTPException(422, f"获取模型失败：{e}") from None
+            raise HTTPException(422, f"모델 목록을 불러오지 못했어요. {e}") from None
         return {"models": models}
 
     @app.delete("/api/admin/config/{item}")

@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from eidolon.bar_lines import Phrasing, load_bar_lines
-from eidolon.bar_rules import FLAVORS, KINDS, NAMING, PHRASINGS
+from eidolon.bar_rules import NAMING, PHRASINGS
 from eidolon.config import Settings, UsageLimits
 from eidolon.llm import LLMError
 from tests.conftest import MANO_SHEET, REPO_BAR_LINES, CharacterConfig, ClientFactory
@@ -48,7 +48,7 @@ ALL: tuple[Phrasing, ...] = tuple(p for p, _ in PHRASINGS)
 NOVICE: tuple[Phrasing, ...] = ("name", "name_big", "flavor", "kind", "your_call")
 """How a novice who has had no visit with her is asked for a drink with a big glass."""
 
-QUIET = [her("こんばんは。", "晚上好。", "happy"), her("今日はね……", "今天嘛……", order=True)]
+QUIET = [her("こんばんは。", "안녕하세요.", "happy"), her("今日はね……", "오늘은요…", order=True)]
 """Her coming in and ordering without naming any drink."""
 
 LAST_TIME = [
@@ -122,11 +122,16 @@ def ordering(drink_id: str, phrasing: Phrasing) -> list[str]:
 
 def memo_for(phrasing: Phrasing, drink_id: str) -> str:
     drink = CATALOG.drinks[drink_id]
+    flavor = {"sweet": "단맛", "bitter": "쓴맛", "sour": "신맛", "spicy": "매운맛", "bubbly": "탄산감"}[drink.flavor]
+    kind = {
+        "girly": "여성적인 음료", "manly": "남성적인 음료", "classic": "클래식 음료",
+        "classy": "세련된 음료", "promo": "홍보용 음료",
+    }[drink.kind]
     memos: dict[Phrasing, str] = {
-        "name": f"她要 {drink.name}。", "name_big": f"她要 {drink.name}，大杯。",
-        "flavor": f"她要{FLAVORS[drink.flavor]}的。", "kind": f"她要{KINDS[drink.kind]}的。",
-        "conditions": f"她要{FLAVORS[drink.flavor]}的，大杯。", "analogy": "她说：「今天嘛……」",
-        "my_favorite": "她要她喜欢的。", "your_call": "她让我拿主意。", "usual": "她要上次那款。",
+        "name": f"{drink.name} 한 잔", "name_big": f"{drink.name} 한 잔, 큰 잔",
+        "flavor": flavor, "kind": kind,
+        "conditions": f"{flavor}, 큰 잔", "analogy": "손님의 말 — “오늘은요…”",
+        "my_favorite": "손님이 좋아하는 음료", "your_call": "내게 맡긴 한 잔", "usual": "지난번에 마신 음료",
     }
     return memos[phrasing]
 
@@ -411,19 +416,19 @@ async def test_she_that_holds_her_drink_badly_may_want_it_without_alcohol(
     name = CATALOG.drinks[meant].name
     expected = memo_for(phrasing, meant)
     if without:
-        expected = f"她要 {name}，不要酒精。"
+        expected = f"{name} 한 잔, 무알코올"
     assert came[-2] == {"type": "memo", "text": expected}
-    assert ("- 要提的条件：不要酒精。" in card(llm.prompts[0])) is without
+    assert ("- 要提的条件：무알코올。" in card(llm.prompts[0])) is without
 
 
 NAMED_WRONGLY = [
-    pytest.param(her("シュガーラッシュみたいなの。", "像那种的。", order=True), id="japanese-name"),
-    pytest.param(her("甘いの。", "像 Sugar Rush 那种甜的。", order=True), id="english-name"),
-    pytest.param(her("甘いの。", "像 sugar rush 那种甜的。", order=True), id="any-case"),
-    pytest.param(her("甘いの。", "像ＳＵＧＡＲ　ＲＵＳＨ那种甜的。", order=True), id="full-width"),
-    pytest.param(her("ピアノマンみたいなの。", "像那种的。", order=True), id="japanese-name-unspaced"),
-    pytest.param(her("ピアノ・マンみたいなの。", "像那种的。", order=True), id="japanese-name-dotted"),
-    pytest.param(her("ムーンブラストじゃないの。", "不要那种的。", order=True), id="another-drink"),
+    pytest.param(her("シュガーラッシュみたいなの。", "그런 느낌의 음료요.", order=True), id="japanese-name"),
+    pytest.param(her("甘いの。", "Sugar Rush처럼 달콤한 거요.", order=True), id="english-name"),
+    pytest.param(her("甘いの。", "sugar rush처럼 달콤한 거요.", order=True), id="any-case"),
+    pytest.param(her("甘いの。", "ＳＵＧＡＲ　ＲＵＳＨ처럼 달콤한 거요.", order=True), id="full-width"),
+    pytest.param(her("ピアノマンみたいなの。", "그런 느낌의 음료요.", order=True), id="japanese-name-unspaced"),
+    pytest.param(her("ピアノ・マンみたいなの。", "그런 느낌의 음료요.", order=True), id="japanese-name-dotted"),
+    pytest.param(her("ムーンブラストじゃないの。", "그런 음료 말고요.", order=True), id="another-drink"),
 ]
 
 
@@ -431,7 +436,7 @@ NAMED_WRONGLY = [
 async def test_her_order_naming_a_drink_where_it_should_not_is_rewritten(
     make_client: ClientFactory, named: str
 ):
-    rewritten = her("甘いのを一杯。", "来杯甜的。", "happy", order=True)
+    rewritten = her("甘いのを一杯。", "단 걸로 한 잔 주세요.", "happy", order=True)
     llm = FakeLLM([QUIET[0], named], [rewritten])
     client = make_client(llm, random=FakeRandom(*entering(0, 0, says("flavor", NOVICE))))
 
@@ -444,39 +449,39 @@ async def test_her_order_naming_a_drink_where_it_should_not_is_rewritten(
     assert "只重写点单的那一两句" in again[-1].content
     assert "不要提任何饮品的名字" in again[-1].content
     assert came[1:] == [
-        {"type": "line", "speaker": "her", "emotion": "happy", "ja": "こんばんは。", "zh": "晚上好。"},
+        {"type": "line", "speaker": "her", "emotion": "happy", "ja": "こんばんは。", "zh": "안녕하세요."},
         {
             "type": "line", "speaker": "her", "emotion": "happy", "ja": "甘いのを一杯。",
-            "zh": "来杯甜的。", "order": True,
+            "zh": "단 걸로 한 잔 주세요.", "order": True,
         },
-        {"type": "memo", "text": "她要甜的。"},
+        {"type": "memo", "text": "단맛"},
         {"type": "waiting"},
     ]
 
 
 async def test_only_her_order_is_checked_for_names(make_client: ClientFactory):
-    llm = FakeLLM([her("シュガーラッシュ、好きなんだ。", "我喜欢 Sugar Rush。"), QUIET[1]])
+    llm = FakeLLM([her("シュガーラッシュ、好きなんだ。", "Sugar Rush를 좋아해요."), QUIET[1]])
     client = make_client(llm, random=FakeRandom(*entering(0, 0, says("flavor", NOVICE))))
 
     came = await enter(client)
 
     assert len(llm.prompts) == 1
-    assert came[-2] == {"type": "memo", "text": "她要甜的。"}
+    assert came[-2] == {"type": "memo", "text": "단맛"}
 
 
 @pytest.mark.parametrize(
     ("named", "rewritten"),
     [
-        pytest.param(her("それで。", "就那个。", order=True), True, id="neither"),
-        pytest.param(her("それで。", "sugar rush，麻烦了。", order=True), False, id="in-chinese-any-case"),
-        pytest.param(her("シュガーラッシュで。", "就那个。", order=True), False, id="in-japanese"),
-        pytest.param(her("ｼｭｶﾞｰﾗｯｼｭで。", "就那个。", order=True), False, id="in-half-width-japanese"),
+        pytest.param(her("それで。", "그걸로 주세요.", order=True), True, id="neither"),
+        pytest.param(her("それで。", "sugar rush 한 잔 부탁해요.", order=True), False, id="in-chinese-any-case"),
+        pytest.param(her("シュガーラッシュで。", "그걸로 주세요.", order=True), False, id="in-japanese"),
+        pytest.param(her("ｼｭｶﾞｰﾗｯｼｭで。", "그걸로 주세요.", order=True), False, id="in-half-width-japanese"),
     ],
 )
 async def test_her_order_by_name_must_name_the_drink_in_one_tongue_or_the_other(
     make_client: ClientFactory, named: str, rewritten: bool
 ):
-    good = her("シュガーラッシュ、お願い。", "Sugar Rush，麻烦了。", order=True)
+    good = her("シュガーラッシュ、お願い。", "Sugar Rush 한 잔 부탁해요.", order=True)
     llm = FakeLLM([QUIET[0], named], [good])
     client = make_client(llm, random=FakeRandom(*entering(0, 0, says("name", NOVICE))))
 
@@ -484,11 +489,11 @@ async def test_her_order_by_name_must_name_the_drink_in_one_tongue_or_the_other(
 
     assert len(llm.prompts) == (2 if rewritten else 1)
     if rewritten:
-        assert "一定要说出名字：日语台词里说「シュガーラッシュ」，中文字幕里写「Sugar Rush」" in (
+        assert "一定要说出名字：日语台词里说「シュガーラッシュ」，韩文字幕里写「Sugar Rush」" in (
             llm.prompts[1][-1].content
         )
-        assert came[2]["zh"] == "Sugar Rush，麻烦了。"
-    assert came[-2] == {"type": "memo", "text": "她要 Sugar Rush。"}
+        assert came[2]["zh"] == "Sugar Rush 한 잔 부탁해요."
+    assert came[-2] == {"type": "memo", "text": "Sugar Rush 한 잔"}
 
 
 def fixed(phrasing: Phrasing, **filled: str) -> dict:
@@ -511,7 +516,7 @@ def without_alcohol() -> dict:
 
 
 async def test_her_order_wrong_twice_is_said_in_a_fixed_line(make_client: ClientFactory):
-    wrong = [her("それで。", "就那个。", order=True)]
+    wrong = [her("それで。", "그걸로 주세요.", order=True)]
     llm = FakeLLM([QUIET[0], *wrong], wrong)
     client = make_client(llm, random=FakeRandom(*entering(0, 0, says("name", NOVICE)), 0))
 
@@ -519,7 +524,7 @@ async def test_her_order_wrong_twice_is_said_in_a_fixed_line(make_client: Client
 
     assert came[2:] == [
         fixed("name", name_ja_in_ja="シュガーラッシュ", name="Sugar Rush"),
-        {"type": "memo", "text": "她要 Sugar Rush。"},
+        {"type": "memo", "text": "Sugar Rush 한 잔"},
         {"type": "waiting"},
     ]
 
@@ -536,9 +541,9 @@ async def test_a_fixed_line_where_she_wants_it_without_alcohol_says_so(
     came = await enter(client)
 
     assert came[1:] == [
-        fixed("flavor", flavor_in_ja="甘いの", flavor="甜的"),
+        fixed("flavor", flavor_in_ja="甘いの", flavor="단맛"),
         without_alcohol(),
-        {"type": "memo", "text": "她要甜的，不要酒精。"},
+        {"type": "memo", "text": "단맛, 무알코올"},
         {"type": "waiting"},
     ]
 
@@ -554,8 +559,8 @@ async def test_a_fixed_line_in_conditions_says_them_all(
     came = await enter(client)
 
     assert came[1:] == [
-        fixed("conditions", conditions_in_ja="甘いの、アルコール抜き", conditions="甜的、不要酒精"),
-        {"type": "memo", "text": "她要甜的，不要酒精。"},
+        fixed("conditions", conditions_in_ja="甘いの、アルコール抜き", conditions="단맛, 무알코올"),
+        {"type": "memo", "text": "단맛, 무알코올"},
         {"type": "waiting"},
     ]
 
@@ -563,7 +568,7 @@ async def test_a_fixed_line_in_conditions_says_them_all(
 async def test_an_analogy_wrong_twice_is_said_and_judged_as_its_flavor_and_kind(
     make_client: ClientFactory, settings: Settings
 ):
-    named = [her("シュガーラッシュみたいな。", "像 Sugar Rush 那样的。", order=True)]
+    named = [her("シュガーラッシュみたいな。", "Sugar Rush 같은 거요.", order=True)]
     llm = FakeLLM(named, named, PARTING)
     client = make_client(llm, random=FakeRandom(*entering(0, 0, says("analogy", ALL)), 0, 0))
     regular(settings)
@@ -572,8 +577,8 @@ async def test_an_analogy_wrong_twice_is_said_and_judged_as_its_flavor_and_kind(
     await serve(client, came[0]["visit_id"], mixed("sparkle-star"))  # sweet and girly too
 
     assert came[1:] == [
-        fixed("analogy", conditions_in_ja="甘いの、かわいい系の", conditions="甜的、女性化的"),
-        {"type": "memo", "text": "她要甜的，女性化的。"},
+        fixed("analogy", conditions_in_ja="甘いの、かわいい系の", conditions="단맛, 여성적인 음료"),
+        {"type": "memo", "text": "단맛, 여성적인 음료"},
         {"type": "waiting"},
     ]
     [order] = json.loads(visit_rows(settings.database_path)[-1]["orders"])
@@ -585,15 +590,15 @@ async def test_an_analogy_is_noted_as_she_said_it_once_it_names_no_drink(
     make_client: ClientFactory, settings: Settings
 ):
     llm = FakeLLM(
-        [her("シュガーラッシュっぽいの。", "像 Sugar Rush 那样的。", order=True)],
-        [her("甘くて、果物っぽくて。", "甜甜的，有水果味。", order=True)],
+        [her("シュガーラッシュっぽいの。", "Sugar Rush 같은 거요.", order=True)],
+        [her("甘くて、果物っぽくて。", "달고 과일 맛이 나요.", order=True)],
     )
     client = make_client(llm, random=FakeRandom(*entering(0, 0, says("analogy", ALL))))
     regular(settings)
 
     came = await enter(client)
 
-    assert came[-2] == {"type": "memo", "text": "她说：「甜甜的，有水果味。」"}
+    assert came[-2] == {"type": "memo", "text": "손님의 말 — “달고 과일 맛이 나요.”"}
     told = card(llm.prompts[0])
     assert f"- 描述：{CATALOG.drinks['sugar-rush'].description}" in told
     assert "不能说出来" in told
@@ -603,7 +608,7 @@ async def test_her_order_is_held_back_until_it_is_named_as_it_should_be(make_cli
     rewriting = asyncio.Event()
     llm = FakeLLM(
         [QUIET[0], her("シュガーラッシュ。", "Sugar Rush。", order=True)],
-        [rewriting, her("甘いの。", "甜的。", order=True)],
+        [rewriting, her("甘いの。", "단 걸로요.", order=True)],
     )
     client = make_client(llm, random=FakeRandom(*entering(0, 0, says("flavor", NOVICE))))
 
@@ -620,5 +625,5 @@ async def test_her_order_is_held_back_until_it_is_named_as_it_should_be(make_cli
 
     assert [e["type"] for e in before] == ["visit", "line"]
     assert not any(e.get("order") for e in before)
-    assert [e.get("zh") for e in came[2:4]] == ["甜的。", None]
+    assert [e.get("zh") for e in came[2:4]] == ["단 걸로요.", None]
     assert "Sugar Rush" not in json.dumps(came, ensure_ascii=False)

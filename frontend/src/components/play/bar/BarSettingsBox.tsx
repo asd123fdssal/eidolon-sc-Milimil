@@ -3,6 +3,8 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 
 import { HitArea } from "@/components/play/bar/BarScreen";
+import { BAR_INK } from "@/components/play/bar/ink";
+import { PixelText } from "@/components/play/bar/PixelText";
 import { Sprite } from "@/components/play/bar/Sprite";
 import type { BarSound } from "@/components/play/bar/useBarSound";
 import { copy } from "@/i18n";
@@ -10,16 +12,15 @@ import { type BarSettings, gainOf, knobX, percentOf, SLIDER, stepVolume, VOLUME_
 
 const t = copy.bar.settings;
 
-/** The original's settings box, its 「全屏」 and 「窗口化」 rows cut out (`set_frame`), over the guest's window. */
+/** The settings frame over the guest window. */
 const FRAME = { x: 95, y: 47, width: 258, height: 200 };
 /** Where the sliders start, from the box's left. */
 const SLIDE_X = FRAME.x + 39;
 /** Each slider: its word over it, and where it is (the original's). */
 const SLIDERS = {
-  music: { label: "set_bgm", labelWidth: 55, labelY: FRAME.y + 42, slide: "set_bgm_slide", y: FRAME.y + 61 },
-  sfx: { label: "set_sfx", labelWidth: 27, labelY: FRAME.y + 88, slide: "set_sfx_slide", y: FRAME.y + 107 },
+  music: { labelY: FRAME.y + 42, slide: "set_bgm_slide", y: FRAME.y + 61 },
+  sfx: { labelY: FRAME.y + 88, slide: "set_sfx_slide", y: FRAME.y + 107 },
 } as const;
-const LABEL_HEIGHT = 13;
 /** The knob, a pixel over the slider each way. */
 const KNOB = { width: SLIDER.knobWidth, height: SLIDER.knobHeight };
 /** The groove's hit area: from the end of 「−」 to the start of 「+」. */
@@ -29,8 +30,6 @@ const GROOVE_WIDTH = SLIDER.width - 2 * SLIDER.end;
 const SCAN = {
   x: FRAME.x + 38,
   y: FRAME.y + 162,
-  height: 14,
-  width: { on: 98, off: 100 },
   bar: { x: FRAME.x + 31, y: FRAME.y + 160, width: 174, height: 22 },
 };
 /** A slider that cannot be set is drawn faint. */
@@ -58,7 +57,7 @@ function Slider({
   };
   return (
     <>
-      <Sprite name={at.label} x={SLIDE_X} y={at.labelY} width={at.labelWidth} height={LABEL_HEIGHT} style={dim} />
+      <PixelText x={SLIDE_X} y={at.labelY} runs={name} color={isEnabled ? BAR_INK.text : BAR_INK.off} />
       <Sprite name={at.slide} x={SLIDE_X} y={at.y} width={SLIDER.width} height={SLIDER.height} style={dim} />
       <Sprite name="set_knob" x={SLIDE_X + knobX(value)} y={at.y - 1} {...KNOB} style={dim} />
       {isEnabled && (
@@ -107,7 +106,7 @@ function Slider({
  * 设置框（.scratch/bar-room 票 14）：原版中文版的设置框，裁掉「全屏」「窗口化」两行，盖在客人窗上。
  * 「声音」下面背景音乐（橙）、音效（蓝）两条原版的滑条：两头 −/+ 一次 10%，点滑条、拖滑块都行。改不了背景音乐音量的浏览器
  * （`canSetMusic`：iPhone 的 Safari）那一条淡着、点不动；取不到音频（`hasAudio`）时两条都是。
- * 「图像」下面「扫描线 On/Off」（原版的字图，鼠标停在上面时照原版反白），点了切换。
+ * 「图像」下面「扫描线 On/Off」（随当前语言显示，鼠标停在上面时反白），点了切换。
  * 点框外、按 Esc 关上（`onClose`）；侧边菜单在框外，再点「设置」也是点在框外。改了就交给 `onChange`，音量当场起作用；
  * 音效调了响一声 `buttonclick`，听得出多响。
  */
@@ -135,13 +134,13 @@ export function BarSettingsBox({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const { play, setVolume } = sound;
-  const onOff = settings.scanlines ? "on" : "off";
   return (
     <>
       <HitArea x={0} y={0} width={640} height={360} label={t.close} onClick={onClose} />
       {/* 框里点空白处不关。 */}
-      <div className="absolute" style={{ left: FRAME.x, top: FRAME.y, width: FRAME.width, height: FRAME.height }} />
-      <Sprite name="set_frame" {...FRAME} />
+      <div className="absolute" style={{ left: FRAME.x, top: FRAME.y, width: FRAME.width, height: FRAME.height, background: BAR_INK.black, border: `2px solid ${BAR_INK.paper}` }} />
+      <PixelText x={SLIDE_X} y={FRAME.y + 16} runs={copy.bar.book.sound} />
+      <PixelText x={SLIDE_X} y={FRAME.y + 132} runs={copy.bar.book.display} />
       <Slider
         which="music"
         value={settings.music}
@@ -161,13 +160,7 @@ export function BarSettingsBox({
         }}
       />
       {isHovered && <Sprite name="set_hover" {...SCAN.bar} />}
-      <Sprite
-        name={`set_scan_${onOff}${isHovered ? "_hover" : ""}`}
-        x={SCAN.x}
-        y={SCAN.y}
-        width={SCAN.width[onOff]}
-        height={SCAN.height}
-      />
+      <PixelText x={SCAN.x} y={SCAN.y} runs={settings.scanlines ? copy.bar.book.scanOn : copy.bar.book.scanOff} color={isHovered ? BAR_INK.black : BAR_INK.text} label="" />
       <button
         type="button"
         aria-label={t.scanlines}

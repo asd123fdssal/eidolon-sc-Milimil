@@ -11,6 +11,10 @@ async function forward(request: Request, { params }: { params: Promise<{ path: s
   const { search } = new URL(request.url);
   const url = `${BACKEND_URL}/api/${path.map(encodeURIComponent).join("/")}${search}`;
   const headers = new Headers();
+  if (path.join("/") === "auth/tunnel-google") {
+    const assertion = request.headers.get("x-eidolon-gateway");
+    if (assertion) headers.set("x-eidolon-gateway", assertion);
+  }
   for (const name of ["content-type", "cookie", "origin", "x-timezone", "if-none-match"]) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);

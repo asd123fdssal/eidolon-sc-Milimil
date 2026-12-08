@@ -19,7 +19,7 @@ from tests.fakes import FakeLLM
 from tests.test_service_status import backend_of
 from tests.test_text_turn import start_conversation
 
-BUSY = "现在打电话的人太多，稍后再试"
+BUSY = "지금은 통화 중인 사람이 많아요. 잠시 후 다시 걸어 주세요."
 
 
 @pytest.fixture
@@ -83,7 +83,7 @@ async def test_a_call_placed_while_the_users_last_is_still_being_placed_is_refus
         placed = await placing
 
     assert (placed.status_code, refused.status_code) == (200, 409)
-    assert "还在拨" in refused.json()["detail"]
+    assert "연결하는 중" in refused.json()["detail"]
 
 
 async def test_calls_at_once_are_limited_across_users(

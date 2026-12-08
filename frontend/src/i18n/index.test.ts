@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { copy } from "./index";
+import { ko } from "./ko";
 import { zh } from "./zh";
 
 /** 把文案树摊平成「路径 → 文案」，函数形式的文案用占位参数调用一次，第三项标明它是不是函数。
@@ -15,8 +16,19 @@ function leaves(tree: object, prefix = ""): [string, string, boolean][] {
 }
 
 describe("界面文案", () => {
-  it("这次只有简体中文", () => {
-    expect(copy).toBe(zh);
+  it("기본 UI 언어는 한국어", () => {
+    expect(copy).toBe(ko);
+  });
+
+  it("한국어 문구에 누락된 항목이나 번역되지 않은 본문이 없다", () => {
+    const korean = leaves(ko);
+    const signature = ([path, , callable]: [string, string, boolean]) => [path, callable];
+    expect(korean.map(signature).sort()).toEqual(leaves(zh).map(signature).sort());
+    for (const [path, text] of korean) {
+      expect(text.trim(), path).not.toBe("");
+      if (path.endsWith(".ja")) continue;
+      expect(text.replace(/[甲乙丙]/g, ""), path).not.toMatch(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}�⁇]/u);
+    }
   });
 
   it("每一条都有字", () => {

@@ -69,7 +69,7 @@ def session_middleware(
         if request.method not in _SAFE_METHODS and not origin_allowed(
             request.headers.get("origin"), SESSION_COOKIE in request.cookies, settings
         ):
-            return JSONResponse({"detail": "请求来自其他网站，已拒绝"}, status_code=403)
+            return JSONResponse({"detail": "다른 사이트에서 보낸 요청이어서 거부했어요."}, status_code=403)
         response = await call_next(request)
         if (token := getattr(request.state, "renewed_session", None)) is not None:
             set_session_cookie(response, token, settings)
@@ -96,9 +96,9 @@ async def signed_in_user(request: Request) -> User:
     (banning ends their sessions, so only a request under way when it did gets this)."""
     user = await session_user(request)
     if user is None:
-        raise HTTPException(401, "请先登录")
+        raise HTTPException(401, "먼저 로그인해 주세요.")
     if user.banned_at is not None:
-        raise HTTPException(403, "这位用户已被封禁")
+        raise HTTPException(403, "차단된 사용자예요.")
     return user
 
 
@@ -114,7 +114,7 @@ def current_user(user: SignedIn) -> str:
     """The signed-in user's id, once they have agreed to the privacy policy and terms of
     use; until then, `CONSENT_REQUIRED`."""
     if user.consented_at is None:
-        raise HTTPException(CONSENT_REQUIRED, "请先阅读并同意隐私政策和使用条款")
+        raise HTTPException(CONSENT_REQUIRED, "먼저 개인정보 처리방침과 이용약관을 읽고 동의해 주세요.")
     return user.id
 
 

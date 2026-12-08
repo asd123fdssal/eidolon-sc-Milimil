@@ -117,7 +117,7 @@ async def test_with_no_card_it_is_refused(make_client: ClientFactory, settings: 
     res = await client.post(USE)
 
     assert res.status_code == 409
-    assert res.json()["detail"] == "没有重置卡了"
+    assert res.json()["detail"] == "남은 초기화 카드가 없어요."
     assert (await status(client)).json()["cooldown_until"] is not None
 
 
@@ -133,7 +133,7 @@ async def test_with_no_one_below_trust_as_it_is_used_it_is_refused_and_the_card_
     res = await client.post(USE)
 
     assert res.status_code == 409
-    assert res.json()["detail"] == "现在没有低于信任的角色"
+    assert res.json()["detail"] == "현재 관계가 신뢰 단계보다 낮은 아이돌이 없어요."
     read = await state(client)
     assert (read["reset_cards"], read["resettable"]) == (1, [])
 

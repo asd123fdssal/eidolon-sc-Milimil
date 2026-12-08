@@ -79,7 +79,7 @@ class OpenAICompatLLM:
         headers = {"Authorization": f"Bearer {self._api_key}"}
         async for event in stream_events(self._client, self._url, body, headers):
             if event.get("error"):
-                raise LLMError(f"模型在流式输出中报错: {event['error']}")
+                raise LLMError(f"모델이 스트리밍 중 오류를 반환했어요. {event['error']}")
             if isinstance(event.get("usage"), dict):  # some services send it as it grows
                 usage = event["usage"]
             for choice in event.get("choices") or []:

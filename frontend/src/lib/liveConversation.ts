@@ -469,7 +469,7 @@ export class LiveConversation {
           failure = { message: event.message, signedOut: false, countsTowardLimit: false };
       }
       // Cut off: whether the backend still recorded (and counted) it cannot be told here.
-      if (!done && !failure) failure = { message: "回复中断了，请再试一次", signedOut: false };
+      if (!done && !failure) failure = { message: "답변이 중간에 끊겼어요. 다시 시도해 주세요.", signedOut: false };
     } catch (e) {
       if (e instanceof ApiError && e.cooldownUntil !== null) {
         // Refused for a cooldown begun elsewhere: shown as one, the text kept for when it ends.

@@ -58,9 +58,9 @@ def add_schedule_routes(app: FastAPI, backend: Backend) -> None:
         try:
             monday = date.fromisoformat(week)
         except ValueError:
-            raise HTTPException(404, "没有这一周") from None
+            raise HTTPException(404, "해당 주의 일정을 찾을 수 없어요.") from None
         if monday.weekday() != 0 or monday.isoformat() != week:
-            raise HTTPException(404, "没有这一周")
+            raise HTTPException(404, "해당 주의 일정을 찾을 수 없어요.")
         placements = [Placement(p.job_id, p.day, p.slot) for p in body.placements]
         return (await schedules.save(user_id, monday, placements, device_timezone)).shown()
 
@@ -73,9 +73,9 @@ def add_schedule_routes(app: FastAPI, backend: Backend) -> None:
         try:
             monday = date.fromisoformat(week)
         except ValueError:
-            raise HTTPException(404, "没有这一周") from None
+            raise HTTPException(404, "해당 주의 일정을 찾을 수 없어요.") from None
         if monday.weekday() != 0 or monday.isoformat() != week:
-            raise HTTPException(404, "没有这一周")
+            raise HTTPException(404, "해당 주의 일정을 찾을 수 없어요.")
         view = await schedules.unsave(
             user_id, monday, [job for job in body.jobs], device_timezone
         )

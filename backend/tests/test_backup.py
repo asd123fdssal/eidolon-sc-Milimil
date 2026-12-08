@@ -209,7 +209,7 @@ async def test_over_the_space_warning_the_backup_warns_but_succeeds_and_pings(
     report = await deployment.back_up(warn_gb=0.001)
 
     assert report.exit_code == 0
-    assert report.space_warning is not None and "0.001 GB" in report.space_warning
+    assert report.space_warning is not None and "0.001GB" in report.space_warning
     assert deployment.pings == [PING]
 
 
@@ -302,7 +302,7 @@ async def test_a_bucket_that_answers_with_something_else_fails_without_crashing(
     report = await deployment.back_up()
 
     assert report.exit_code == 4
-    assert report.prune_error is not None and "不是 XML" in report.prune_error
+    assert report.prune_error is not None and "XML 형식이 아니에요" in report.prune_error
 
 
 async def test_without_a_ping_url_there_is_no_ping(deployment: Deployment):
@@ -492,7 +492,7 @@ def test_the_retention_and_the_space_warning_come_from_the_environment(
 def test_a_retention_that_is_not_1_to_30_days_is_an_error(backup_env: pytest.MonkeyPatch, days: str):
     backup_env.setenv("EIDOLON_BACKUP_KEEP_DAYS", days)
 
-    with pytest.raises(RuntimeError, match="EIDOLON_BACKUP_KEEP_DAYS.*1 到 30.*隐私政策"):
+    with pytest.raises(RuntimeError, match="EIDOLON_BACKUP_KEEP_DAYS.*1부터 30.*개인정보 처리방침"):
         BackupSettings.from_env()
 
 
@@ -502,7 +502,7 @@ def test_a_space_warning_that_is_not_a_positive_number_is_an_error(
 ):
     backup_env.setenv("EIDOLON_BACKUP_WARN_GB", gb)
 
-    with pytest.raises(RuntimeError, match="EIDOLON_BACKUP_WARN_GB.*正数"):
+    with pytest.raises(RuntimeError, match="EIDOLON_BACKUP_WARN_GB.*양수"):
         BackupSettings.from_env()
 
 
@@ -572,4 +572,4 @@ def test_backing_up_while_another_backup_is_under_way_exits_6(
     code, _, err = admin.invoke("backup", "--source", "cron")
 
     assert code == 6
-    assert "上一次备份还没结束" in err
+    assert "이전 백업이 아직 진행 중" in err

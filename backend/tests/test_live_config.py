@@ -292,9 +292,9 @@ async def test_the_two_efforts_are_each_tried_once_or_once_for_both_if_the_same(
 @pytest.mark.parametrize(
     ("refused", "call", "said"),
     [
-        ("high", "none", "文字的思考强度『高』被服务拒绝："),
-        ("none", "none", "通话的思考强度『关闭』被服务拒绝："),
-        ("high", "high", "思考强度『高』被服务拒绝："),  # the same: said once, as neither
+        ("high", "none", "서비스가 텍스트 대화 추론 강도 ‘높음’ 설정을 거부했어요. "),
+        ("none", "none", "서비스가 통화 추론 강도 ‘끄기’ 설정을 거부했어요. "),
+        ("high", "high", "서비스가 추론 강도 ‘높음’ 설정을 거부했어요. "),  # the same: said once, as neither
     ],
 )
 async def test_an_effort_the_service_refuses_is_not_saved_saying_whether_text_or_call(
@@ -312,7 +312,7 @@ async def test_an_effort_the_service_refuses_is_not_saved_saying_whether_text_or
     res = await client.put(CHAT_LLM, json=NEW | {"call_reasoning_effort": call})
 
     assert res.status_code == 422
-    assert res.json()["detail"].startswith(f"试调失败，没有保存：{said}400 '{refused}'")
+    assert res.json()["detail"].startswith(f"테스트에 실패해 저장하지 않았어요. {said}400 '{refused}'")
     assert (await client.get(CONFIG)).json()["chat_llm"]["status"] == "env"
 
 
@@ -325,7 +325,7 @@ async def test_a_call_effort_the_protocol_cannot_write_is_refused_untried(
     res = await client.put(CHAT_LLM, json=NEW | {"call_reasoning_effort": "minimal"})
 
     assert res.status_code == 422
-    assert "Anthropic 接口没有「极低」" in res.json()["detail"]
+    assert "Anthropic API는 ‘매우 낮음’" in res.json()["detail"]
     assert clients.opened == [ENV_SETTINGS]  # not even tried
 
 

@@ -25,7 +25,7 @@ export function photoFailureNote(reason: string | null): { reason: string; toOwn
 
 /** 照片用完的胶囊上的话：几点以后可以再要，按制作人的时区写成 HH:MM（一小时以内，不写哪天）。 */
 export function photosUsedUpText(retryAt: string, timeZone: string): string {
-  const time = new Intl.DateTimeFormat("zh-CN", {
+  const time = new Intl.DateTimeFormat("ko-KR", {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/lib/api";
 import {
+  FORMAT,
   choose,
   chosenCategories,
   exportHref,
@@ -54,7 +55,7 @@ const MANIFEST = { format: 1, exported_at: "2026-10-19T08:00:00.000000+00:00", c
 
 describe("读数据包开头的 manifest.json", () => {
   it("列出包里有、这里能导入的几类", async () => {
-    const manifest = { ...MANIFEST, categories: ["conversations", "photos", "profile", "cycles", "letters", "albums"] };
+    const manifest = { ...MANIFEST, format: FORMAT, categories: ["conversations", "photos", "profile", "cycles", "letters", "albums"] };
     const file = zip({ "manifest.json": [JSON.stringify(manifest), 0], "data.json": ["{}", 6] });
 
     expect(await readManifest(file)).toEqual({
@@ -64,7 +65,7 @@ describe("读数据包开头的 manifest.json", () => {
   });
 
   it("格式比这里新时是 too_new", async () => {
-    const file = zip({ "manifest.json": [JSON.stringify({ ...MANIFEST, format: 6 }), 0], "data.json": ["{}", 6] });
+    const file = zip({ "manifest.json": [JSON.stringify({ ...MANIFEST, format: FORMAT + 1 }), 0], "data.json": ["{}", 6] });
 
     expect(await readManifest(file)).toEqual({ kind: "too_new" });
   });
@@ -94,19 +95,19 @@ describe("导入结果的一句话", () => {
   const nothing = { conversations: 0, photos: 0, memories: 0, profile: false, skipped: [], cycles: 0, cycles_skipped: 0, letters: 0, letters_skipped: 0 };
 
   it("说导入了什么", () => {
-    expect(importSummary({ ...nothing, profile: true })).toBe("导入了制作人档案。");
+    expect(importSummary({ ...nothing, profile: true })).toBe("프로듀서 프로필을 가져왔어요.");
     expect(importSummary({ ...nothing, conversations: 3, photos: 2, memories: 12, profile: true })).toBe(
-      "导入了 3 段对话、2 张照片、12 条记忆和制作人档案。",
+      "가져온 항목: 대화 3건, 사진 2장, 기억 12개, 프로듀서 프로필",
     );
-    expect(importSummary({ ...nothing, memories: 1 })).toBe("导入了 1 条记忆。");
+    expect(importSummary({ ...nothing, memories: 1 })).toBe("가져온 항목: 기억 1개");
     expect(importSummary({ ...nothing, memories: 1, cycles: 5, profile: true })).toBe(
-      "导入了 1 条记忆、5 条周期记录和制作人档案。",
+      "가져온 항목: 기억 1개, 생리 주기 기록 5건, 프로듀서 프로필",
     );
-    expect(importSummary({ ...nothing, conversations: 1, letters: 2 })).toBe("导入了 1 段对话、2 封信。");
+    expect(importSummary({ ...nothing, conversations: 1, letters: 2 })).toBe("가져온 항목: 대화 1건, 편지 2통");
   });
 
   it("什么也没新加时照实说", () => {
-    expect(importSummary(nothing)).toBe("没有新的内容要导入。");
+    expect(importSummary(nothing)).toBe("새로 가져올 내용이 없어요.");
   });
 
   it("带上跳过的角色", () => {
@@ -119,41 +120,41 @@ describe("导入结果的一句话", () => {
           { character_name: "櫻木真乃", conversations: 1 },
         ],
       }),
-    ).toBe("导入了 1 段对话。跳过了和月岡恋鐘的 2 段、櫻木真乃的 1 段对话，这里没有她们。");
+    ).toBe("가져온 항목: 대화 1건 이 서버에 해당 아이돌들이 없어 일부 대화를 건너뛰었어요. 건너뛴 대화: 月岡恋鐘의 대화 2건, 櫻木真乃의 대화 1건");
     expect(importSummary({ ...nothing, skipped: [{ character_name: "月岡恋鐘", conversations: 2 }] })).toBe(
-      "没有新的内容要导入。跳过了和月岡恋鐘的 2 段对话，这里没有她。",
+      "새로 가져올 내용이 없어요. 이 서버에 해당 아이돌이 없어 일부 대화를 건너뛰었어요. 건너뛴 대화: 月岡恋鐘의 대화 2건",
     );
   });
 
   it("带上跳过的周期记录", () => {
-    expect(importSummary({ ...nothing, cycles: 3, cycles_skipped: 2 })).toBe("导入了 3 条周期记录。跳过了 2 条周期记录。");
-    expect(importSummary({ ...nothing, letters: 1, letters_skipped: 2 })).toBe("导入了 1 封信。跳过了 2 封信。");
+    expect(importSummary({ ...nothing, cycles: 3, cycles_skipped: 2 })).toBe("가져온 항목: 생리 주기 기록 3건 생리 주기 기록 2건을 건너뛰었어요.");
+    expect(importSummary({ ...nothing, letters: 1, letters_skipped: 2 })).toBe("가져온 항목: 편지 1통 편지 2통을 건너뛰었어요.");
     expect(
       importSummary({ ...nothing, skipped: [{ character_name: "月岡恋鐘", conversations: 2 }], cycles_skipped: 1 }),
-    ).toBe("没有新的内容要导入。跳过了和月岡恋鐘的 2 段对话，这里没有她。跳过了 1 条周期记录。");
+    ).toBe("새로 가져올 내용이 없어요. 이 서버에 해당 아이돌이 없어 일부 대화를 건너뛰었어요. 건너뛴 대화: 月岡恋鐘의 대화 2건 생리 주기 기록 1건을 건너뛰었어요.");
   });
 });
 
 describe("导入、导出被拒时的提示", () => {
   it("按错误码给一句", () => {
-    expect(packageFailure(new ApiError("x", 409, { code: "busy" })).message).toBe("已经有一个数据包在导入或导出");
-    expect(packageFailure(new ApiError("x", 422, { code: "broken" })).message).toBe("这不是一个能用的数据包");
+    expect(packageFailure(new ApiError("x", 409, { code: "busy" })).message).toBe("다른 데이터 패키지를 가져오거나 내보내는 중이에요.");
+    expect(packageFailure(new ApiError("x", 422, { code: "broken" })).message).toBe("사용할 수 없는 데이터 패키지예요.");
     expect(packageFailure(new ApiError("x", 422, { code: "too_new" })).message).toBe(
-      "这个数据包来自更新的版本，请部署者升级后再导入",
+      "더 최신 버전에서 만든 데이터 패키지예요. 서버 운영자가 업데이트한 뒤 다시 가져오세요.",
     );
   });
 
   it("反向代理挡下的太大没有错误码，也提示不带照片重新导出", () => {
     expect(packageFailure(new ApiError("请求失败（413）", 413)).message).toBe(
-      "数据包太大了（最大 200 MB），可以不带照片重新导出",
+      "데이터 패키지가 200MB를 넘어요. 사진을 제외하고 다시 내보내세요.",
     );
   });
 
   it("今天的次数用完时说几点以后能再导，按这台设备的时区；不指去自带密钥，自带密钥绕不过导入的次数", () => {
     const usedUp = new ApiError("x", 429, { code: "used_up", retryAt: "2026-10-19T16:00:00+00:00" });
 
-    expect(packageFailure(usedUp, "Asia/Shanghai").message).toBe("今天的导入次数用完了，00:00 以后可以再导入");
-    expect(packageFailure(usedUp, "Asia/Tokyo").message).toBe("今天的导入次数用完了，01:00 以后可以再导入");
+    expect(packageFailure(usedUp, "Asia/Shanghai").message).toBe("오늘 가져올 수 있는 횟수를 모두 사용했어요. 00:00 이후에 다시 가져올 수 있어요.");
+    expect(packageFailure(usedUp, "Asia/Tokyo").message).toBe("오늘 가져올 수 있는 횟수를 모두 사용했어요. 01:00 이후에 다시 가져올 수 있어요.");
     expect(packageFailure(usedUp).toOwnKeys).toBeFalsy();
   });
 

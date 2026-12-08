@@ -341,10 +341,10 @@ describe("readOnlyValue", () => {
   it("says a setting is set, never what it is, and lists the parts of the others", () => {
     expect(readOnlyValue(true, words)).toBe("已设置");
     expect(readOnlyValue(false, words)).toBe("未设置");
-    expect(readOnlyValue(["github:1001", "google:g-1"], words)).toBe("github:1001、google:g-1");
+    expect(readOnlyValue(["github:1001", "google:g-1"], words)).toBe("github:1001, google:g-1");
     expect(readOnlyValue([], words)).toBe("—");
     expect(readOnlyValue(null, words)).toBe("—");
-    expect(readOnlyValue({ ice_servers: ["stun:a"], turn: [] }, words)).toBe("ice_servers：stun:a；turn：—");
+    expect(readOnlyValue({ ice_servers: ["stun:a"], turn: [] }, words)).toBe("ice_servers: stun:a, turn: —");
   });
 });
 

@@ -84,7 +84,7 @@ export function badgeOf(status: AffinityStatus, name: string, now: Date, timeZon
 export function untilText(until: Date, now: Date, timeZone: string): string {
   const t = copy.conversation.affinity;
   const day = (at: Date) => new Intl.DateTimeFormat("en-CA", { timeZone }).format(at);
-  const time = new Intl.DateTimeFormat("zh-CN", {
+  const time = new Intl.DateTimeFormat("ko-KR", {
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",

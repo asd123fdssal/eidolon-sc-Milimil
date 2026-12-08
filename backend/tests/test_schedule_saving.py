@@ -93,14 +93,14 @@ async def test_what_can_be_placed_is_saved_and_the_rest_handed_back_with_why(
         # free — which is why the trip finds the evening taken.
         "saved": [placed("lesson", 3, 0), placed("lesson", 5, 0), placed("shoot", 3, 1)],
         "returned": [
-            placed("shoot", 3, 0) | {"reason": "格子里有别的工作"},
-            placed("shoot", 3, 2) | {"reason": "当天排不下"},
-            placed("trip", 4, 1) | {"reason": "一整天的工作只能从上午排"},
-            placed("dinner", 4, 0) | {"reason": "只能排在晚上"},
-            placed("talk", 1, 2) | {"reason": "已经过了"},
-            placed("talk", 2, 1) | {"reason": "正在进行"},
-            placed("later", 6, 0) | {"reason": "这项工作不在这一周"},
-            placed("trip", 5, 0) | {"reason": "格子里有别的工作"},
+            placed("shoot", 3, 0) | {"reason": "이 시간에는 다른 일정이 있어요."},
+            placed("shoot", 3, 2) | {"reason": "이날은 일정을 배정할 시간이 부족해요."},
+            placed("trip", 4, 1) | {"reason": "종일 일정은 오전부터 배정해 주세요."},
+            placed("dinner", 4, 0) | {"reason": "배정 가능한 시간대: 저녁"},
+            placed("talk", 1, 2) | {"reason": "이미 지난 시간이에요."},
+            placed("talk", 2, 1) | {"reason": "이미 일정이 진행 중이에요."},
+            placed("later", 6, 0) | {"reason": "이번 주에 배정할 수 있는 일정이 아니에요."},
+            placed("trip", 5, 0) | {"reason": "이 시간에는 다른 일정이 있어요."},
         ],
     }
     assert (await schedule(client))["this_week"]["placements"] == [
@@ -117,7 +117,7 @@ async def test_a_week_not_published_takes_nothing(make_client: ClientFactory, se
     res = await save(client, "2026-10-12", placed("later", 0, 0))
 
     assert res.json() == {
-        "saved": [], "returned": [placed("later", 0, 0) | {"reason": "这一周的工作还没有发布"}],
+        "saved": [], "returned": [placed("later", 0, 0) | {"reason": "이번 주 일정이 아직 공개되지 않았어요."}],
     }
 
 

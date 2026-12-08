@@ -89,7 +89,7 @@ async def test_own_keys_stay_out_of_the_logs_and_are_masked_in_what_the_user_is_
     assert PREFIX not in failed[-1]["message"]
     for service, res in checks.items():
         assert res.status_code == 422, service
-        assert res.json()["detail"].startswith("试调失败：401 Unauthorized: "), service
+        assert res.json()["detail"].startswith("테스트에 실패했어요. 401 Unauthorized: "), service
         assert res.json()["detail"].endswith("***"), service
         assert PREFIX not in res.json()["detail"], service
     for line in logged():

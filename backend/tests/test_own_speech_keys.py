@@ -99,7 +99,7 @@ async def test_a_dashscope_key_is_tried_in_both_regions_and_the_call_hears_in_th
     await speech.stts[-1].break_down()
 
     ended = await browser.next_server_message("ended")
-    assert "你的语音识别（阿里云百炼）密钥调用失败" in ended["message"]
+    assert "음성 인식 (Alibaba Cloud Bailian) 개인 API 키로 요청하지 못했어요." in ended["message"]
 
 
 async def test_a_call_hears_and_speaks_on_the_keys_it_brings(
@@ -166,7 +166,7 @@ async def test_a_failing_own_speech_key_ends_the_call_saying_which(
     await speech.stts[-1].break_down()
 
     ended = await browser.next_server_message("ended")
-    assert "你的语音识别（Soniox）密钥调用失败" in ended["message"]
+    assert "음성 인식 (Soniox) 개인 API 키로 요청하지 못했어요." in ended["message"]
     assert (ended["reason"], ended["counts"]) == ("own_key", False)  # before any turn
     await browser.hung_up()
     assert [stt.api_key for stt in speech.stts] == [MY_SONIOX]  # no second try on the deployer's

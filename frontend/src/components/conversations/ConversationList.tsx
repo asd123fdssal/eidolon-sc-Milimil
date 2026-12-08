@@ -244,7 +244,8 @@ export function ConversationList({ selectedId }: { selectedId: string | null }) 
           <Input
             value={groupName}
             onChange={(event) => setGroupName(event.target.value)}
-            placeholder="群名"
+            aria-label="그룹 이름"
+            placeholder="그룹 이름"
           />
           <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto py-2">
             {(characters ?? []).map((character) => {
@@ -278,7 +279,7 @@ export function ConversationList({ selectedId }: { selectedId: string | null }) 
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setMaking(false)} disabled={starting}>
-              取消
+              {copy.common.cancel}
             </Button>
             <Button
               onClick={startGroup}
@@ -332,11 +333,11 @@ function GroupRow({
               )}
             </span>
             <span className="shrink-0 text-meta text-muted-foreground">
-              {group.members.length} 人
+              {copy.play.group.status(group.members.length)}
             </span>
           </span>
         <span className="truncate text-preview text-muted-foreground">
-          {preview ? `${preview.name}：${preview.zh || preview.text}` : copy.play.group.noHistory}
+          {preview ? `${preview.name}: ${preview.zh || preview.text}` : copy.play.group.noHistory}
         </span>
       </span>
     </button>

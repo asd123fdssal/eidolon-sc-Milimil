@@ -56,4 +56,4 @@ def add_invite_routes(app: FastAPI, backend: Backend) -> None:
     async def delete_invite(invite_id: int, _: Admin) -> None:
         """Delete the link, at once unusable; those who signed up through it stay users."""
         if not await invites.delete(invite_id):
-            raise HTTPException(404, "没有这条邀请链接")
+            raise HTTPException(404, "초대 링크를 찾을 수 없어요.")

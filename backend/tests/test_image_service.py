@@ -255,8 +255,8 @@ async def test_an_image_card_whose_try_fails_is_not_saved_saying_why(
 
     assert refused.status_code == 422, wrong
     detail = refused.json()["detail"]
-    assert detail.startswith("试调失败，没有保存："), wrong
-    assert ("401" if wrong == "key" else "1024×1024，不是 832×1216") in detail, wrong
+    assert detail.startswith("테스트에 실패해 저장하지 않았어요. "), wrong
+    assert ("401" if wrong == "key" else "1024×1024예요. 필요한 크기는 832×1216") in detail, wrong
     assert (await client.get(CONFIG)).json()["image"]["status"] == "env", wrong
 
 

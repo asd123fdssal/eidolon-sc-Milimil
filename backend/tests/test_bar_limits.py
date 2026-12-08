@@ -80,7 +80,7 @@ async def test_the_sixth_visit_in_an_hour_is_refused_until_the_first_ages_out(
 
     assert refused.status_code == 429
     body = refused.json()
-    assert "光顾" in body["detail"] and "每小时 5 次" in body["detail"]
+    assert "바 방문" in body["detail"] and "한도(5회)" in body["detail"]
     assert datetime.fromisoformat(body["retry_at"]) == START + timedelta(hours=1)
     assert refused.headers["Retry-After"] == str(10 * 60)
     assert len(llm.prompts) == 5  # the model was never asked
@@ -152,7 +152,7 @@ async def test_an_admin_may_set_a_users_own_visits_an_hour(
         assert refused.status_code == 429
     if own == 0:
         assert refused is not None
-        assert "自带密钥" in refused.json()["detail"] and refused.json()["retry_at"] is None
+        assert "개인 API 키" in refused.json()["detail"] and refused.json()["retry_at"] is None
     assert on_own_llm[-1]["type"] == "waiting"  # never over the limit, even of 0
 
 
@@ -175,7 +175,7 @@ async def test_visits_take_nothing_of_the_turns_or_calls_an_hour_nor_they_of_vis
 
     assert turned[-1]["type"] == "done"
     assert called.status_code == 200
-    assert visits_used_up.status_code == 429 and "光顾" in visits_used_up.json()["detail"]
+    assert visits_used_up.status_code == 429 and "바 방문" in visits_used_up.json()["detail"]
     assert [kind for kind, _ in uses(settings.database_path)] == ["visit", "turn", "call"]
 
 

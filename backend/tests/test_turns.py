@@ -101,7 +101,7 @@ async def test_input_longer_than_the_limit_is_rejected_without_reaching_the_mode
     events = await turns.take(llm, "啊" * (MAX_INPUT_LENGTH + 1))
 
     assert types(events) == ["user", "error"]
-    assert events[-1]["message"] == f"这句话太长了，最多 {MAX_INPUT_LENGTH} 字。"
+    assert events[-1]["message"] == f"메시지는 {MAX_INPUT_LENGTH}자까지 입력할 수 있어요."
     assert llm.prompts == []
     assert await turns.record() == []
 
@@ -111,7 +111,7 @@ async def test_blank_input_is_rejected_without_reaching_the_model(turns: Turns):
 
     events = await turns.take(llm, " \n\t")
 
-    assert events == [{"type": "user", "text": ""}, {"type": "error", "message": "没有收到要说的话。"}]
+    assert events == [{"type": "user", "text": ""}, {"type": "error", "message": "보낼 메시지를 입력해 주세요."}]
     assert llm.prompts == []
     assert await turns.record() == []
 
@@ -153,7 +153,7 @@ async def test_a_failed_turn_closes_with_an_error_and_leaves_no_record(
     events = await turns.take(llm, "在吗")
 
     assert types(events)[0] == "user"
-    assert events[-1] == {"type": "error", "message": "角色暂时无法回复，请稍后再试。"}
+    assert events[-1] == {"type": "error", "message": "아이돌이 지금은 답장할 수 없어요. 잠시 후 다시 시도해 주세요."}
     assert await turns.record() == []
     assert "turn failed" in caplog.text  # what went wrong stays in the server log
 

@@ -134,7 +134,7 @@ from eidolon.world import World
 
 log = logging.getLogger(__name__)
 
-FAILED = "出了点问题，这次光顾没能接着写下去，请稍后再来"
+FAILED = "바에서 나누던 대화를 이어 가지 못했어요. 잠시 후 다시 시도해 주세요."
 
 ATTEMPTS = 2
 """How many times a call of a visit is tried: once, and once more should it fail."""
@@ -173,7 +173,7 @@ class BarClosed(Exception):
     """The deployment has the bar off: no one comes in."""
 
     def __init__(self) -> None:
-        super().__init__("酒吧暂时没有开放")
+        super().__init__("지금은 바가 문을 닫았어요.")
 
 
 class VisitGone(Exception):
@@ -181,28 +181,28 @@ class VisitGone(Exception):
     with by another."""
 
     def __init__(self) -> None:
-        super().__init__("这次光顾已经结束了")
+        super().__init__("이번 영업은 끝났어요.")
 
 
 class NotWaiting(Exception):
     """She is not waiting for a drink: her lines are still being written."""
 
     def __init__(self) -> None:
-        super().__init__("她还没在等这一杯")
+        super().__init__("아직 음료를 내놓을 차례가 아니에요.")
 
 
 class NotFailed(Exception):
     """Her lines have not failed to be written: there is nothing to try again."""
 
     def __init__(self) -> None:
-        super().__init__("现在没有要再试的")
+        super().__init__("지금은 다시 시도할 요청이 없어요.")
 
 
 class BrokenDrink(Exception):
     """What the bar counter holds is none of the drinks: it cannot be served."""
 
     def __init__(self) -> None:
-        super().__init__("调坏了，不能上")
+        super().__init__("레시피와 맞지 않아 내놓을 수 없어요.")
 
 
 @dataclass(frozen=True)
@@ -706,7 +706,7 @@ class Bar:
             if ordering:
                 visit.step = "waiting"
                 visit.touched = self._clock()
-                yield Memo(visit.orders[-1].memo("".join(line.zh for line in said if line.order)))
+                yield Memo(visit.orders[-1].memo(" ".join(line.zh for line in said if line.order)))
                 yield Waiting()
                 return
             self._end(visit)  # done: too late to leave it now

@@ -94,10 +94,10 @@ class NoEmbedder:
     model = "none"
 
     async def embed_documents(self, documents: Sequence[Document]) -> list[list[float]]:
-        raise EmbeddingError("没有配置向量化服务")
+        raise EmbeddingError("임베딩 서비스가 설정되어 있지 않아요.")
 
     async def embed_query(self, text: str) -> list[float]:
-        raise EmbeddingError("没有配置向量化服务")
+        raise EmbeddingError("임베딩 서비스가 설정되어 있지 않아요.")
 
 
 class SiliconFlowEmbedder:
@@ -146,16 +146,16 @@ class SiliconFlowEmbedder:
         )
         if res.status_code >= 400:
             raise EmbeddingError(
-                f"向量化服务返回 {res.status_code}: {res.text[:500]}",
+                f"임베딩 서비스 응답 {res.status_code}: {res.text[:500]}",
                 transient=transient_status(res.status_code),
             )
         try:
             body = res.json()
             data = sorted(body["data"], key=lambda d: d["index"])
         except (ValueError, KeyError, TypeError) as e:
-            raise EmbeddingError(f"向量化服务的返回无法解析（{len(res.text)} 字）") from e
+            raise EmbeddingError(f"임베딩 서비스 응답을 해석할 수 없어요({len(res.text)}자).") from e
         if len(data) != len(texts):
-            raise EmbeddingError(f"向量化服务返回了 {len(data)} 个向量，应为 {len(texts)} 个")
+            raise EmbeddingError(f"임베딩 서비스가 벡터 {len(data)}개를 반환했어요. 필요한 수는 {len(texts)}개예요.")
         usage = body.get("usage")
         if isinstance(usage, dict) and isinstance(tokens := usage.get("total_tokens"), int):
             bill("tokens", tokens)
@@ -239,26 +239,26 @@ class GeminiEmbedder:
         )
         if res.status_code == 429:
             raise _RateLimited(
-                f"向量化服务返回 429（Gemini 限流：免费层每分钟 100 条文本，每条都计一次请求；"
-                f"开通计费可以提高限额）: {res.text[:500]}",
+                f"임베딩 서비스 응답 429. Gemini 무료 등급은 분당 텍스트 100개까지 처리하며 각 텍스트를 요청 한 건으로 계산해요. "
+                f"결제를 활성화하면 한도를 늘릴 수 있어요. 응답: {res.text[:500]}",
                 _retry_delay(res.text),
             )
         if res.status_code >= 400:
             hint = (
-                "（Gemini API 不对中国大陆、香港、澳门开放，服务器需要在其他地区）"
+                " (Gemini API는 중국 본토, 홍콩, 마카오에서 제공되지 않아요. 다른 지역의 서버가 필요해요.)"
                 if "location is not supported" in res.text.lower()
                 else ""
             )
             raise EmbeddingError(
-                f"向量化服务返回 {res.status_code}{hint}: {res.text[:500]}",
+                f"임베딩 서비스 응답 {res.status_code}{hint}: {res.text[:500]}",
                 transient=transient_status(res.status_code),
             )
         try:
             vectors = [e["values"] for e in res.json()["embeddings"]]
         except (ValueError, KeyError, TypeError) as e:
-            raise EmbeddingError(f"向量化服务的返回无法解析（{len(res.text)} 字）") from e
+            raise EmbeddingError(f"임베딩 서비스 응답을 해석할 수 없어요({len(res.text)}자).") from e
         if len(vectors) != len(texts):
-            raise EmbeddingError(f"向量化服务返回了 {len(vectors)} 个向量，应为 {len(texts)} 个")
+            raise EmbeddingError(f"임베딩 서비스가 벡터 {len(vectors)}개를 반환했어요. 필요한 수는 {len(texts)}개예요.")
         return vectors
 
 
@@ -274,7 +274,7 @@ async def _post(
 ) -> httpx.Response:
     """The answer to a POST of `request` to `url`, given `timeout` seconds if not None.
     Raises EmbeddingError if it does not come."""
-    async with answered("向量化服务", timeout, EmbeddingError):
+    async with answered("임베딩 서비스", timeout, EmbeddingError):
         return await client.post(url, **request)
 
 

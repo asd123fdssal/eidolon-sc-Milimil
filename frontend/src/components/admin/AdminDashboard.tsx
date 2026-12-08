@@ -282,7 +282,7 @@ function HealthSummary({ board, onShow }: { board: Dashboard; onShow: () => void
       ),
     );
     const more = summary.rows.length > SUMMARY_NAMES ? words.more(formatCount(summary.rows.length)) : "";
-    text = named.join("、") + more;
+    text = named.join(", ") + more;
   } else {
     text = words[summary.kind];
   }
@@ -519,7 +519,7 @@ function CountsTable({
             id: "zero",
             label: (counted.length === 0 ? t.zeroRows.all : t.zeroRows.rest)(formatCount(zero.length)),
             count: 0,
-            zeroLabels: zero.map((row) => row.label).join("、"),
+            zeroLabels: zero.map((row) => row.label).join(", "),
           },
         ];
   return (
@@ -707,7 +707,7 @@ function errorsText(row: Dashboard["health"][number]): string {
   return (
     Object.entries(row.errors_by_kind)
       .map(([kind, n]) => `${t.health.errorKinds[kind as ErrorKind] ?? kind} ${formatCount(n ?? 0)}`)
-      .join("、") || "—"
+      .join(", ") || "—"
   );
 }
 

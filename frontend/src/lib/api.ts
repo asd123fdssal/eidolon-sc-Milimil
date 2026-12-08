@@ -29,6 +29,8 @@ import type { Stats, StatsRange } from "@/lib/stats";
 export type Character = {
   id: string;
   name: string;
+  /** Original spelling when the directory displays a localized name. */
+  name_ja?: string;
   intro: string;
   avatar_url: string | null;
   /** Her avatar in SCSP's set, which settings can switch the app's avatars to (lib/appearance); null when not configured. */
@@ -48,6 +50,8 @@ export type Character = {
   short_name: string | null;
   /** Her name in simplified Chinese as the community writes it (八宫巡); null when not configured. */
   name_zh: string | null;
+  /** Hangul spelling, when supplied by the character catalog. */
+  name_ko?: string | null;
   /** Her full name in hiragana, family and given name a space apart (さくらぎ まの); null when not configured. */
   name_kana: string | null;
   /** Her full name in romaji, family name first, a space apart (Sakuragi Mano); null when not configured. */
@@ -404,7 +408,7 @@ export function redirectFor(status: number): string | null {
 export async function json<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    let message = describe(body?.detail) ?? `请求失败（${res.status}）`;
+    let message = describe(body?.detail) ?? `요청에 실패했어요 (HTTP ${res.status}).`;
     if (res.status === OVER_LIMIT) message = overLimit(message, body?.retry_at);
     // Refused while she is in a cooldown, told apart from the limit's 429.
     const cooldownUntil = res.status === CONFLICT && typeof body?.cooldown_until === "string" ? body.cooldown_until : null;
@@ -420,22 +424,46 @@ export async function json<T>(res: Response): Promise<T> {
 /** The user has used up this hour's turns or calls: say when they can go on, in local time.
  * A user an admin set to their own keys only has no time to wait for (`retry_at` null). */
 function overLimit(reason: string, retryAt: unknown): string {
-  if (retryAt === null) return `${reason}。`;
+  if (retryAt === null) return reason;
   const exact = typeof retryAt === "string" ? Date.parse(retryAt) : NaN;
-  if (isNaN(exact)) return `${reason}，请稍后再试。`;
+  if (isNaN(exact)) return `${reason} 잠시 후 다시 시도해 주세요.`;
   const at = new Date(Math.ceil(exact / 60_000) * 60_000); // shown to the minute, never early
-  const time = at.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  const time = at.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
   const sameDay = at.toDateString() === new Date().toDateString();
-  const day = sameDay ? "" : `${at.getMonth() + 1}月${at.getDate()}日 `;
-  return `${reason}，${day}${time} 之后可以再用。`;
+  const day = sameDay ? "" : `${at.getMonth() + 1}월 ${at.getDate()}일 `;
+  return `${reason} ${day}${time}부터 다시 이용할 수 있어요.`;
 }
 
 /** The backend's reason for a failure. A rejected request body lists its problems;
  * the first one's message says what to fix. */
 function describe(detail: unknown): string | undefined {
   if (typeof detail === "string") return detail;
-  const first = Array.isArray(detail) ? detail[0]?.msg : undefined;
-  return typeof first === "string" ? first.replace(/^Value error, /, "") : undefined;
+  const problem = Array.isArray(detail) ? detail[0] : undefined;
+  if (typeof problem?.msg !== "string") return undefined;
+  const ctx = problem.ctx ?? {};
+  const field = Array.isArray(problem.loc) ? problem.loc.filter((part: unknown) => part !== "body").join(".") : "";
+  const hint = validationHint(problem.type, problem.msg, ctx);
+  return hint ? (field ? `${field}: ${hint}` : hint) : problem.msg.replace(/^Value error, /, "");
+}
+
+/** Preserve the field and bounds supplied by FastAPI when displaying its built-in validation errors. */
+function validationHint(type: string, message: string, ctx: Record<string, unknown>): string | undefined {
+  if (type === "missing" || message === "Field required") return "필수 항목을 입력해 주세요.";
+  switch (type) {
+    case "string_too_short": return `${ctx.min_length}자 이상 입력해 주세요.`;
+    case "string_too_long": return `${ctx.max_length}자 이하로 입력해 주세요.`;
+    case "greater_than": return `${ctx.gt}보다 큰 값을 입력해 주세요.`;
+    case "greater_than_equal": return `${ctx.ge} 이상의 값을 입력해 주세요.`;
+    case "less_than": return `${ctx.lt}보다 작은 값을 입력해 주세요.`;
+    case "less_than_equal": return `${ctx.le} 이하의 값을 입력해 주세요.`;
+    case "int_type": case "int_parsing": case "int_from_float": return "정수를 입력해 주세요.";
+    case "float_type": case "float_parsing": return "숫자를 입력해 주세요.";
+    case "string_type": return "문자열을 입력해 주세요.";
+    case "literal_error": return `선택 가능한 값: ${ctx.expected}`;
+    case "bool_type": case "bool_parsing": return "true 또는 false를 입력해 주세요.";
+    case "json_invalid": return "JSON 형식을 확인해 주세요.";
+    default: return undefined;
+  }
 }
 
 /** The headers every backend request carries besides the session cookie: the time zone
@@ -719,11 +747,13 @@ type DrinkNames = { id: string; name: string; short_name: string; flavor: DrinkF
 /** A drink of the catalog (GLOSSARY.md「饮品」「材料」), as the bar counter and the recipe book read it:
  * mixed of parts of each ingredient (Karmotrine `"optional"` when any number will do), on ice or not,
  * aged or not, mixed or blended, big of itself or not, with its recipe card's `page` (null for the
- * few without a card); or bottled, with
+ * few without a card) and description; or bottled, with
  * its line of description and its parts of Karmotrine. No Japanese name, no character's tastes. */
 export type Drink =
   | (DrinkNames & {
       method: "mix" | "blend";
+      /** Older servers only return a description for bottled drinks. */
+      description?: string;
       adelhyde: number;
       bronson_extract: number;
       powdered_delta: number;
@@ -986,7 +1016,11 @@ export async function expectNoContent(res: Response): Promise<void> {
 }
 
 export async function listCharacters(): Promise<Character[]> {
-  return json(await api("/api/characters"));
+  const characters = await json<Character[]>(await api("/api/characters"));
+  return characters.map((c) => c.name_ko ? {
+    ...c, name_ja: c.name, name: c.name_ko,
+    short_name: c.short_name ? c.name_ko.split(/\s+/).at(-1) ?? c.name_ko : null,
+  } : c);
 }
 
 /** Her conversations with the user, newest first: the first is her current one

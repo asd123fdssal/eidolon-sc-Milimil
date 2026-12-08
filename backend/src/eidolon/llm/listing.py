@@ -39,7 +39,7 @@ async def list_models(
         page = await _page(client, url, headers, params)
         listed = page.get("data")
         if not isinstance(listed, list):
-            raise LLMError("服务没有按 OpenAI 或 Anthropic 的格式列出模型")
+            raise LLMError("서비스가 OpenAI 또는 Anthropic 형식의 모델 목록을 반환하지 않았어요.")
         for m in listed:
             id = m.get("id") if isinstance(m, dict) else None
             if isinstance(id, str) and 0 < len(id) <= MAX_MODEL_LENGTH and id not in ids:
@@ -60,16 +60,16 @@ async def _page(
         ) as res:
             body = await _read(res, MAX_LIST_BYTES if res.status_code < 400 else 2000)
     except httpx.HTTPError as e:
-        raise LLMError(f"请求模型列表失败: {e!r}") from e
+        raise LLMError(f"모델 목록을 요청하지 못했어요. {e!r}") from e
     text = body.decode(errors="replace")
     if res.status_code >= 400:
-        raise LLMError(f"服务商返回 {res.status_code}：{_said(text)[:300]}")
+        raise LLMError(f"서비스 제공업체 응답 {res.status_code}: {_said(text)[:300]}")
     try:
         page = json.loads(text)
     except json.JSONDecodeError:
-        raise LLMError("服务返回的模型列表无法解析") from None
+        raise LLMError("서비스에서 받은 모델 목록을 해석할 수 없어요.") from None
     if not isinstance(page, dict):
-        raise LLMError("服务没有按 OpenAI 或 Anthropic 的格式列出模型")
+        raise LLMError("서비스가 OpenAI 또는 Anthropic 형식의 모델 목록을 반환하지 않았어요.")
     return page
 
 
@@ -100,5 +100,5 @@ async def _read(res: httpx.Response, limit: int) -> bytes:
         if len(body) > limit:
             if res.status_code >= 400:
                 return bytes(body[:limit])
-            raise LLMError("服务返回的模型列表太大了")
+            raise LLMError("서비스에서 받은 모델 목록이 너무 커요.")
     return bytes(body)

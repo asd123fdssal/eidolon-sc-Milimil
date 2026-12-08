@@ -67,7 +67,6 @@ export function BarJukeboxSetup({
   const [halo, setHalo] = useState<{ slot: number; n: number } | null>(null);
   /** The name waited on to preview, its wait shown. */
   const [waiting, setWaiting] = useState<number | null>(null);
-  const [frame, setFrame] = useState(0);
   const isCoarse = usePointer() === "coarse";
   const timers = useRef<number[]>([]);
   /** A long press just ended: the click that follows it is not a tap. */
@@ -82,11 +81,6 @@ export function BarJukeboxSetup({
     }, BOOT_MS);
     return () => window.clearTimeout(id);
   }, [play]);
-  useEffect(() => {
-    if (waiting === null) return;
-    const id = window.setInterval(() => setFrame((n) => (n + 1) % 4), 133);
-    return () => window.clearInterval(id);
-  }, [waiting]);
   useEffect(() => () => timers.current.forEach((id) => window.clearTimeout(id)), []);
 
   const clearTimers = () => {
@@ -234,7 +228,7 @@ export function BarJukeboxSetup({
           >
             <Sprite name="arrow" x={0} y={0} width={24} height={24} />
           </button>
-          {waiting !== null && <Sprite name={`juke_preview_${frame}`} x={235} y={220} width={95} height={40} />}
+          {waiting !== null && <PixelText x={229} y={229} width={122} align="center" runs={copy.bar.book.previewLoading} />}
           {slots.map((id, i) => {
             const { x, y } = slotAt(i);
             const isPicked = picked === i;
@@ -280,15 +274,14 @@ export function BarJukeboxSetup({
               </div>
             );
           })}
-          <Sprite name={isReady(slots) ? "juke_ready_green" : "juke_ready_red"} {...READY} />
           <button
             type="button"
             aria-label={t.ready}
             aria-disabled={!isReady(slots)}
             className="bar-hit absolute"
-            style={{ left: READY.x, top: READY.y, width: READY.width, height: READY.height }}
+            style={{ left: READY.x, top: READY.y, width: READY.width, height: READY.height, background: isReady(slots) ? BAR_INK.channel : BAR_INK.pink, color: BAR_INK.black, font: "bold 12px BarFusionPixel, sans-serif" }}
             onClick={ready}
-          />
+          >{t.ready}</button>
           <PixelText x={HELP.x} y={279} runs={t.add} color={BAR_INK.jukeHint} />
           <PixelText x={HELP.x} y={298} runs={help.join("\n")} label={help.join("")} />
         </>

@@ -45,6 +45,7 @@ async def test_character_list_shows_name_intro_avatar_colour_and_background_but_
             "stand": None,  # no stand assets URL is configured
             "idol_id": 1,
             "short_name": None,  # none configured
+            "name_ko": None,
             "name_zh": None,  # none configured
             "name_kana": None,
             "name_romaji": None,
@@ -69,6 +70,7 @@ async def test_character_list_shows_name_intro_avatar_colour_and_background_but_
             "stand": None,
             "idol_id": None,
             "short_name": None,
+            "name_ko": None,
             "name_zh": None,  # none configured
             "name_kana": None,
             "name_romaji": None,
@@ -243,7 +245,7 @@ async def test_conversation_with_a_character_removed_from_the_configuration_is_g
     res = await client.post(f"/api/conversations/{conversation_id}/turns", json={"text": "你好"})
 
     assert res.status_code == 404
-    assert res.json()["detail"] == "角色不存在"
+    assert res.json()["detail"] == "캐릭터를 찾을 수 없어요."
 
 
 def test_repository_configures_its_characters_with_their_voices():

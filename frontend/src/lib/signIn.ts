@@ -20,23 +20,23 @@ export function linkUrl(provider: Provider): string {
 }
 
 const REASONS: Record<string, string> = {
-  too_new: "GitHub 账号注册满一年后才能用来登录。",
-  email_unverified: "这个 Google 账号的邮箱还没有验证，验证后才能用来登录。",
-  banned: "这位用户已被封禁，无法登录。",
-  not_invited: "这里只接受受邀的人注册，请向部署者要一条邀请链接。",
-  invite_invalid: "这条邀请链接已经失效，请向部署者要一条新的。",
-  state: "登录请求已失效，请重新登录。",
-  cancelled: "已取消登录。",
-  provider: "暂时无法向登录服务确认你的身份，请稍后再试。",
-  taken: "这个身份已经属于另一位用户。请先用这个身份登录，删除那位用户的全部数据，再回来绑定。",
-  already_linked: "你已经绑定了这种登录方式的另一个身份，请先解绑它。",
+  too_new: "가입한 지 1년 이상 된 GitHub 계정으로 로그인해 주세요.",
+  email_unverified: "Google 계정의 이메일 인증을 마친 뒤 로그인해 주세요.",
+  banned: "이용이 정지된 계정이에요.",
+  not_invited: "가입하려면 초대가 필요해요. 운영자에게 초대 링크를 요청해 주세요.",
+  invite_invalid: "초대 링크가 만료됐어요. 운영자에게 새 링크를 요청해 주세요.",
+  state: "로그인 요청이 만료됐어요. 다시 로그인해 주세요.",
+  cancelled: "로그인을 취소했어요.",
+  provider: "로그인 서비스에서 계정을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.",
+  taken: "이미 다른 사용자에게 연결된 계정이에요. 여기에 연결하려면 먼저 그 계정으로 로그인해 기존 사용자 데이터를 모두 삭제해야 해요.",
+  already_linked: "같은 로그인 방식으로 연결한 계정이 있어요. 먼저 기존 계정의 연결을 해제해 주세요.",
 };
 
 /** What leads to how to reach the deployer, for the reasons that come with it. */
 const CONTACT_LEADS: Record<string, string> = {
-  banned: "如有疑问，请联系：",
-  not_invited: "部署者的联系方式：",
-  invite_invalid: "部署者的联系方式：",
+  banned: "문의처: ",
+  not_invited: "운영자 연락처: ",
+  invite_invalid: "운영자 연락처: ",
 };
 
 /** What to tell the user about the reason the backend gave for not signing them in; a
@@ -44,7 +44,7 @@ const CONTACT_LEADS: Record<string, string> = {
  * if the deployer says how. */
 export function signInFailure(reason: string | null, contact?: string | null): string | null {
   if (!reason) return null;
-  const said = REASONS[reason] ?? "登录失败，请重新登录。";
+  const said = REASONS[reason] ?? "로그인하지 못했어요. 다시 시도해 주세요.";
   const lead = CONTACT_LEADS[reason];
-  return lead && contact ? `${said}${lead}${contact}` : said;
+  return lead && contact ? `${said} ${lead}${contact}` : said;
 }

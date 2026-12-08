@@ -106,8 +106,8 @@ async def test_the_protocol_defaults_to_chat_completions_and_the_background_foll
         ("BACKGROUND_LLM_PROTOCOL", "claude", "BACKGROUND_LLM_PROTOCOL.*anthropic"),
         ("CHAT_LLM_MAX_TOKENS", "lots", "CHAT_LLM_MAX_TOKENS.*正整数"),
         ("BACKGROUND_LLM_MAX_TOKENS", "²", "BACKGROUND_LLM_MAX_TOKENS.*正整数"),
-        ("CHAT_LLM_REASONING_EFFORT", "off", "CHAT_LLM_REASONING_EFFORT.*none、minimal"),
-        ("CHAT_LLM_CALL_REASONING_EFFORT", "off", "CHAT_LLM_CALL_REASONING_EFFORT.*none、minimal"),
+        ("CHAT_LLM_REASONING_EFFORT", "off", "CHAT_LLM_REASONING_EFFORT.*none, minimal"),
+        ("CHAT_LLM_CALL_REASONING_EFFORT", "off", "CHAT_LLM_CALL_REASONING_EFFORT.*none, minimal"),
         ("CHAT_LLM_EXTRA_BODY", "{enable_thinking: false}", "CHAT_LLM_EXTRA_BODY.*合法的 JSON"),
         ("BACKGROUND_LLM_EXTRA_BODY", '{"model": "x"}', "BACKGROUND_LLM_EXTRA_BODY.*「model」"),
     ],
@@ -247,7 +247,7 @@ def test_the_server_does_not_start_with_a_chat_model_that_does_not_stream(
     code, err = serve(monkeypatch, capsys, tmp_path, characters, url)
 
     assert code == 1
-    assert "流式输出" in err
+    assert "스트리밍" in err
 
 
 def test_the_server_does_not_start_with_a_chat_model_that_cannot_call_tools(
@@ -268,7 +268,7 @@ def test_the_server_does_not_start_with_a_chat_model_that_cannot_call_tools(
     code, err = serve(monkeypatch, capsys, tmp_path, characters, url)
 
     assert code == 1
-    assert "不支持工具调用" in err
+    assert "도구 호출을 지원하지 않아" in err
     assert "does not support tools" in err
 
 
@@ -377,7 +377,7 @@ async def test_a_service_refusing_a_system_message_mid_conversation_as_a_turn_ha
     assert [m["role"] for m in bodies[0]["messages"]] == [
         "system", "user", "assistant", "system", "user"
     ]
-    assert str(raised.value).startswith("对话模型不接受对话里的缓存标记或中途的系统消息")
+    assert str(raised.value).startswith("캐시 표시와 대화 중간의 시스템 메시지를 제외하면")
     assert "system messages must come first" in str(raised.value)
 
 
@@ -405,7 +405,7 @@ async def test_the_check_reports_what_failed_when_both_requests_fail():
         ),
     )
 
-    with pytest.raises(LLMError, match="流式输出和工具调用"):
+    with pytest.raises(LLMError, match="스트리밍 출력과 도구 호출"):
         await check_chat_llm(llm)
 
 
@@ -474,11 +474,11 @@ async def test_a_round_after_the_call_that_fails_fails_the_check():
         400, json={"error": {"message": "Function call is missing a thought_signature"}}
     )
 
-    with pytest.raises(LLMError, match="收到工具结果后.*thought_signature") as raised:
+    with pytest.raises(LLMError, match="결과를 처리하는 요청.*thought_signature") as raised:
         await check_chat_llm(thinking_model(bodies, refused))
 
     # The model can call tools, so it is not told it cannot, nor asked without them.
-    assert "不支持工具调用" not in str(raised.value)
+    assert "도구 호출을 지원하지 않아" not in str(raised.value)
     assert len(bodies) == 2
 
 
@@ -500,7 +500,7 @@ async def test_a_refused_effort_is_named_ahead_of_what_the_service_said():
         await check_chat_llm(llm, "xhigh")
 
     assert str(raised.value).startswith(
-        "思考强度『极高』被服务拒绝：模型返回 400: "
+        "서비스가 추론 강도 ‘매우 높음’ 설정을 거부했어요. 모델 응답 400: "
         '{"error":{"message":"Unsupported value: \'xhigh\' is not supported"}}'
     )
 
@@ -508,7 +508,7 @@ async def test_a_refused_effort_is_named_ahead_of_what_the_service_said():
 async def test_an_effort_refused_in_the_round_after_the_call_is_named_too():
     bodies: list[dict] = []
 
-    with pytest.raises(LLMError, match="^思考强度『关闭』被服务拒绝：模型返回 400"):
+    with pytest.raises(LLMError, match="^서비스가 추론 강도 ‘끄기’ 설정을 거부했어요. 모델 응답 400"):
         await check_chat_llm(thinking_model(bodies, REFUSED_EFFORT), "none")
 
 
@@ -524,5 +524,5 @@ async def test_a_model_that_cannot_call_tools_is_told_so_whatever_its_effort():
     )
 
     # Answering without tools, it took the effort: the tools are what it refuses.
-    with pytest.raises(LLMError, match="^对话模型不支持工具调用.*tools are not supported"):
+    with pytest.raises(LLMError, match="^대화 모델이 도구 없이 응답하지만 도구 호출을 지원하지 않아.*tools are not supported"):
         await check_chat_llm(llm, "high")

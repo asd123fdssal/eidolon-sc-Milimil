@@ -200,7 +200,7 @@ export function BarCounter({
         ] as const
       ).map(([which, at, label]) => (
         <div key={which}>
-          <PixelText x={at.x} y={at.y + 1} width={at.width} align="center" runs={label} label="" />
+          <PixelText x={at.x} y={at.y + 1} width={at.width} align="center" runs={which === "ice" ? copy.bar.book.iceLabel : label} label="" />
           <Sprite name={which === "ice" ? "ice" : "age"} {...at} style={{ opacity: mixer[which] ? 1 : 0.3 }} />
           <HitArea {...at} label={`${label}${mixer[which] ? t.on : t.off}`} onClick={() => counter.toggle(which)} />
         </div>
@@ -279,12 +279,11 @@ export function BarCounter({
         />
       )}
       {counter.pulse && <Sprite key={counter.pulse.id} name={`pulse_${counter.pulse.letter}`} {...SHAKER} className="bar-pulse" />}
-      {counter.float &&
-        (counter.float.isMade ? (
-          <Sprite key={counter.float.id} name="success" x={484} y={166} width={59} height={12} className="bar-float" />
-        ) : (
-          <Sprite key={counter.float.id} name="fail" x={492} y={164} width={102} height={15} className="bar-float" />
-        ))}
+      {counter.float && (
+        <div key={counter.float.id} role="status" className="bar-float pointer-events-none absolute" style={{ left: 476, top: 164 }}>
+          <PixelText x={0} y={0} width={84} align="center" runs={counter.float.isMade ? copy.bar.book.made : copy.bar.book.broken} color={counter.float.isMade ? BAR_INK.channel : BAR_INK.pink} />
+        </div>
+      )}
       {isMade && <HitArea {...SHAKER} label={t.serve} onClick={counter.mixButton} />}
       {/* 重做、调制 / 停止 / 上酒 */}
       {/* 重做按下时换 `reset_hover`、往下沉 1px（bar.css 的 `.bar-press`）。 */}

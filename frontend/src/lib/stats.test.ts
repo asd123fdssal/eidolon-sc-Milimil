@@ -105,8 +105,8 @@ describe("热力图", () => {
   it("月份标在每月 1 号所在的那一列，挤的时候隔开", () => {
     const weeks = heatmapWeeks(none.heatmap);
     const months = heatmapMonths(weeks, 1);
-    expect(months.get(1)).toBe("10月"); // 2025-10-01 在第二列
-    expect(months.get(53 - 4)).toBe("9月"); // 2026-09-01
+    expect(months.get(1)).toBe("10월"); // 2025-10-01 在第二列
+    expect(months.get(53 - 4)).toBe("9월"); // 2026-09-01
     expect(months.size).toBe(12);
     // 标签之间至少隔 5 列时，离上一个太近的不标
     expect([...heatmapMonths(weeks, 5).keys()]).toEqual([1, 10, 18, 27, 36, 44, 49]);
@@ -118,15 +118,15 @@ describe("一句话画像", () => {
     expect(busiestParts(hours({ 1: 3, 13: 2 }))).toEqual(["night"]);
     expect(busiestParts(hours({ 6: 1, 11: 1, 20: 1 }))).toEqual(["morning"]);
     expect(busiestParts(hours({ 18: 1, 23: 4, 12: 4 }))).toEqual(["evening"]);
-    expect(portrait(hours({ 2: 1 }))).toBe("常在深夜来");
+    expect(portrait(hours({ 2: 1 }))).toBe("주로 늦은 밤에 방문해요");
   });
 
   it("两段并列时两段都说，按一天里的先后", () => {
-    expect(portrait(hours({ 20: 2, 8: 2 }))).toBe("常在上午和晚上来");
+    expect(portrait(hours({ 20: 2, 8: 2 }))).toBe("주로 오전·저녁에 방문해요");
   });
 
   it("三段以上并列时说什么时段都来", () => {
-    expect(portrait(hours({ 1: 1, 8: 1, 20: 1 }))).toBe("什么时段都会来");
+    expect(portrait(hours({ 1: 1, 8: 1, 20: 1 }))).toBe("여러 시간대에 고루 방문해요");
   });
 
   it("一次都没来过时没有画像", () => {
@@ -170,8 +170,8 @@ describe("通话最久", () => {
   });
 
   it("排行的读数不满 1 小时只写分", () => {
-    expect(callTimeText(12 * 60)).toBe("12 分");
-    expect(callTimeText(3600)).toBe("1 小时 0 分");
+    expect(callTimeText(12 * 60)).toBe("12분");
+    expect(callTimeText(3600)).toBe("1시간 0분");
   });
 });
 

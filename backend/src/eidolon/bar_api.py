@@ -54,7 +54,7 @@ class ServeInput(BaseModel):
     @model_validator(mode="after")
     def _bottle_or_not(self) -> "ServeInput":
         if (self.method == "bottle") != (self.bottle is not None):
-            raise ValueError("瓶装的要说是哪一瓶，调制的不要说")
+            raise ValueError("병음료를 주문할 때만 병을 선택해 주세요.")
         return self
 
     def served(self) -> Mixture | str:
@@ -102,17 +102,17 @@ def add_bar_routes(app: FastAPI, backend: Backend) -> None:
         or nothing said; 503 when this deployment has no speech synthesis."""
         character = bar.character(body.character_id)
         if character is None or not body.text.strip() or not character.voice_id.strip():
-            raise HTTPException(422, "要说是哪位角色、说什么")
+            raise HTTPException(422, "캐릭터와 읽을 대사를 지정해 주세요.")
         try:
             fish = FishAudioSettings.from_env()
         except Exception:
-            raise HTTPException(503, "这个部署没有配语音合成") from None
+            raise HTTPException(503, "이 서버에는 음성 합성 서비스가 설정되어 있지 않아요.") from None
         dictionary = pronunciation_dictionary(used_in(body.text, readings))
         async with httpx.AsyncClient(timeout=30) as client:
             try:
                 audio = await _voice(client, fish, body.text, character.voice_id, dictionary)
             except Exception as e:
-                raise HTTPException(502, f"语音合成失败：{e}") from None
+                raise HTTPException(502, f"음성 합성에 실패했어요. {e}") from None
         return Response(audio, media_type="audio/mpeg")
 
     @app.post("/api/bar/visits")

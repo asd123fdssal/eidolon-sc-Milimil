@@ -1,6 +1,6 @@
 /**
- * 生成落地页的字体子集（ADR-0016 修订）：Shippori Mincho B1（日文、拉丁字母）、Noto Serif SC（中文大标题）、
- * Noto Sans SC（中文正文），按落地页实际用到的字做成 woff2，每种另有一份只含第 0 幕文字的小子集给首屏预载，
+ * 生成落地页的字体子集（ADR-0016 修订）：Shippori Mincho B1（日文、拉丁字母）、Noto Serif CJK KR（韩文大标题）、
+ * Noto Sans CJK KR（韩文正文），按落地页实际用到的字做成 woff2，每种另有一份只含第 0 幕文字的小子集给首屏预载，
  * 连同清单 subset.json 写进 src/app/(landing)/fonts/，一起提交。前端的 Docker 构建拿不到角色配置，所以子集不在构建时生成。
  *
  * 用法（在 frontend 目录）：
@@ -30,8 +30,8 @@ const FONTTOOLS = "fonttools[woff]==4.61.1";
  * aalt、fwid 这类备选字形的特性页面上用不到，留着会把每个字的异体字形都拉进来，子集大一倍。 */
 const FEATURES = "ccmp,locl,liga,kern,palt,halt,vert,vrt2,vpal,vhal,vkrn";
 
-const SHIPPORI = "https://github.com/google/fonts/raw/main/ofl/shipporiminchob1";
-const NOTO = "https://github.com/notofonts/noto-cjk/raw/main";
+const SHIPPORI = "https://raw.githubusercontent.com/google/fonts/main/ofl/shipporiminchob1";
+const NOTO = "https://raw.githubusercontent.com/notofonts/noto-cjk/main";
 
 /**
  * 每种字体：源字体，和输出的文件名。每种出两份：`<名字>.woff2` 是完整子集，`<名字>-act0.woff2` 只有
@@ -39,14 +39,14 @@ const NOTO = "https://github.com/notofonts/noto-cjk/raw/main";
  */
 const FONTS = [
   { source: `${SHIPPORI}/ShipporiMinchoB1-SemiBold.ttf`, out: "shippori-mincho-b1-600" },
-  { source: `${NOTO}/Serif/SubsetOTF/SC/NotoSerifSC-SemiBold.otf`, out: "noto-serif-sc-600" },
-  { source: `${NOTO}/Sans/SubsetOTF/SC/NotoSansSC-Regular.otf`, out: "noto-sans-sc-400" },
+  { source: `${NOTO}/Serif/OTF/Korean/NotoSerifCJKkr-SemiBold.otf`, out: "noto-serif-kr-600" },
+  { source: `${NOTO}/Sans/OTF/Korean/NotoSansCJKkr-Regular.otf`, out: "noto-sans-kr-400" },
 ];
 
 const LICENSES = [
   { source: `${SHIPPORI}/OFL.txt`, out: "LICENSE-shippori-mincho-b1.txt" },
-  { source: `${NOTO}/Serif/LICENSE`, out: "LICENSE-noto-serif-sc.txt" },
-  { source: `${NOTO}/Sans/LICENSE`, out: "LICENSE-noto-sans-sc.txt" },
+  { source: `${NOTO}/Serif/LICENSE`, out: "LICENSE-noto-serif-kr.txt" },
+  { source: `${NOTO}/Sans/LICENSE`, out: "LICENSE-noto-sans-kr.txt" },
 ];
 
 // fontText.ts 是应用的 TypeScript：import 不写扩展名，还用 `@/` 指 src。Node 自己去掉类型，

@@ -17,7 +17,6 @@ export function barCatalog(): Drink[] {
   }
   return tables.map(({ name_ja: _, ...t }) => {
     if (t.method === "bottle") return t as Drink;
-    const { description: __, ...mixed } = t;
-    return { big: false, ...mixed } as Drink;
+    return { big: false, ...t } as Drink;
   });
 }

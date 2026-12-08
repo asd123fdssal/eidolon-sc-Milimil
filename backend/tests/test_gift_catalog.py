@@ -42,9 +42,9 @@ async def test_the_catalog_lists_every_gift_with_its_category_rarity_and_whether
     assert len(catalog) == 20
     assert all(set(g) == {"id", "name", "category", "rarity", "retired"} for g in catalog)
     assert Counter(g["rarity"] for g in catalog) == {"common": 9, "uncommon": 8, "rare": 3}
-    assert {"id": "pudding", "name": "布丁", "category": "food", "rarity": "common",
+    assert {"id": "pudding", "name": "푸딩", "category": "food", "rarity": "common",
             "retired": False} in catalog
-    assert {"id": "hot-water-bag", "name": "热水袋", "category": "trinket", "rarity": "uncommon",
+    assert {"id": "hot-water-bag", "name": "온수 주머니", "category": "trinket", "rarity": "uncommon",
             "retired": False} in catalog
     assert not any(g["retired"] for g in catalog)
 

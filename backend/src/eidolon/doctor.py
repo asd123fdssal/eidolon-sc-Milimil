@@ -163,21 +163,22 @@ def _moved(route: Route) -> str:
 
 _REGION = re.compile(
     r"location is not supported|unsupported_country|country, region, or territory"
-    r"|not available in your (country|region)|request not allowed|地区不支持|不支持.*地区",
+    r"|not available in your (country|region)|request not allowed|地区不支持|不支持.*地区|지역에서 제공되지 않",
     re.IGNORECASE,
 )
 _BALANCE = re.compile(
-    r"(?<!\d)402(?!\d)|insufficient|quota|balance|credit|arrearage|余额|额度|欠费",
+    r"(?<!\d)402(?!\d)|insufficient|quota|balance|credit|arrearage|余额|额度|欠费|잔액|사용량을 모두",
     re.IGNORECASE,
 )
 _KEY = re.compile(
     r"(?<!\d)40[13](?!\d)|unauthori[sz]ed|forbidden|invalid.{0,10}(api.?key|token)"
-    r"|incorrect api key|authentication|permission|拒绝了这个 key|key 不对",
+    r"|incorrect api key|authentication|permission|拒绝了这个 key|key 不对|키가 유효하지 않|인증을 거부",
     re.IGNORECASE,
 )
 _MODEL = re.compile(
     r"(?<!\d)404(?!\d)|model.{0,20}(not.?found|not exist|does not exist|not supported)"
-    r"|no such model|unknown model|工具调用|需要支持流式输出|缓存标记|思考强度|模型.{0,10}(不存在|没有开通|未开通)",
+    r"|no such model|unknown model|工具调用|需要支持流式输出|缓存标记|思考强度|模型.{0,10}(不存在|没有开通|未开通)"
+    r"|도구 호출|스트리밍 출력|캐시 표시|추론 강도|모델을 찾을 수 없",
     re.IGNORECASE,
 )
 
@@ -189,7 +190,7 @@ def classify(failure: BaseException) -> Problem:
     said = " ".join(str(e) for e in chain)
     if _REGION.search(said):
         return "region"
-    if any(isinstance(e, _UNREACHABLE) for e in chain) or "连不上" in said:
+    if any(isinstance(e, _UNREACHABLE) for e in chain) or "연결하지 못" in said or "连不上" in said:
         return "network"
     if _BALANCE.search(said):
         return "balance"

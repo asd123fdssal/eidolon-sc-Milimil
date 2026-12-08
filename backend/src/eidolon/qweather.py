@@ -108,7 +108,7 @@ class QWeather:
         """Try the account `settings` has, finding the city at `TRIED_AT`. Raises
         QWeatherFailed saying why it does not work."""
         if not await self._lookup(_location(*TRIED_AT), settings=settings):
-            raise QWeatherFailed("找不到北京，账号可能有问题")
+            raise QWeatherFailed("베이징을 찾지 못했어요. QWeather 계정 설정을 확인해 주세요.")
 
     async def warnings(self, spot: Spot, wait: float) -> tuple[str, ...] | None:
         """The headlines of the weather warnings in force at `spot` now: as kept, or fetched
@@ -134,7 +134,7 @@ class QWeather:
         latitude, longitude = spot.cell
         try:
             answer = await self._get(
-                f"/weatheralert/v1/current/{latitude:.2f}/{longitude:.2f}", {"lang": "zh"}
+                f"/weatheralert/v1/current/{latitude:.2f}/{longitude:.2f}", {"lang": "ko"}
             )
             headlines = tuple(
                 alert["headline"] for alert in answer.get("alerts") or ()
@@ -157,14 +157,14 @@ class QWeather:
     async def _lookup(self, location: str, settings: QWeatherSettings | None) -> list[City]:
         answer = await self._get(
             "/geo/v2/city/lookup",
-            {"location": location, "lang": "zh", "number": str(MAX_CITIES)},
+            {"location": location, "lang": "ko", "number": str(MAX_CITIES)},
             settings,
         )
         code = answer.get("code")
         if code == "404":
             return []
         if code != "200":
-            raise QWeatherFailed(f"和风天气答复 {code}")
+            raise QWeatherFailed(f"QWeather 응답 코드: {code}")
         try:
             return [
                 City(
@@ -174,14 +174,14 @@ class QWeather:
                 for found in answer.get("location") or ()
             ]
         except (KeyError, TypeError, ValueError) as e:
-            raise QWeatherFailed(f"和风天气的答复看不懂：{type(e).__name__}") from None
+            raise QWeatherFailed(f"QWeather 응답을 해석할 수 없어요. {type(e).__name__}") from None
 
     async def _get(
         self, path: str, params: dict[str, str], settings: QWeatherSettings | None = None
     ) -> dict:
         settings = settings or self._settings()
         if settings is None:
-            raise QWeatherFailed("还没有配置和风天气")
+            raise QWeatherFailed("QWeather가 설정되어 있지 않아요.")
         token = self._signed(settings)
         try:
             response = await self._http.get(
@@ -189,13 +189,13 @@ class QWeather:
                 headers={"Authorization": f"Bearer {token}"},
             )
         except httpx.HTTPError as e:
-            raise QWeatherFailed(f"连不上和风天气：{type(e).__name__}") from None
+            raise QWeatherFailed(f"QWeather에 연결하지 못했어요. {type(e).__name__}") from None
         try:
             answer = response.json()
         except ValueError:
             answer = None
         if response.status_code != 200 or not isinstance(answer, dict):
-            raise QWeatherFailed(f"和风天气答复 HTTP {response.status_code}{_why(answer)}")
+            raise QWeatherFailed(f"QWeather 응답: HTTP {response.status_code}{_why(answer)}")
         return answer
 
     def _signed(self, settings: QWeatherSettings) -> str:
@@ -207,9 +207,9 @@ class QWeather:
         try:
             key = load_pem_private_key(private_key_pem(settings.private_key).encode(), None)
         except (ValueError, TypeError):
-            raise QWeatherFailed("私钥读不出来，需要是 Ed25519 私钥（PEM）") from None
+            raise QWeatherFailed("개인 키를 읽을 수 없어요. PEM 형식의 Ed25519 개인 키를 입력해 주세요.") from None
         if not isinstance(key, Ed25519PrivateKey):
-            raise QWeatherFailed("私钥需要是 Ed25519 的")
+            raise QWeatherFailed("Ed25519 개인 키를 입력해 주세요.")
         issued = int(now.timestamp()) - 30
         until = now + TOKEN_LASTS
         header = _b64(json.dumps({"alg": "EdDSA", "kid": settings.key_id}).encode())
@@ -240,6 +240,6 @@ def _b64(data: bytes) -> str:
 def _why(answer: object) -> str:
     """What QWeather said was wrong, if it said: its error's title and detail."""
     if isinstance(answer, dict) and isinstance(error := answer.get("error"), dict):
-        said = "：".join(str(error[k]) for k in ("title", "detail") if error.get(k))
-        return f"，{said}" if said else ""
+        said = ": ".join(str(error[k]) for k in ("title", "detail") if error.get(k))
+        return f", {said}" if said else ""
     return ""

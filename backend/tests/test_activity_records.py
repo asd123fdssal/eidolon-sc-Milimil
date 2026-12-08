@@ -412,7 +412,7 @@ async def test_a_turn_rejected_for_its_input_is_recorded_rejected(
     rejected = await send_turn(client, conversation_id, "啊" * (MAX_INPUT_LENGTH + 1))
     board = await dashboard(admin)
 
-    assert rejected[-1] == {"type": "error", "message": f"这句话太长了，最多 {MAX_INPUT_LENGTH} 字。"}
+    assert rejected[-1] == {"type": "error", "message": f"메시지는 {MAX_INPUT_LENGTH}자까지 입력할 수 있어요."}
     assert board["turns"]["by_result"] == {"success": 0, "failed": 0, "rejected": 1, "left": 0}
 
 

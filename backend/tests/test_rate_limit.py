@@ -42,7 +42,7 @@ async def test_text_turns_over_the_hourly_limit_are_refused_until_the_oldest_age
 
     assert refused.status_code == 429
     body = refused.json()
-    assert "文字对话" in body["detail"] and "每小时 2 次" in body["detail"]
+    assert "텍스트 대화" in body["detail"] and "한도(2회)" in body["detail"]
     assert datetime.fromisoformat(body["retry_at"]) == START + timedelta(hours=1)
     assert refused.headers["Retry-After"] == str(30 * 60)
     assert len(llm.prompts) == 2  # the model was never asked
@@ -109,7 +109,7 @@ async def test_voice_calls_have_their_own_hourly_limit_and_renegotiating_is_free
         refused = await third.call(client, conversation_id=conversation_id)
 
     assert refused.status_code == 429
-    assert "语音通话" in refused.json()["detail"]
+    assert "음성 통화" in refused.json()["detail"]
     assert datetime.fromisoformat(refused.json()["retry_at"]) == START + timedelta(hours=1)
     assert len(speech.stts) == 2
     # Calls and text turns are counted apart.
@@ -190,7 +190,7 @@ async def test_a_call_that_cannot_be_set_up_gives_its_use_back(
         broken = {**await pc.offer(conversation_id=conversation_id), "type": "answer"}
         failed = await client.post("/api/offer", json=broken)
     assert failed.status_code == 500
-    assert failed.json()["detail"] == "无法建立通话"
+    assert failed.json()["detail"] == "통화를 연결하지 못했어요."
 
     async with open_browser() as pc:
         assert (await pc.call(client, conversation_id=conversation_id)).status_code == 200

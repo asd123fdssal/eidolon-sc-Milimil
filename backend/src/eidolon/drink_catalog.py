@@ -87,7 +87,7 @@ class Drink:
     flavor: Flavor
     kind: Kind
     description: str
-    """The official Chinese description: on its recipe card, or, bottled, the line under it."""
+    """The catalog description shown in the recipe book."""
     recipe: Recipe | None
     """None for a bottled drink."""
     page: int | None = None
@@ -96,16 +96,15 @@ class Drink:
     """How many parts of Karmotrine a bottled drink has in it."""
 
     def described(self) -> dict:
-        """As the bar counter and the recipe book read it: without its Japanese name, nor
-        its recipe card's description, which the frontend has on the card itself."""
+        """The recipe book and bar counter share this public view of the catalog."""
         shown: dict = {
             "id": self.id, "name": self.name, "short_name": self.short_name,
-            "flavor": self.flavor, "kind": self.kind,
+            "flavor": self.flavor, "kind": self.kind, "description": self.description,
         }
         recipe = self.recipe
         if recipe is None:
             return shown | {
-                "method": "bottle", "description": self.description,
+                "method": "bottle",
                 "karmotrine": self.bottled_karmotrine,
             }
         return shown | {

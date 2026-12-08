@@ -380,7 +380,7 @@ function MonthGrid({
             <button
               key={date}
               type="button"
-              aria-label={mark.kind ? `${monthDay(date)}，${t.kinds[mark.kind]}` : monthDay(date)}
+              aria-label={mark.kind ? `${monthDay(date)}, ${t.kinds[mark.kind]}` : monthDay(date)}
               aria-pressed={isPicked}
               aria-current={isToday ? "date" : undefined}
               onClick={() => onPick(date)}

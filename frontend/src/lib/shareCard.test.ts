@@ -74,31 +74,31 @@ describe("分享图的内容", () => {
   });
 
   it("没设称呼时写「制作人」", () => {
-    expect(card(stats, null).address).toBe("制作人");
-    expect(card(stats, "   ").address).toBe("制作人");
+    expect(card(stats, null).address).toBe("프로듀서");
+    expect(card(stats, "   ").address).toBe("프로듀서");
   });
 
   it("跨度标签写当前的跨度", () => {
-    expect(card({ ...stats, range: { ...stats.range, span: "1y" } }).span).toBe("近一年");
+    expect(card({ ...stats, range: { ...stats.range, span: "1y" } }).span).toBe("최근 1년");
   });
 
   it("一句话画像按全部时间说，不跟着跨度", () => {
     const lately: Stats = { ...stats, range: { ...stats.range, by_hour: hours({ 20: 12 }) } };
-    expect(card(lately).portrait).toBe("常在深夜来");
+    expect(card(lately).portrait).toBe("주로 늦은 밤에 방문해요");
   });
 
   it("四个总数：回合、通话次数、通话时长（时、分）、送出的礼物", () => {
     expect(card().totals).toEqual([
-      { label: "回合", parts: [{ value: 12 }] },
-      { label: "通话", parts: [{ value: 2, unit: "次" }] },
+      { label: "대화 횟수", parts: [{ value: 12 }] },
+      { label: "통화", parts: [{ value: 2, unit: "회" }] },
       {
-        label: "通话时长",
+        label: "통화 시간",
         parts: [
-          { value: 1, unit: "小时" },
-          { value: 5, unit: "分" },
+          { value: 1, unit: "시간" },
+          { value: 5, unit: "분" },
         ],
       },
-      { label: "送出的礼物", parts: [{ value: 4 }] },
+      { label: "보낸 선물", parts: [{ value: 4 }] },
     ]);
   });
 
@@ -108,15 +108,15 @@ describe("分享图的内容", () => {
       range: { ...stats.range, calls: { count: 0, seconds: 0 }, gifts: { given: 0, liked: 0, most: null } },
     };
     expect(card(none).totals.slice(1)).toEqual([
-      { label: "通话", parts: [{ value: 0, unit: "次" }] },
-      { label: "通话时长", parts: [{ value: 0, unit: "分" }] },
-      { label: "送出的礼物", parts: [{ value: 0 }] },
+      { label: "통화", parts: [{ value: 0, unit: "회" }] },
+      { label: "통화 시간", parts: [{ value: 0, unit: "분" }] },
+      { label: "보낸 선물", parts: [{ value: 0 }] },
     ]);
   });
 
   it("好感度和礼物关掉时没有「送出的礼物」，只剩三个总数", () => {
     const off: Stats = { ...stats, range: { ...stats.range, gifts: null } };
-    expect(card(off).totals.map((t) => t.label)).toEqual(["回合", "通话", "通话时长"]);
+    expect(card(off).totals.map((t) => t.label)).toEqual(["대화 횟수", "통화", "통화 시간"]);
   });
 });
 

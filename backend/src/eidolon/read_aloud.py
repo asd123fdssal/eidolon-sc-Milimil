@@ -23,14 +23,17 @@ record of its own. Fish Audio failing on the user's own key says why, the key ma
 (`OwnKeyFailed`); on the deployer's, only that it failed (`ReadAloudFailed`)."""
 
 import logging
+import asyncio
+import io
 from collections.abc import Sequence
 
+import av
 import httpx
 
 from eidolon.activity import ActivityLog, Origin, host, timed
 from eidolon.billing import bill
 from eidolon.config import CHARACTER_BILLED_FISH_AUDIO_MODELS, OWN_KEYS_PROXIED, FishAudioModel
-from eidolon.delivery_cues import spoken_by, voiced
+from eidolon.delivery_cues import spoken_by, voiced, without_cues
 from eidolon.greetings import FISH_TTS_HTTP_URL
 from eidolon.own_keys import (
     BroughtKeys,
@@ -59,14 +62,14 @@ class ReadAloudFailed(Exception):
     """Fish Audio did not voice it on the deployer's key."""
 
     def __init__(self) -> None:
-        super().__init__("没能合成语音，过一会儿再试")
+        super().__init__("음성을 만들지 못했어요. 잠시 후 다시 시도해 주세요.")
 
 
 class NoVoice(Exception):
     """She has no voice to be read aloud in: the character configuration gives her none."""
 
     def __init__(self) -> None:
-        super().__init__("她还没有配置音色，朗读不了")
+        super().__init__("이 아이돌은 음색이 설정되지 않아 메시지를 읽어 줄 수 없어요.")
 
 
 class _NotVoiced(Exception):
@@ -79,6 +82,21 @@ def fish_text(segments: Sequence[Segment], model: FishAudioModel) -> str:
     Japanese with its delivery cues as `model` reads them, a line each."""
     lines = (spoken_by(voiced(s.ja), model) for s in segments)
     return "\n".join(line for line in lines if line.strip())
+
+
+def _wav_to_mp3(wav: bytes) -> bytes:
+    output = io.BytesIO()
+    with av.open(io.BytesIO(wav), format="wav") as source, av.open(
+        output, mode="w", format="mp3"
+    ) as target:
+        stream = target.add_stream("libmp3lame", rate=SAMPLE_RATE)
+        stream.layout = "mono"
+        for frame in source.decode(audio=0):
+            for packet in stream.encode(frame):
+                target.mux(packet)
+        for packet in stream.encode(None):
+            target.mux(packet)
+    return output.getvalue()
 
 
 class ReadAloud:
@@ -94,6 +112,7 @@ class ReadAloud:
         readings: Sequence[Reading] = (),
         routes: ProxyRoutes | None = None,
         transport: httpx.AsyncBaseTransport | None = None,
+        *, voicevox_url: str | None = None, voicevox_speaker: int = 1,
     ) -> None:
         self._own_keys = own_keys
         self._usage = usage
@@ -101,6 +120,25 @@ class ReadAloud:
         self._dictionary = pronunciation_dictionary(readings)
         self._routes = routes
         self._transport = transport
+        self.voicevox_url = voicevox_url
+        self._speaker = voicevox_speaker
+
+    async def _local_audio(self, segments: Sequence[Segment]) -> bytes:
+        assert self.voicevox_url
+        text = "\n".join(without_cues(segment.ja) for segment in segments)
+        params = {"speaker": self._speaker}
+        try:
+            async with httpx.AsyncClient(base_url=self.voicevox_url, trust_env=False,
+                                         timeout=_TIMEOUT, transport=self._transport) as client:
+                query = await client.post("audio_query", params={**params, "text": text})
+                query.raise_for_status()
+                response = await client.post("synthesis", params=params, json=query.json())
+                response.raise_for_status()
+                if response.content[:4] != b"RIFF" or response.content[8:12] != b"WAVE":
+                    raise ReadAloudFailed()
+                return await asyncio.to_thread(_wav_to_mp3, response.content)
+        except (httpx.HTTPError, ValueError, av.error.FFmpegError) as exc:
+            raise ReadAloudFailed() from exc
 
     async def voice(
         self, user_id: str, voice_id: str, segments: Sequence[Segment], brought: BroughtKeys
@@ -109,6 +147,14 @@ class ReadAloud:
         `brought`. Raises NoVoice if she has none; NoSpeechSynthesis if there is no key for it;
         OverLimit, voicing nothing, if the user has no read-alouds left this hour;
         OwnKeyFailed or ReadAloudFailed, giving the read-aloud back, if Fish Audio fails."""
+        if self.voicevox_url and not brought.tts:
+            use = await self._usage.take(user_id, "read_aloud")
+            try:
+                origin = Origin("tts", host(self.voicevox_url), "voicevox", False)
+                return await timed(self._activity, origin, self._local_audio(segments))
+            except Exception:
+                await use.give_back()
+                raise
         if not voice_id.strip():
             raise NoVoice()
         keys = self._own_keys.for_read_aloud(brought)
@@ -161,11 +207,11 @@ class ReadAloud:
                     json=body,
                 )
         except httpx.HTTPError as e:
-            raise _NotVoiced(f"连不上 Fish Audio：{e!r}") from e
+            raise _NotVoiced(f"Fish Audio에 연결하지 못했어요. {e!r}") from e
         if response.is_error:
-            raise _NotVoiced(f"Fish Audio 返回 {response.status_code}：{response.text[:200]}")
+            raise _NotVoiced(f"Fish Audio 응답 {response.status_code}: {response.text[:200]}")
         if not response.content:
-            raise _NotVoiced("Fish Audio 没有返回音频")
+            raise _NotVoiced("Fish Audio에서 음성을 반환하지 않았어요.")
         if keys.tts_model in CHARACTER_BILLED_FISH_AUDIO_MODELS:
             bill("characters", len(text))
         else:

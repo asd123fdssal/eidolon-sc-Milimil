@@ -17,50 +17,50 @@ import {
 
 describe("抽奖台那句话", () => {
   it("平时：下次什么时候再发，最多攒几次", () => {
-    expect(drawNote(3, 7, "明天 00:00")).toBe("明天 00:00 再发 2 次，最多攒 7 次");
+    expect(drawNote(3, 7, "내일 00:00")).toBe("내일 00:00에 2회 더 받아요. 최대 7회까지 모을 수 있어요.");
   });
 
   it("攒满了：每天发的抽掉之前不会再发", () => {
-    expect(drawNote(7, 7, "明天 00:00")).toBe("每天发的已攒满，抽掉之前不会再发");
+    expect(drawNote(7, 7, "내일 00:00")).toBe("매일 받는 뽑기 횟수를 가득 모았어요. 뽑기를 사용하면 다시 받을 수 있어요.");
   });
 
   it("成就给的让次数超过 7 次：说法同攒满", () => {
-    expect(drawNote(9, 7, "明天 00:00")).toBe("每天发的已攒满，抽掉之前不会再发");
+    expect(drawNote(9, 7, "내일 00:00")).toBe("매일 받는 뽑기 횟수를 가득 모았어요. 뽑기를 사용하면 다시 받을 수 있어요.");
   });
 
   it("用完了：下次什么时候再发，不说「今天」（北京时间 0 点在别处可能是今天）", () => {
-    expect(drawNote(0, 7, "今天 09:00")).toBe("已经抽完了，今天 09:00 再发 2 次");
+    expect(drawNote(0, 7, "오늘 09:00")).toBe("뽑기 횟수를 모두 썼어요. 오늘 09:00에 2회 더 받아요.");
   });
 });
 
 describe("抽奖台的小点", () => {
   it("攒了几次亮几个，不写「+n」", () => {
-    expect(drawDots(3, 7)).toEqual({ lit: 3, more: null, label: "抽奖还有 3 次，最多攒 7 次" });
-    expect(drawDots(7, 7)).toEqual({ lit: 7, more: null, label: "抽奖还有 7 次，最多攒 7 次" });
+    expect(drawDots(3, 7)).toEqual({ lit: 3, more: null, label: "뽑기 3회 남음, 최대 7회까지 적립" });
+    expect(drawDots(7, 7)).toEqual({ lit: 7, more: null, label: "뽑기 7회 남음, 최대 7회까지 적립" });
   });
 
   it("超过 7 次：7 个全亮，后面写超出几次", () => {
-    expect(drawDots(9, 7)).toEqual({ lit: 7, more: "+2", label: "抽奖还有 9 次" });
+    expect(drawDots(9, 7)).toEqual({ lit: 7, more: "+2", label: "뽑기 9회 남음" });
   });
 });
 
 describe("还没有礼物时的说明", () => {
   it("有次数时叫人抽一次", () => {
-    expect(emptyNote(1, "明天 00:00")).toBe("抽一次，抽到的礼物会放在这里。");
+    expect(emptyNote(1, "내일 00:00")).toBe("선물을 한 번 뽑아 보세요. 뽑은 선물은 여기에 모여요.");
   });
 
   it("没有次数时说下次什么时候再发", () => {
-    expect(emptyNote(0, "明天 01:00")).toBe("明天 01:00 会发 2 次抽奖，抽到的礼物会放在这里。");
+    expect(emptyNote(0, "내일 01:00")).toBe("내일 01:00에 뽑기 기회를 2회 받아요. 뽑은 선물은 여기에 모여요.");
   });
 });
 
 describe("重置卡条那句话", () => {
   it("有低于信任的角色：现在用会拉回几位", () => {
-    expect(resetNote(2)).toBe("现在用会把 2 位拉回信任");
+    expect(resetNote(2)).toBe("지금 사용하면 2명의 호감도가 신뢰 단계로 돌아와요.");
   });
 
   it("一位都没有：留着以后用", () => {
-    expect(resetNote(0)).toBe("现在没有低于信任的角色，留着以后用。");
+    expect(resetNote(0)).toBe("지금은 신뢰 단계보다 호감도가 낮은 캐릭터가 없어요. 나중에 사용할 수 있어요.");
   });
 });
 
@@ -119,15 +119,15 @@ describe("送出后底部提示的那句话", () => {
   const note = (g: Given) => givenNote(g, "凛世", now, "Asia/Tokyo");
 
   it("有变化：就是变化胶囊的话", () => {
-    expect(note(given(up({ tier_changed: true, tier: "close" })))).toBe("和凛世更近了一步：亲近");
+    expect(note(given(up({ tier_changed: true, tier: "close" })))).toBe("凛世 님과 조금 더 가까워졌어요 · 친근");
   });
 
   it("冷却中送了还没解除：写解除时刻，和对话页的写法一样", () => {
-    expect(note(given(null, "2026-10-14T05:30:00+09:00"))).toBe("凛世还没消气，明天 05:30 就会愿意说话了");
+    expect(note(given(null, "2026-10-14T05:30:00+09:00"))).toBe("凛世의 화가 아직 풀리지 않았어요. 내일 05:30부터 다시 이야기할 수 있어요.");
   });
 
   it("到顶了没有变化：只写已经送到", () => {
-    expect(note(given(null))).toBe("已经送给凛世");
+    expect(note(given(null))).toBe("凛世에게 선물을 건넸어요");
   });
 });
 

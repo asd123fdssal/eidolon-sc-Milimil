@@ -457,7 +457,7 @@ async def test_a_users_own_llm_goes_through_the_proxy_only_to_a_known_providers_
 
     assert proxy.went == ["llm.known.example:443"]
     for why in [over_http, not_ticked]:
-        assert "公网地址" in why or "找不到" in why
+        assert "공개 인터넷 주소" in why or "호스트를 찾을 수 없어요" in why
 
 
 async def test_a_known_providers_llm_is_tried_through_the_proxy_not_looked_up_here(
@@ -471,13 +471,13 @@ async def test_a_known_providers_llm_is_tried_through_the_proxy_not_looked_up_he
         with pytest.raises(LLMError) as through_proxy:
             await service.check(ChatModelSettings(LLMSettings(KNOWN, "sk-mine", "m")))
         routes.replace(ProxySettings())
-        with pytest.raises(LLMError, match="公网地址|找不到"):
+        with pytest.raises(LLMError, match="공개 인터넷 주소|호스트를 찾을 수 없어요"):
             await service.check(ChatModelSettings(LLMSettings(KNOWN, "sk-mine", "m")))
     finally:
         await service.aclose()
         await routes.aclose()
 
-    assert "公网地址" not in str(through_proxy.value) and "找不到" not in str(through_proxy.value)
+    assert "공개 인터넷 주소" not in str(through_proxy.value) and "호스트를 찾을 수 없어요" not in str(through_proxy.value)
     assert proxy.went and set(proxy.went) == {"llm.known.example:443"}
 
 
@@ -520,8 +520,8 @@ async def test_a_users_own_image_generation_goes_through_the_proxy_only_to_novel
 
     assert proxy.went == ["image.novelai.net:443"] * 2  # a turn's and a try's, not looked up here
     for why in [through_proxy, tried.value.detail]:
-        assert "公网地址" not in why
-    assert "公网地址" in relay and "公网地址" in not_ticked
+        assert "공개 인터넷 주소" not in why
+    assert "공개 인터넷 주소" in relay and "공개 인터넷 주소" in not_ticked
     assert "https" in over_http
 
 
@@ -590,10 +590,10 @@ def test_env_sets_the_proxy_and_the_services_through_it(monkeypatch: pytest.Monk
     ("name", "value", "says"),
     [
         ("EIDOLON_PROXY_SERVICES", "chat_llm,llm", "llm 不对"),
-        ("EIDOLON_PROXY_URL", "127.0.0.1:7890", "开头"),
-        ("EIDOLON_PROXY_URL", "ftp://127.0.0.1:7890", "开头"),
-        ("EIDOLON_PROXY_URL", "http://127.0.0.1", "主机和端口"),
-        ("EIDOLON_PROXY_URL", "http://127.0.0.1:7890/path", "不带路径"),
+        ("EIDOLON_PROXY_URL", "127.0.0.1:7890", "시작해야"),
+        ("EIDOLON_PROXY_URL", "ftp://127.0.0.1:7890", "시작해야"),
+        ("EIDOLON_PROXY_URL", "http://127.0.0.1", "호스트와 포트"),
+        ("EIDOLON_PROXY_URL", "http://127.0.0.1:7890/path", "경로는 제외"),
     ],
 )
 def test_env_refuses_what_is_not_a_proxy(
@@ -744,7 +744,7 @@ async def test_a_proxy_some_service_cannot_reach_through_is_not_kept(
     )
 
     assert refused.status_code == 422
-    assert "语音合成（经代理）连 api.fish.audio 不通" in refused.json()["detail"]
+    assert "음성 합성(프록시 사용): api.fish.audio에 연결하지 못했어요" in refused.json()["detail"]
     assert routes_of(client) == ProxySettings(None, False, frozenset())
     assert (await client.get(CONFIG)).json()["proxy"]["status"] == "env"
 
@@ -752,8 +752,8 @@ async def test_a_proxy_some_service_cannot_reach_through_is_not_kept(
 @pytest.mark.parametrize(
     ("change", "says"),
     [
-        ({"enabled": True, "url": None}, "需要填写代理地址"),
-        ({"enabled": False, "url": "127.0.0.1:7890"}, "开头"),
+        ({"enabled": True, "url": None}, "프록시 주소를 입력"),
+        ({"enabled": False, "url": "127.0.0.1:7890"}, "시작해야"),
     ],
 )
 async def test_a_proxy_switched_on_without_an_address_or_with_a_wrong_one_is_refused(
@@ -797,5 +797,5 @@ async def test_a_proxy_that_cannot_be_reached_as_the_server_starts_falls_back_to
 
     shown = (await restarted.get(CONFIG)).json()["proxy"]
     assert shown["status"] == "failed"
-    assert "扮演角色的 LLM（经代理）连 llm.invalid 不通" in shown["failure"]
+    assert "캐릭터 대화 LLM(프록시 사용): llm.invalid에 연결하지 못했어요" in shown["failure"]
     assert routes_of(restarted) == ProxySettings(None, False, frozenset())

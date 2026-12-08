@@ -32,8 +32,8 @@ KEPT = timedelta(hours=24)
 """How long each use is kept: an hour for the limits, a day for the admin to look over."""
 
 _NAMES: dict[UsageKind, str] = {
-    "turn": "文字对话", "call": "语音通话", "photo": "照片", "visit": "光顾",
-    "read_aloud": "朗读",
+    "turn": "텍스트 대화", "call": "음성 통화", "photo": "사진", "visit": "바 방문",
+    "read_aloud": "낭독",
 }
 
 _SCHEMA = """
@@ -77,8 +77,8 @@ class OverLimit(Exception):
         self, kind: UsageKind, limit: int, retry_at: datetime | None, now: datetime
     ) -> None:
         super().__init__(
-            f"这一小时的{_NAMES[kind]}次数已经用完了（每小时 {limit} 次）" if limit
-            else f"你的{_NAMES[kind]}只能用自带密钥，可以在设置里填写"
+            f"시간당 {_NAMES[kind]} 한도({limit}회)를 모두 사용했어요." if limit
+            else f"{_NAMES[kind]} 기능은 개인 API 키로만 사용할 수 있어요. 설정에서 키를 입력해 주세요."
         )
         self.retry_at = retry_at
         self.now = now

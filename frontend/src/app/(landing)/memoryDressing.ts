@@ -299,7 +299,7 @@ function starPoints(): Vector3[] {
 
 /** 拱门里滚的 token：分词器那样一块块上色的词，竖着能接上，循环滚。 */
 function tokenTexture() {
-  const words = ["<bos>", "下周", "考试", "了", "，", "有点", "紧张", "。", "加油", "ファイト", "です", "！", "真乃", "说", "<eos>", "▁mem", "ory", "▁you", "了解", "…"];
+  const words = ["<bos>", "다음", "주에", "시험", "이라", "조금", "긴장돼", ".", "힘내", "ファイト", "です", "！", "마노", "말했어", "<eos>", "▁mem", "ory", "▁you", "기억", "…"];
   const chips = ["#ffbad6", "#ffd59a", "#b9f0c6", "#bfe0ff", "#e2c8ff", "#ffcbb8"];
   return canvasTexture(256, 512, (g) => {
     g.fillStyle = "rgba(170,200,255,0.12)";

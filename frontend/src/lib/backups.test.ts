@@ -55,9 +55,9 @@ describe("failureLines", () => {
           { stage: "prune", error: "存储桶返回了 503" },
         ],
       }),
-    ).toEqual(["上传失败：存储桶返回了 503", "清理过期备份失败：存储桶返回了 503"]);
+    ).toEqual(["업로드 실패: 存储桶返回了 503", "보관 기간이 지난 백업 삭제 실패: 存储桶返回了 503"]);
     expect(failureLines({ ...WELL.last!, errors: [{ stage: "abandoned", error: null }] })).toEqual([
-      "没有完成（进程中途退出，或服务重启）",
+      "프로세스 종료 또는 서비스 재시작으로 중단됨",
     ]);
     expect(failureLines(WELL.last)).toEqual([]);
     expect(failureLines(null)).toEqual([]);
@@ -66,8 +66,8 @@ describe("failureLines", () => {
 
 describe("bucketText", () => {
   it("counts the backups and their size, or says the bucket gave none", () => {
-    expect(bucketText(WELL.bucket!)).toBe("12 份，共 924.1 MB");
-    expect(bucketText({ ...WELL.bucket!, total: null })).toBe("12 份（存储桶没有给出大小）");
+    expect(bucketText(WELL.bucket!)).toBe("12개 · 총 924.1 MB");
+    expect(bucketText({ ...WELL.bucket!, total: null })).toBe("12개(버킷에서 용량 정보를 제공하지 않음)");
   });
 });
 
@@ -76,6 +76,6 @@ describe("formatBytes", () => {
     expect(formatBytes(2_310_000_000)).toBe("2.31 GB");
     expect(formatBytes(77_300_000)).toBe("77.3 MB");
     expect(formatBytes(4_500)).toBe("4.5 KB");
-    expect(formatBytes(300)).toBe("300 字节");
+    expect(formatBytes(300)).toBe("300바이트");
   });
 });

@@ -18,9 +18,9 @@ _CODE_CACHE = {"Cache-Control": "private, max-age=31536000, immutable"}
 
 _NOT_KEPT = {"Cache-Control": "no-store"}
 
-NOT_FOUND = "没有收款码"
+NOT_FOUND = "후원용 결제 QR 코드가 없어요."
 
-_TOO_LARGE = f"图片不能超过 {MAX_UPLOAD_BYTES // (1024 * 1024)} MB"
+_TOO_LARGE = f"이미지는 {MAX_UPLOAD_BYTES // (1024 * 1024)}MB 이하여야 해요."
 
 
 class SponsorInput(BaseModel):
@@ -64,7 +64,7 @@ def add_sponsor_routes(app: FastAPI, backend: Backend) -> None:
         try:
             return _described(await sponsor.upload(bytes(body)))
         except NotAPicture:
-            raise HTTPException(422, "不是 PNG、JPEG 或 WebP 图片") from None
+            raise HTTPException(422, "PNG, JPEG, WebP 이미지만 사용할 수 있어요.") from None
 
     @app.delete("/api/admin/sponsor")
     async def clear(_: Admin) -> dict:

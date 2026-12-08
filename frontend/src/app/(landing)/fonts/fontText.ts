@@ -81,17 +81,13 @@ export function landingText(): string {
   ]);
 }
 
-/** 用 Shippori Mincho B1 排的：偶像的名字、组合名（没有组合的那一段的「283プロ」也排在组合名的位置）、招呼的日语原文、
- * 幕名和幕名轨，以及第 3、4、5 幕里她们说的日语（第 4 幕是开场白，第 5 幕是气泡里的原文）。 */
+/** Japanese names, unit names and spoken lines set in Shippori Mincho B1. */
 export function japaneseText(): string {
-  const { act1, act2, act3, act5, rail } = copy.landing;
+  const { act3, act5 } = copy.landing;
   return unique([
     ...characterNames(),
     ...unitNames(),
     ...greetingJapanese(),
-    act1.name,
-    ...rail.acts,
-    act2.others,
     ...act3.lines.map((l) => l.ja),
     ...callOpenerJapanese(),
     ...act5.lines.map((l) => l.ja),

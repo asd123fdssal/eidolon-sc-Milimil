@@ -20,7 +20,7 @@ export function paginate(
   line: TextLine,
   { names, measure }: { names: { her: string; producer: string }; measure: (text: string) => number },
 ): TextPage[] {
-  const name = `${line.speaker === "her" ? names.her : names.producer}：`;
+  const name = `${line.speaker === "her" ? names.her : names.producer}: `;
   const first = line.speaker === "her" ? line.ja : line.zh;
   const rows = wrapText(first, TEXT_WIDTH, measure, measure(name)).map((text, i) => ({ name: i === 0 ? name : null, text, subtitle: false }));
   if (line.speaker === "her") rows.push(...wrapText(line.zh, TEXT_WIDTH, measure).map((text) => ({ name: null, text, subtitle: true })));

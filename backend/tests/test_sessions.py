@@ -44,7 +44,7 @@ async def test_requests_without_a_valid_session_are_refused(
         await client.post("/api/conversations/any/turns", json={"text": "在吗"}),
     ]:
         assert res.status_code == 401
-        assert res.json()["detail"] == "请先登录"
+        assert res.json()["detail"] == "먼저 로그인해 주세요."
 
 
 async def test_health_check_needs_no_session(make_client: ClientFactory):

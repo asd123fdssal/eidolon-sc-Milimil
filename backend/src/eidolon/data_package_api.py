@@ -42,10 +42,10 @@ from eidolon.sessions import DeviceTimezone, UserId
 
 log = logging.getLogger(__name__)
 
-_TOO_NEW = "这个数据包来自更新的版本，请部署者升级后再导入"
-_BROKEN = "这不是一个能用的数据包"
-_TOO_LARGE = "数据包太大了（最大 200 MB），可以不带照片重新导出"
-_BUSY = "已经有一个数据包在导入或导出"
+_TOO_NEW = "더 최신 버전에서 만든 데이터 패키지예요. 서버 운영자가 업데이트한 뒤 다시 가져오세요."
+_BROKEN = "사용할 수 없는 데이터 패키지예요."
+_TOO_LARGE = "데이터 패키지가 200MB를 넘어요. 사진을 제외하고 다시 내보내세요."
+_BUSY = "다른 데이터 패키지를 가져오거나 내보내는 중이에요."
 
 
 def _categories(include: str) -> list[Category]:
@@ -53,7 +53,7 @@ def _categories(include: str) -> list[Category]:
     names = [name.strip() for name in include.split(",") if name.strip()]
     unknown = [name for name in names if name not in CATEGORIES]
     if unknown:
-        raise HTTPException(422, f"没有这一类：{'、'.join(unknown)}")
+        raise HTTPException(422, f"알 수 없는 데이터 유형이에요: {', '.join(unknown)}")
     return [cast(Category, name) for name in names]
 
 

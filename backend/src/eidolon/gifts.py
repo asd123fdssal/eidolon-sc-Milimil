@@ -107,42 +107,42 @@ class GiftsClosed(Exception):
     """Gifts are not open: what the user has can be read, but nothing done with it."""
 
     def __init__(self) -> None:
-        super().__init__("礼物暂时没有开放")
+        super().__init__("지금은 선물 기능을 사용할 수 없어요.")
 
 
 class NoDraws(Exception):
     """The user has no draw chances left."""
 
     def __init__(self) -> None:
-        super().__init__("没有抽奖次数了")
+        super().__init__("남은 뽑기 횟수가 없어요.")
 
 
 class NoneLeft(Exception):
     """The user has none of the gift to give."""
 
     def __init__(self) -> None:
-        super().__init__("已经没有了")
+        super().__init__("남은 선물이 없어요.")
 
 
 class NoResetCards(Exception):
     """The user has no reset cards left."""
 
     def __init__(self) -> None:
-        super().__init__("没有重置卡了")
+        super().__init__("남은 초기화 카드가 없어요.")
 
 
 class NoOneToReset(Exception):
     """No character is below trust with the user: a reset card would bring no one back."""
 
     def __init__(self) -> None:
-        super().__init__("现在没有低于信任的角色")
+        super().__init__("현재 관계가 신뢰 단계보다 낮은 아이돌이 없어요.")
 
 
 class NoSuchCharacter(LookupError):
     """There is no such character to give to."""
 
     def __init__(self) -> None:
-        super().__init__("角色不存在")
+        super().__init__("캐릭터를 찾을 수 없어요.")
 
 
 @dataclass(frozen=True)

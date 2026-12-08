@@ -4,7 +4,7 @@
 
 import type { Character } from "@/lib/api";
 
-export type Searchable = Pick<Character, "name" | "name_zh" | "name_kana" | "name_romaji" | "unit" | "unit_reading">;
+export type Searchable = Pick<Character, "name" | "name_ja" | "name_ko" | "name_zh" | "name_kana" | "name_romaji" | "unit" | "unit_reading">;
 
 /** 搜索框里是 `query` 时她留不留下；空着（去掉前后空格后）时都留下。 */
 export function matchesSearch(character: Searchable, query: string): boolean {
@@ -13,7 +13,7 @@ export function matchesSearch(character: Searchable, query: string): boolean {
 }
 
 function candidates(c: Searchable): string[] {
-  return [c.name, c.name_zh, ...bothOrders(c.name_kana), ...bothOrders(c.name_romaji), c.unit, c.unit_reading].filter(
+  return [c.name, c.name_ja, ...bothOrders(c.name_ko ?? null), c.name_zh, ...bothOrders(c.name_kana), ...bothOrders(c.name_romaji), c.unit, c.unit_reading].filter(
     (name): name is string => !!name,
   );
 }

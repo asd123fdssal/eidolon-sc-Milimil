@@ -29,9 +29,9 @@ def add_announcement_routes(app: FastAPI, backend: Backend) -> None:
         """The body to keep; 422 if it is empty or too long."""
         body = given.body.strip()
         if not body:
-            raise HTTPException(422, "公告正文不能为空")
+            raise HTTPException(422, "공지 내용을 입력해 주세요.")
         if len(body) > MAX_BODY:
-            raise HTTPException(422, f"公告正文最多 {MAX_BODY} 字")
+            raise HTTPException(422, f"공지 내용은 {MAX_BODY}자까지 입력할 수 있어요.")
         return body
 
     async def found(find: Awaitable[T]) -> T:
@@ -39,7 +39,7 @@ def add_announcement_routes(app: FastAPI, backend: Backend) -> None:
         try:
             return await find
         except NoSuchAnnouncement:
-            raise HTTPException(404, "没有这条公告") from None
+            raise HTTPException(404, "공지사항을 찾을 수 없어요.") from None
 
     @app.get("/api/admin/announcements")
     async def list_announcements(_: Admin) -> list[dict]:
@@ -77,7 +77,7 @@ def add_announcement_routes(app: FastAPI, backend: Backend) -> None:
         try:
             return (await found(announcements.pin(id))).described()
         except NotPublished:
-            raise HTTPException(409, "草稿不能置顶，先发布") from None
+            raise HTTPException(409, "초안을 먼저 게시한 뒤 상단에 고정해 주세요.") from None
 
     @app.delete("/api/admin/announcements/{id}/pin")
     async def unpin(id: str, _: Admin) -> dict:

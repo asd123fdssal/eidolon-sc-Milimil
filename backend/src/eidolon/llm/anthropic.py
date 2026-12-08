@@ -122,7 +122,7 @@ class AnthropicLLM:
                     log.warning("the model stopped early: %s", stop)
             elif kind == "error":
                 error = event.get("error") or {}
-                raise LLMError(f"模型在流式输出中报错: {error.get('message') or event}")
+                raise LLMError(f"모델이 스트리밍 중 오류를 반환했어요. {error.get('message') or event}")
         if usage:
             cached = usage.get("cache_read_input_tokens")
             bill(

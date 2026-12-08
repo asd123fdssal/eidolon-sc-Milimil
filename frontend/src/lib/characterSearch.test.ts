@@ -36,6 +36,9 @@ function found(query: string): string[] {
 }
 
 describe("matchesSearch", () => {
+  it.each(["마노", "사쿠라기마노", "마노 사쿠라기"])("한글 이름으로 찾기: %s", (query) => {
+    expect(matchesSearch({ ...ROSTER[0], name_ko: "사쿠라기 마노" }, query)).toBe(true);
+  });
   it.each(["樱木真乃", "樱木", "真乃"])("中文简体译名、只输姓或只输名都找得到：%s", (query) => {
     expect(found(query)).toEqual(["櫻木真乃"]);
   });

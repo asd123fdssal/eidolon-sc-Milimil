@@ -135,7 +135,7 @@ async def test_a_paid_model_needs_api_credit_and_the_free_one_none(monkeypatch: 
     speech = SpeechServices()
 
     await speech.check_tts("fish-key", DEFAULT_FISH_AUDIO_MODEL, own=True)
-    with pytest.raises(OwnKeyRejected, match="余额是 0.*drama-3"):
+    with pytest.raises(OwnKeyRejected, match="잔액이 0.*drama-3"):
         await speech.check_tts("fish-key", "drama-3", own=True)
     credit = "1.250000"
     await speech.check_tts("fish-key", "drama-3", own=True)

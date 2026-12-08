@@ -84,7 +84,7 @@ class LimitsInput(BaseModel):
                 self.visits_per_hour, self.read_alouds_per_hour,
             )
         ):
-            raise ValueError("至少要单独设定回合数、通话次数、照片数、光顾次数或朗读次数中的一项")
+            raise ValueError("텍스트 대화, 통화, 사진, 바 방문, 낭독 중 한 가지 이상의 한도를 설정해 주세요.")
         return self
 
 
@@ -143,7 +143,7 @@ def add_admin_user_routes(app: FastAPI, backend: Backend) -> None:
         try:
             user = await store.get_user(user_id)
         except NotFound:
-            raise HTTPException(404, "没有这位用户") from None
+            raise HTTPException(404, "사용자를 찾을 수 없어요.") from None
         [shown] = await described([user])
         now = clock()
         records = await activity.of_user(user_id, now - max(USAGE_RANGES.values()))
@@ -183,7 +183,7 @@ def add_admin_user_routes(app: FastAPI, backend: Backend) -> None:
         """Ban the user, with a note for the admins; 409 for an admin."""
         found = await details(user_id)
         if found["is_admin"]:
-            raise HTTPException(409, "不能在后台封禁管理者")
+            raise HTTPException(409, "관리자 페이지에서는 관리자를 차단할 수 없어요.")
         await store.set_banned(user_id, clock(), (body.note or "").strip() or None)
         return await details(user_id)
 
@@ -191,7 +191,7 @@ def add_admin_user_routes(app: FastAPI, backend: Backend) -> None:
     async def delete_user(user_id: str, _: Admin) -> None:
         """Delete the user and all their data, as they would themselves; 409 for an admin."""
         if (await details(user_id))["is_admin"]:
-            raise HTTPException(409, "不能在后台删除管理者")
+            raise HTTPException(409, "관리자 페이지에서는 관리자를 삭제할 수 없어요.")
         await backend.accounts.delete(user_id)
 
     @app.delete("/api/admin/users/{user_id}/ban")

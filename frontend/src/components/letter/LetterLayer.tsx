@@ -376,7 +376,7 @@ function Block({ part, from, count, isReducedMotion }: { part: Part; from: numbe
       <p>{chars}</p>
       {part.zh && (
         <p
-          lang="zh-CN"
+          lang="ko"
           className={cn(
             "font-sans text-letter-zh font-normal text-letter-muted transition-opacity duration-700",
             n < part.chars.length && "opacity-0",

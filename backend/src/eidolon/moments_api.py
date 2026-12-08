@@ -32,11 +32,11 @@ class CommentInput(BaseModel):
 def add_moment_routes(app: FastAPI, backend: Backend) -> None:
     @app.exception_handler(MomentsOff)
     async def moments_off(_: Request, e: MomentsOff) -> JSONResponse:
-        return JSONResponse({"detail": "朋友圈没有开放"}, status_code=409)
+        return JSONResponse({"detail": "이 서버에서는 피드를 사용할 수 없어요."}, status_code=409)
 
     @app.exception_handler(NoMoment)
     async def no_moment(_: Request, e: NoMoment) -> JSONResponse:
-        return JSONResponse({"detail": "动态不存在"}, status_code=404)
+        return JSONResponse({"detail": "게시물을 찾을 수 없어요."}, status_code=404)
 
     @app.get("/api/moments")
     async def timeline(user_id: UserId) -> dict:
@@ -54,7 +54,7 @@ def add_moment_routes(app: FastAPI, backend: Backend) -> None:
     async def read_picture(moment_id: int, user_id: UserId) -> Response:
         image = await backend.moments.picture(user_id, moment_id)
         if image is None:
-            raise HTTPException(404, "配图不存在")
+            raise HTTPException(404, "첨부 이미지를 찾을 수 없어요.")
         return Response(image, media_type="image/webp", headers=_PICTURE_CACHE)
 
     @app.put("/api/moments/{moment_id}/like", status_code=204)
@@ -71,9 +71,9 @@ def add_moment_routes(app: FastAPI, backend: Backend) -> None:
         try:
             return (await backend.moments.comment(user_id, moment_id, body.text)).shown()
         except CommentInvalid:
-            raise HTTPException(422, "评论需要 1 到 140 个字") from None
+            raise HTTPException(422, "댓글은 1자 이상 140자 이하로 입력해 주세요.") from None
         except AlreadyCommented:
-            raise HTTPException(409, "已经评论过这条动态了") from None
+            raise HTTPException(409, "이미 이 게시물에 댓글을 남겼어요.") from None
 
     @app.delete("/api/moments/{moment_id}/comment", status_code=204)
     async def uncomment(moment_id: int, user_id: UserId) -> None:

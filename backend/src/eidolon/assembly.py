@@ -454,7 +454,8 @@ def build(
         own_llm_service, config, activity, speech, exempting=lambda: config.exempting_keys,
         image_service=own_images,
     )
-    read_aloud = ReadAloud(own_keys, usage, activity, readings, routes, fish_transport)
+    read_aloud = ReadAloud(own_keys, usage, activity, readings, routes, fish_transport,
+                           voicevox_url=settings.voicevox_url, voicevox_speaker=settings.voicevox_speaker)
     letters = Letters(
         database, characters, config, affinities, activity, read_aloud, clock,
         letter_music, settings.stand_assets_url,

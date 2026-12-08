@@ -59,7 +59,7 @@ async def test_the_turns_per_hour_saved_hold_from_the_next_turn(
     assert saved.json()["limits"]["override"] == {"turns_per_hour": 2}
     assert [res.status_code for res in allowed] == [200, 200]
     assert refused.status_code == 429
-    assert "每小时 2 次" in refused.json()["detail"]
+    assert "한도(2회)" in refused.json()["detail"]
     assert unlimited.json()["limits"]["effective"]["turns_per_hour"] == 0
     assert again.status_code == 200
     assert restored.json()["limits"] == before
@@ -147,5 +147,5 @@ async def test_a_limit_that_is_not_a_whole_number_from_0_up_is_refused_saying_wh
     for bad in (-1, 1.5):
         res = await client.put(LIMITS, json=ENV_LIMITS | {"calls_per_hour": bad})
         assert res.status_code == 422, bad
-        assert "每小时通话次数" in res.json()["detail"] and "非负整数" in res.json()["detail"], bad
+        assert "시간당 통화 횟수" in res.json()["detail"] and "0 이상의 정수" in res.json()["detail"], bad
     assert (await client.get(CONFIG)).json()["limits"]["status"] == "env"

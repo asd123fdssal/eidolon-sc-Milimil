@@ -1648,7 +1648,7 @@ describe("LiveConversation: typing", () => {
         { type: "user", text: "你好" },
         { type: "delta", segment: 0, lang: "ja", text: "こん" },
       ]),
-      "回复中断了，请再试一次",
+      "답변이 중간에 끊겼어요. 다시 시도해 주세요.",
       // 连接断了，前端分不清是服务出错还是回复其实已经记下，所以不下结论。
       undefined,
     ],

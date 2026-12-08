@@ -219,28 +219,28 @@ class CallNotFound(Exception):
     """No such call, or not the user's."""
 
     def __init__(self) -> None:
-        super().__init__("通话不存在")
+        super().__init__("통화를 찾을 수 없어요.")
 
 
 class CallsBusy(Exception):
     """There are as many calls as there may be at once (`UsageLimits.concurrent_calls`)."""
 
     def __init__(self) -> None:
-        super().__init__("现在打电话的人太多，稍后再试")
+        super().__init__("지금은 통화 중인 사람이 많아요. 잠시 후 다시 걸어 주세요.")
 
 
 class StillPlacing(Exception):
     """The user's last call is still being placed, not yet answered."""
 
     def __init__(self) -> None:
-        super().__init__("上一通电话还在拨，稍后再试")
+        super().__init__("이전 통화를 연결하는 중이에요. 잠시 후 다시 걸어 주세요.")
 
 
 class CallFailed(Exception):
     """The call could not be set up; it did not count towards the user's limit."""
 
     def __init__(self) -> None:
-        super().__init__("无法建立通话")
+        super().__init__("통화를 연결하지 못했어요.")
 
 
 @dataclass(frozen=True)
@@ -754,8 +754,8 @@ class SpeechServices:
             return  # it says otherwise than it did: a call finds out
         if credit <= 0:
             raise OwnKeyRejected(
-                f"这个 key 的 API 余额是 0，用不了付费的 {model}："
-                f"先去 Fish Audio 充值，或改用 {DEFAULT_FISH_AUDIO_MODEL}"
+                f"이 API 키의 잔액이 0이라 유료 모델 {model}을 사용할 수 없어요. "
+                f"Fish Audio에서 잔액을 충전하거나 {DEFAULT_FISH_AUDIO_MODEL} 모델로 바꿔 주세요."
             )
 
     async def voice_a_word(self, api_key: str, model: FishAudioModel, voice_id: str) -> None:
@@ -768,7 +768,7 @@ class SpeechServices:
             )
         res.raise_for_status()
         if not res.content:
-            raise RuntimeError("Fish Audio 没有返回音频")
+            raise RuntimeError("Fish Audio에서 음성을 반환하지 않았어요.")
 
     def _proxy(self, service: Literal["tts", "stt"], own: bool) -> Callable[[], str | None]:
         """Where a connection of `service` on a user's `own` key or the deployer's goes
@@ -787,7 +787,7 @@ class SpeechServices:
             async with open_client(proxy, httpx.Timeout(15, connect=10)) as client:
                 res = await client.get(url, headers={"Authorization": f"Bearer {api_key}"})
         except httpx.HTTPError as e:
-            raise OwnKeyRejected(masked(f"连不上 {httpx.URL(url).host}：{e!r}", proxy)) from None
+            raise OwnKeyRejected(masked(f"{httpx.URL(url).host}에 연결하지 못했어요. {e!r}", proxy)) from None
         if res.is_error:  # cut short by whoever shows it, once they have masked the key
             raise OwnKeyRejected(f"{res.status_code} {res.text}")
         return res

@@ -233,8 +233,8 @@ describe("页首的信封键", () => {
 
 describe("信封上的日期", () => {
   it("今年的只写月日，别的年份带上年", () => {
-    expect(letterDay("2026-10-31", 2026)).toBe("10月31日");
-    expect(letterDay("2025-02-03", 2026)).toBe("2025年2月3日");
+    expect(letterDay("2026-10-31", 2026)).toBe("10월 31일");
+    expect(letterDay("2025-02-03", 2026)).toBe("2025년 2월 3일");
   });
 });
 
@@ -294,8 +294,8 @@ describe("所有的信", () => {
   });
 
   it("月份：今年的只写月，别的年份带上年", () => {
-    expect(letterMonth("2026-10", 2026)).toBe("10月");
-    expect(letterMonth("2025-02", 2026)).toBe("2025年2月");
+    expect(letterMonth("2026-10", 2026)).toBe("10월");
+    expect(letterMonth("2025-02", 2026)).toBe("2025년 2월");
   });
 });
 

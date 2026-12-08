@@ -5,14 +5,14 @@ It is configuration, not data, as the reasons and topics are: the maintainer kee
 repository, and neither `.env`, the admin console nor the background model changes it. The
 lines are for every character alike. There are:
 
-- what the producer says as he serves each drink (`enjoy`), in Chinese only;
+- what the producer says as he serves each drink (`enjoy`), in Korean;
 - her order for each way of ordering (`orders`), said instead of hers where hers names a
   drink it should not or does not name the one it should, even rewritten;
 - what she adds where she wants it without alcohol (`no_alcohol`), after such an order;
 - her reaction to a drink by how well it was served (`reactions`), and her farewell sober or
   drunk (`farewells`), said where the last call of a visit cannot be written.
 
-Hers are each a line in Japanese with its Chinese subtitle, and how she looks saying it. An
+Hers are each a line in Japanese with its Korean subtitle, and how she looks saying it. An
 order names what it must through placeholders the server fills in (`PLACEHOLDERS`): never a
 drink by name, nor does any other line (`check_bar_lines`).
 
@@ -79,7 +79,7 @@ class Line:
 
     ja: str
     zh: str
-    """Its Chinese subtitle."""
+    """The Korean subtitle, under the original catalog field name."""
     emotion: Emotion = "calm"
 
 

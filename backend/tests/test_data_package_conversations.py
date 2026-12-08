@@ -73,7 +73,7 @@ def give_pudding(database: Path, conversation: str) -> None:
     """Record the user's giving her a pudding she liked, now, raising her affinity, as giving
     would."""
     affinity = {"up": True, "tier_changed": False, "tier": "trust", "cooldown": False,
-                "thawed": False}
+                "thawed": False, "level": 4}
     with sqlite3.connect(database) as db:
         db.execute(
             "INSERT INTO conversation_events"
@@ -151,6 +151,8 @@ async def test_conversations_move_to_another_deployment_as_they_were(
     assert [m["role"] for m in first["messages"]] == ["user", "character"]
     assert first["messages"][1]["ja"] == "[小声で]はい"
     assert first["messages"][1]["segments"] == [{"ja": "[小声で]はい", "zh": "好的"}]
+    assert first["messages"][1]["affinity"]["level"] == 0
+    assert data["conversations"][1]["events"][0]["affinity"]["level"] == 4
     assert first["messages"][0]["hurt"] > 0
     assert [e["kind"] for e in first["events"]] == ["hung_up", "ended"]
     assert data["conversations"][1]["calls"] == [
@@ -233,6 +235,46 @@ async def said_in(client: httpx.AsyncClient, character: str = "mano") -> list[st
         entries = await record(client, c["id"])
         firsts.append(next((e["text"] for e in entries if e.get("role") == "user"), None))
     return firsts
+
+
+@pytest.mark.parametrize("version", [1, 5])
+async def test_an_older_package_without_affinity_levels_keeps_its_recorded_changes(
+    make_client: ClientFactory, settings: Settings, tmp_path: Path, version: int
+):
+    client = deployment(make_client, settings, tmp_path, "here")
+    conversation = packaged_conversation("old", "2026-09-01")
+    old_change = {"up": True, "tier_changed": True, "tier": "close", "cooldown": False}
+    conversation["messages"][1]["affinity"] = old_change
+    conversation["events"] = [{
+        "kind": "gift", "created_at": conversation["created_at"], "affinity": old_change,
+        "gift_id": "pudding", "liked": True,
+    }]
+
+    package = conversations_package(conversation, version=version)
+    res = await import_package(client, package, "conversations")
+    assert res.status_code == 200, res.text
+    [written] = packaged_conversations(await export(client, "conversations"))
+    expected = old_change | {"thawed": False, "level": 2}
+    assert written["messages"][1]["affinity"] == expected
+    assert written["events"][0]["affinity"] == expected
+
+
+@pytest.mark.parametrize(("version", "level"), [(5, 2), (6, -1), (6, 5), (6, True)])
+async def test_a_package_with_an_invalid_affinity_level_is_refused(
+    make_client: ClientFactory, settings: Settings, tmp_path: Path, version: int, level: int
+):
+    client = deployment(make_client, settings, tmp_path, "here")
+    conversation = packaged_conversation("invalid", "2026-09-01")
+    conversation["messages"][1]["affinity"] = {
+        "up": False, "tier_changed": False, "tier": "trust", "cooldown": False, "level": level,
+    }
+    package = conversations_package(conversation, version=version)
+
+    res = await import_package(client, package, "conversations")
+
+    assert res.status_code == 422
+    assert res.json()["code"] == "broken"
+    assert await hers(client) == []
 
 
 async def test_her_conversation_here_stays_current_and_one_imported_is_where_there_is_none(

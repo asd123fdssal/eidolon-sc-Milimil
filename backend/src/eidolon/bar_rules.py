@@ -118,13 +118,20 @@ _KINDS_JA: dict[Kind, str] = {
     "girly": "かわいい系の", "manly": "男らしいの", "classic": "定番の", "classy": "おしゃれなの",
     "promo": "キャンペーンの",
 }
-_EXTRAS_SAID: dict[Condition, tuple[str, str]] = {
-    "ice": ("加冰", "氷入り"), "big": ("大杯", "大きいサイズ"), "no_alcohol": ("不要酒精", "アルコール抜き"),
+_FLAVORS_KO: dict[Flavor, str] = {
+    "sweet": "단맛", "bitter": "쓴맛", "sour": "신맛", "spicy": "매운맛", "bubbly": "탄산감",
 }
-"""Each condition but the flavor and kind as she says it, in Chinese and in Japanese."""
+_KINDS_KO: dict[Kind, str] = {
+    "girly": "여성적인 음료", "manly": "남성적인 음료", "classic": "클래식 음료",
+    "classy": "세련된 음료", "promo": "홍보용 음료",
+}
+_EXTRAS_SAID: dict[Condition, tuple[str, str]] = {
+    "ice": ("얼음 추가", "氷入り"), "big": ("큰 잔", "大きいサイズ"), "no_alcohol": ("무알코올", "アルコール抜き"),
+}
+"""Each extra condition as written in the Korean subtitle and spoken in Japanese."""
 
 _MEMOS: dict[Phrasing, str] = {
-    "my_favorite": "她要她喜欢的", "your_call": "她让我拿主意", "usual": "她要上次那款",
+    "my_favorite": "손님이 좋아하는 음료", "your_call": "내게 맡긴 한 잔", "usual": "지난번에 마신 음료",
 }
 
 
@@ -168,7 +175,7 @@ class Order:
         return ("big", *self.said) if self.phrasing == "name_big" else self.said
 
     def words(self, *, ja: bool = False) -> list[str]:
-        """What she is to say of it, each as she says it, in Chinese or in Japanese."""
+        """Each requested quality in Korean, or in Japanese for her spoken line."""
         return [_word(c, self.target, ja) for c in self.mentioned]
 
     def memo(self, subtitle: str) -> str:
@@ -176,11 +183,11 @@ class Order:
         while the drink is mixed, as the original's bartender thinks it over); for an analogy,
         her order's `subtitle`, as she said it."""
         if self.phrasing == "analogy":
-            return f"她说：「{subtitle}」"
+            return f"손님의 말 — “{subtitle}”"
         if self.phrasing in ("flavor", "kind", "conditions"):
-            return f"她要{'，'.join(self.words())}。"
-        head = _MEMOS.get(self.phrasing, f"她要 {self.target.name}")
-        return "，".join([head, *self.words()]) + "。"
+            return ", ".join(self.words())
+        head = _MEMOS.get(self.phrasing, f"{self.target.name} 한 잔")
+        return ", ".join([head, *self.words()])
 
 
 @dataclass(frozen=True)
@@ -343,20 +350,20 @@ def _filled(line: Line, order: Order) -> BarLine:
         "name_ja": target.name_ja, "flavor": _word("flavor", target, True),
         "kind": _word("kind", target, True), "conditions": "、".join(order.words(ja=True)),
     }
-    in_zh = {
+    in_ko = {
         "name": target.name, "flavor": _word("flavor", target, False),
-        "kind": _word("kind", target, False), "conditions": "、".join(order.words()),
+        "kind": _word("kind", target, False), "conditions": ", ".join(order.words()),
     }
-    return BarLine("her", line.zh.format(**in_zh), line.ja.format(**in_ja), line.emotion, order=True)
+    return BarLine("her", line.zh.format(**in_ko), line.ja.format(**in_ja), line.emotion, order=True)
 
 
 def _word(condition: Condition, drink: Drink, ja: bool) -> str:
     if condition == "flavor":
-        return _FLAVORS_JA[drink.flavor] if ja else f"{FLAVORS[drink.flavor]}的"
+        return _FLAVORS_JA[drink.flavor] if ja else _FLAVORS_KO[drink.flavor]
     if condition == "kind":
-        return _KINDS_JA[drink.kind] if ja else f"{KINDS[drink.kind]}的"
-    zh, in_ja = _EXTRAS_SAID[condition]
-    return in_ja if ja else zh
+        return _KINDS_JA[drink.kind] if ja else _KINDS_KO[drink.kind]
+    ko, in_ja = _EXTRAS_SAID[condition]
+    return in_ja if ja else ko
 
 
 def _target(

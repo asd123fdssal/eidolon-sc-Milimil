@@ -36,7 +36,10 @@ export function CycleGuide({ open, onOpenChange }: { open: string | null; onOpen
                     {part.heading && <h3 className="font-medium">{part.heading}</h3>}
                     <p>
                       {part.sentences.map((sentence, j) => (
-                        <Sentence key={j} sentence={sentence} />
+                        <Fragment key={j}>
+                          {j > 0 && " "}
+                          <Sentence sentence={sentence} />
+                        </Fragment>
                       ))}
                     </p>
                   </div>
@@ -50,26 +53,23 @@ export function CycleGuide({ open, onOpenChange }: { open: string | null; onOpen
   );
 }
 
-/** 一句话，来源放在句末标点前：「……约 5 天（NHS、中国指南）。」 */
+/** Keep each sentence's source links together after its text. */
 function Sentence({ sentence }: { sentence: GuideSentence }) {
-  const end = /[。？！]$/.test(sentence.text) ? sentence.text.slice(-1) : "";
-  const body = end ? sentence.text.slice(0, -1) : sentence.text;
   return (
     <>
-      {body}
+      {sentence.text}{" "}
       <span className="text-meta text-muted-foreground">
-        （
+        (
         {sentence.sources.map((source, i) => (
           <Fragment key={source.href}>
-            {i > 0 && "、"}
+            {i > 0 && ", "}
             <a href={source.href} target="_blank" rel="noreferrer" className="whitespace-nowrap underline underline-offset-2 hover:text-foreground">
               {source.label}
             </a>
           </Fragment>
         ))}
-        ）
+        )
       </span>
-      {end}
     </>
   );
 }

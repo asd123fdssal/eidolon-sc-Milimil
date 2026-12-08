@@ -169,7 +169,7 @@ class _Transport(httpx.AsyncHTTPTransport):
         try:
             return await super().handle_async_request(request)
         except SocksProtocolError as e:
-            raise httpx.ProxyError(f"SOCKS 代理的回复无法解析：{e}", request=request) from e
+            raise httpx.ProxyError(f"SOCKS 프록시 응답을 해석할 수 없어요. {e}", request=request) from e
 
 
 class _HTTPProxy(httpcore.AsyncHTTPProxy):
@@ -210,13 +210,13 @@ async def reach(url: str, proxy: str | None) -> None:
         async with open_client(proxy, REACH_TIMEOUT) as client:
             res = await client.get(url)
     except httpx.ProxyError as e:
-        raise Unreachable(masked(f"代理拒绝了连接：{e}", proxy)) from None
+        raise Unreachable(masked(f"프록시가 연결을 거부했어요. {e}", proxy)) from None
     except httpx.TimeoutException:
-        raise Unreachable(f"{REACH_TIMEOUT.connect:g} 秒内没有回应") from None
+        raise Unreachable(f"{REACH_TIMEOUT.connect:g}초 동안 응답이 없었어요.") from None
     except httpx.HTTPError as e:
         raise Unreachable(masked(repr(e), proxy)) from None
     if res.status_code == httpx.codes.PROXY_AUTHENTICATION_REQUIRED:
-        raise Unreachable("代理要求认证（407），请检查用户名和密码")
+        raise Unreachable("프록시 인증이 필요해요(407). 사용자 이름과 비밀번호를 확인해 주세요.")
 
 
 def masked(text: str, proxy: str | None) -> str:

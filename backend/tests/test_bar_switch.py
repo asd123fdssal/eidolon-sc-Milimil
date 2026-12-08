@@ -3,7 +3,7 @@
 starts; the admin console's「酒吧」card overrides it. `/api/bar` is for users who agreed to
 the terms (`test_consent`): off, it says only that; on, it has the drink catalog the bar
 counter and the recipe book are drawn from, without what only the model is given (the
-Japanese names, the recipe cards' descriptions), and nothing of any character's tastes."""
+Japanese names), and nothing of any character's tastes."""
 
 from dataclasses import replace
 
@@ -44,6 +44,7 @@ async def test_on_reading_gives_the_drink_catalog_without_what_only_the_model_is
     assert drinks["sugar-rush"] == {
         "id": "sugar-rush", "name": "Sugar Rush", "short_name": "Sugar Rush",
         "flavor": "sweet", "kind": "girly", "method": "mix",
+        "description": "달콤하고 가벼운 과일 맛. 이보다 더 사랑스러울 수 있을까?",
         "adelhyde": 2, "bronson_extract": 0, "powdered_delta": 1, "flanergide": 0,
         "karmotrine": "optional", "ice": False, "aged": False, "big": False, "page": 21,
     }
@@ -51,7 +52,7 @@ async def test_on_reading_gives_the_drink_catalog_without_what_only_the_model_is
     assert drinks["mulan-tea"] == {
         "id": "mulan-tea", "name": "Mulan Tea", "short_name": "Tea",
         "flavor": "sweet", "kind": "classic", "method": "bottle",
-        "description": "调味茶", "karmotrine": 0,
+        "description": "향을 더한 차", "karmotrine": 0,
     }
     assert not any("name_ja" in d for d in drinks.values())
 

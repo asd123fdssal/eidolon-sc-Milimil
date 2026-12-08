@@ -169,13 +169,13 @@ export function strippedText(row: Pick<ServiceHealth, "stripped_photos" | "strip
   if (!row.stripped_photos || !row.stripped) return null;
   const kinds = Object.entries(row.stripped)
     .map(([crossing, n]) => `${words.crossings[crossing as Crossing] ?? crossing} ${formatCount(n ?? 0)}`)
-    .join("、");
+    .join(", ");
   return words.stripped(formatCount(row.stripped_photos), kinds);
 }
 
 /** A health row named in a sentence: 「扮演角色的 LLM（自带密钥）」. */
 export function healthRowName(row: ServiceHealth): string {
-  return row.own_key ? `${serviceName(row)}（${copy.admin.dashboard.health.own}）` : serviceName(row);
+  return row.own_key ? `${serviceName(row)} (${copy.admin.dashboard.health.own})` : serviceName(row);
 }
 
 export type TurnResult = "success" | "failed" | "rejected" | "left";
@@ -455,7 +455,7 @@ export function formatFetchedAt(at: Date, now: Date = new Date()): string {
   const clock = `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
   const sameDay =
     at.getFullYear() === now.getFullYear() && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
-  return sameDay ? clock : `${at.getMonth() + 1}月${at.getDate()}日 ${clock}`;
+  return sameDay ? clock : `${at.getMonth() + 1}월 ${at.getDate()}일 ${clock}`;
 }
 
 /** How many calls are in progress now, connected or still connecting. */
@@ -472,8 +472,8 @@ const NONE = "—";
  * (or what would round up to it), in 亿 to two. */
 export function formatCount(n: number): string {
   const wan = Number((n / 10_000).toFixed(1));
-  if (Math.abs(wan) >= 10_000) return `${(n / 100_000_000).toFixed(2).replace(/\.?0+$/, "")}亿`;
-  if (Math.abs(n) >= 10_000) return `${trim(n / 10_000)}万`;
+  if (Math.abs(wan) >= 10_000) return `${(n / 100_000_000).toFixed(2).replace(/\.?0+$/, "")}억`;
+  if (Math.abs(n) >= 10_000) return `${trim(n / 10_000)}만`;
   return Math.round(n).toLocaleString("en-US");
 }
 
@@ -501,17 +501,17 @@ export function formatDuration(seconds: number | null): string {
   if (seconds === null) return NONE;
   const whole = Math.floor(seconds);
   const [hours, minutes, secs] = [Math.floor(whole / 3600), Math.floor((whole % 3600) / 60), whole % 60];
-  if (hours > 0) return minutes > 0 ? `${hours} 小时 ${minutes} 分` : `${hours} 小时`;
-  if (minutes > 0) return secs > 0 ? `${minutes} 分 ${secs} 秒` : `${minutes} 分`;
-  return `${secs} 秒`;
+  if (hours > 0) return minutes > 0 ? `${hours}시간 ${minutes}분` : `${hours}시간`;
+  if (minutes > 0) return secs > 0 ? `${minutes}분 ${secs}초` : `${minutes}분`;
+  return `${secs}초`;
 }
 
 /** A stretch of the call duration distribution, from `from` up to `to` seconds (null: no
  * end), in whole minutes. */
 export function durationRange(from: number, to: number | null): string {
-  if (to === null) return `${from / 60} 分钟以上`;
-  if (from === 0) return `${to / 60} 分钟以内`;
-  return `${from / 60}–${to / 60} 分钟`;
+  if (to === null) return `${from / 60}분 이상`;
+  if (from === 0) return `${to / 60}분 이내`;
+  return `${from / 60}–${to / 60}분`;
 }
 
 function trim(value: number): string {
@@ -533,7 +533,7 @@ export function healthStatus(row: Pick<ServiceHealth, "calls" | "error_rate">): 
 export function formatUsage(usage: Usage[], unknown: number): string {
   const parts = usage.map(({ unit, input, output }) => formatAmount(unit, input, output));
   if (unknown > 0) parts.push(copy.admin.usage.unknown(formatCount(unknown)));
-  return parts.join("；") || NONE;
+  return parts.join(" · ") || NONE;
 }
 
 /** 计费单位的叫法：tokens、字节、秒；后端的单位名原样传来，这里统一译出。 */
@@ -553,7 +553,7 @@ export function formatAmount(unit: string, input: number | null, output: number 
 export function stretchLabel(start: string, bucket: Bucket): string {
   const at = new Date(start);
   const hour = `${String(at.getHours()).padStart(2, "0")}:00`;
-  const day = `${at.getMonth() + 1}月${at.getDate()}日`;
+  const day = `${at.getMonth() + 1}월 ${at.getDate()}일`;
   if (bucket === "day") return day;
   if (bucket === "6h") return at.getHours() === 0 ? day : hour;
   return hour;
@@ -562,7 +562,7 @@ export function stretchLabel(start: string, bucket: Bucket): string {
 /** The whole stretch, for its tooltip: "10月7日 14:00–15:00", or the day. */
 export function stretchSpan(start: string, bucket: Bucket): string {
   const at = new Date(start);
-  const day = `${at.getMonth() + 1}月${at.getDate()}日`;
+  const day = `${at.getMonth() + 1}월 ${at.getDate()}일`;
   if (bucket === "day") return day;
   const hours = bucket === "6h" ? 6 : 1;
   const end = (at.getHours() + hours) % 24;
@@ -599,7 +599,7 @@ export function axisLabels(starts: string[], bucket: Bucket, labelled: Set<numbe
       continue;
     }
     const at = new Date(starts[i]);
-    const day = `${at.getMonth() + 1}月${at.getDate()}日`;
+    const day = `${at.getMonth() + 1}월 ${at.getDate()}일`;
     labels.set(i, day === lastDay ? `${String(at.getHours()).padStart(2, "0")}:00` : day);
     lastDay = day;
   }

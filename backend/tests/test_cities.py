@@ -69,7 +69,7 @@ async def test_cities_are_found_by_name_on_the_deployers_account_signed_with_its
     assert res.json() == {"cities": [city_of(HARBIN)]}
     [(path, query, auth)] = qweather.requests
     assert path == "/geo/v2/city/lookup"
-    assert query == {"location": "哈尔滨", "lang": "zh", "number": "10"}
+    assert query == {"location": "哈尔滨", "lang": "ko", "number": "10"}
     payload = checked_token(auth, settings)
     assert payload["sub"] == "PROJ0001" and payload["iss"] == "Q000000001"
     assert payload["iat"] == int(NOON.timestamp()) - 30
@@ -87,7 +87,7 @@ async def test_the_city_nearest_the_browsers_spot_is_found_its_spot_kept_nowhere
     )
 
     assert res.json() == {"city": city_of(DONGCHENG)}
-    assert qweather.lookups() == [{"location": "116.41,39.92", "lang": "zh", "number": "10"}]
+    assert qweather.lookups() == [{"location": "116.41,39.92", "lang": "ko", "number": "10"}]
 
 
 async def test_none_found_is_no_city(make_client: ClientFactory):
@@ -161,7 +161,7 @@ async def test_the_city_moves_with_the_profile_in_a_data_package(
 
     package = await export(here, "profile")
     _, manifest, data = unzipped(package)
-    assert manifest["format"] == 5
+    assert manifest["format"] == 6
     assert data["profile"]["city"] == city_of(DONGCHENG)
     there = other_deployment(make_client, settings, tmp_path)
     assert (await import_package(there, package, "profile")).status_code == 200
@@ -246,7 +246,7 @@ async def test_an_account_qweather_refuses_is_not_kept(
     )
 
     assert res.status_code == 422
-    assert "试调失败" in res.json()["detail"] and "401" in res.json()["detail"]
+    assert "테스트에 실패" in res.json()["detail"] and "401" in res.json()["detail"]
     assert (await client.get("/api/admin/config")).json()["qweather"]["status"] == "env"
 
 
@@ -260,7 +260,7 @@ async def test_a_private_key_that_is_none_is_refused_before_anything_is_asked(
         "/api/admin/config/qweather", json=changed_account(settings, "not-a-key-at-all")
     )
 
-    assert res.status_code == 422 and "私钥" in res.json()["detail"]
+    assert res.status_code == 422 and "개인 키" in res.json()["detail"]
     assert qweather.requests == []
 
 

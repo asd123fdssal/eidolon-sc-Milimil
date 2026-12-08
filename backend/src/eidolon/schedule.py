@@ -118,6 +118,7 @@ SLOT_HOURS = 6
 """How long a slot is; the first begins at this hour too, the hours before in none."""
 
 SLOT_NAMES: dict[Slot, str] = {"morning": "上午", "afternoon": "下午", "evening": "晚上"}
+SLOT_LABELS: dict[Slot, str] = {"morning": "오전", "afternoon": "오후", "evening": "저녁"}
 
 When = Literal["past", "now", "future"]
 
@@ -125,14 +126,14 @@ T = TypeVar("T")
 
 # Why a job cannot be placed where asked: the browser's own reasons (`why_not`), then the
 # server's alone.
-WHOLE_DAY_FROM_MORNING = "一整天的工作只能从上午排"
-NO_ROOM_THAT_DAY = "当天排不下"
-PAST = "已经过了"
-UNDER_WAY = "正在进行"
-TAKEN = "格子里有别的工作"
-NOT_PUBLISHED = "这一周的工作还没有发布"
-NOT_THIS_WEEK = "这项工作不在这一周"
-ALREADY_SAVED = "这项工作已经保存过了"
+WHOLE_DAY_FROM_MORNING = "종일 일정은 오전부터 배정해 주세요."
+NO_ROOM_THAT_DAY = "이날은 일정을 배정할 시간이 부족해요."
+PAST = "이미 지난 시간이에요."
+UNDER_WAY = "이미 일정이 진행 중이에요."
+TAKEN = "이 시간에는 다른 일정이 있어요."
+NOT_PUBLISHED = "이번 주 일정이 아직 공개되지 않았어요."
+NOT_THIS_WEEK = "이번 주에 배정할 수 있는 일정이 아니에요."
+ALREADY_SAVED = "이미 저장한 일정이에요."
 
 _WEEKDAYS = "一二三四五六日"
 _DAYS_FROM_TODAY = {-2: "前天", -1: "昨天", 0: "今天", 1: "明天", 2: "后天"}
@@ -155,7 +156,7 @@ class ScheduleClosed(Exception):
     """The deployment has schedules off: none can be saved."""
 
     def __init__(self) -> None:
-        super().__init__("日程暂时没有开放")
+        super().__init__("지금은 일정 기능을 사용할 수 없어요.")
 
 
 @dataclass(frozen=True)
@@ -428,7 +429,7 @@ def why_not(
             case "now":
                 return UNDER_WAY
         if job.slots is not None and SLOTS[s] not in job.slots:
-            return f"只能排在{_joined([SLOT_NAMES[n] for n in job.slots])}"
+            return f"배정 가능한 시간대: {', '.join(SLOT_LABELS[n] for n in job.slots)}"
         if taken(day, s):
             return TAKEN
     return None
@@ -480,10 +481,6 @@ def _slots_named(slot: int, length: int) -> str:
     return first if length == 1 else f"{first}到{last}"
 
 
-def _joined(names: list[str]) -> str:
-    return names[0] if len(names) == 1 else "、".join(names[:-1]) + "和" + names[-1]
-
-
 class Schedules:
     """Each week's jobs and every producer's schedule, kept in the database."""
 
@@ -504,7 +501,7 @@ class Schedules:
         self._is_on = is_on
         self._idols = list(idols)
         self._job_list = list(job_list)
-        self._places = {j.id: j.places for j in job_list}
+        self._listed = {j.id: j for j in job_list}
         self._affinities = affinities
         db.prepare(_open)
 
@@ -551,10 +548,11 @@ class Schedules:
         ).fetchall()
         done: list[DayJob] = []
         for *fields, listed_id, week, weekday, slot in rows:
-            job = _job(*fields)
+            job = self._job(*fields, listed_id)
             at = done_at(date.fromisoformat(week), weekday, slot, job.length, timezone)
             if tokyo_date(at) == day:
-                done.append(DayJob(job, at, self._places.get(listed_id)))
+                listed = self._listed.get(listed_id)
+                done.append(DayJob(job, at, listed.places if listed else None))
         by_character: dict[str, list[DayJob]] = {}
         for each in sorted(done, key=lambda d: d.done_at):
             by_character.setdefault(each.job.character_id, []).append(each)
@@ -624,7 +622,7 @@ class Schedules:
         counts from it."""
         timezone, local = _local(db, user_id, device_timezone, now)
         this_week = monday_of(local.date())
-        jobs = {j.id: j for j in (_jobs(db, week) or [])}
+        jobs = {j.id: j for j in self._jobs(db, week)}
         for placement in _placements(db, user_id, week):
             if placement.job_id not in job_ids:
                 continue
@@ -673,7 +671,7 @@ class Schedules:
         for step in range(OPEN_WEEKS):
             week = this_week + timedelta(days=DAYS * step)
             published = this_open and (step == 0 or now >= opens_at(week))
-            jobs = _jobs(db, week) if published else []
+            jobs = self._jobs(db, week) if published else []
             if published and not jobs:
                 if not writing:
                     return None
@@ -713,7 +711,7 @@ class Schedules:
             return None
         rows = db.execute(
             "SELECT j.id, j.character_id, j.name, j.note, j.category, j.length, j.slots,"
-            " p.week, p.day, p.slot FROM schedule_placements p"
+            " j.listed_id, p.week, p.day, p.slot FROM schedule_placements p"
             " JOIN weekly_jobs j ON j.id = p.job_id"
             " WHERE p.user_id = ? AND j.character_id = ? AND p.week IN (?, ?)"
             " ORDER BY p.week, p.day, p.slot",
@@ -721,7 +719,7 @@ class Schedules:
              (this_week + timedelta(days=DAYS)).isoformat()),
         ).fetchall()
         return HerSchedule(local, this_week, [
-            HerJob(_job(*job), date.fromisoformat(week), day, slot)
+            HerJob(self._job(*job), date.fromisoformat(week), day, slot)
             for *job, week, day, slot in rows
         ])
 
@@ -779,7 +777,37 @@ class Schedules:
                 for n, (idol, j) in enumerate(drawn)
             ],
         )
-        return _jobs(db, week)
+        return self._jobs(db, week)
+
+    def _jobs(self, db: sqlite3.Connection, week: date) -> list[Job]:
+        """The week's published snapshots, in their original order."""
+        rows = db.execute(
+            "SELECT id, character_id, name, note, category, length, slots, listed_id"
+            " FROM weekly_jobs WHERE week = ? ORDER BY position",
+            (week.isoformat(),),
+        )
+        return [self._job(*row) for row in rows]
+
+    def _job(
+        self,
+        id: str,
+        character_id: str,
+        name: str,
+        note: str,
+        category: Category,
+        length: int,
+        slots: str | None,
+        listed_id: str,
+    ) -> Job:
+        """Localize only known legacy text. Keep all scheduling fields from the snapshot."""
+        listed = self._listed.get(listed_id)
+        if listed is not None:
+            if name == listed.legacy_name:
+                name = listed.name
+            if note == listed.legacy_note:
+                note = listed.note
+        kept = None if slots is None else tuple(json.loads(slots))
+        return Job(id, character_id, name, note, category, length, kept)
 
     def _save(
         self,
@@ -795,7 +823,7 @@ class Schedules:
         # Open from the Monday of this week, not of its own, as the page reads them.
         published = week <= this_week or now >= opens_at(week)
         # Saved into before anyone read it, the week is drawn here.
-        jobs = {j.id: j for j in (_jobs(db, week) or self._draw(db, week))} if published else {}
+        jobs = {j.id: j for j in (self._jobs(db, week) or self._draw(db, week))} if published else {}
         placed = {p.job_id: p for p in _placements(db, user_id, week)}
         taken = {cell for p in placed.values() for cell in _cells(p, jobs[p.job_id])}
         saved: list[Placement] = []
@@ -859,30 +887,6 @@ def _cells(placement: Placement, job: Job) -> list[tuple[int, int]]:
 
 def _open(db: sqlite3.Connection) -> None:
     db.executescript(_SCHEMA)
-
-
-def _jobs(db: sqlite3.Connection, week: date) -> list[Job]:
-    """`week`'s jobs as drawn, in order; none if not drawn yet."""
-    rows = db.execute(
-        "SELECT id, character_id, name, note, category, length, slots FROM weekly_jobs"
-        " WHERE week = ? ORDER BY position",
-        (week.isoformat(),),
-    ).fetchall()
-    return [_job(*row) for row in rows]
-
-
-def _job(
-    id: str,
-    character_id: str,
-    name: str,
-    note: str,
-    category: Category,
-    length: int,
-    slots: str | None,
-) -> Job:
-    """A job as `weekly_jobs` keeps it."""
-    kept = None if slots is None else tuple(json.loads(slots))
-    return Job(id, character_id, name, note, category, length, kept)
 
 
 def _placements(db: sqlite3.Connection, user_id: str, week: date) -> list[Placement]:

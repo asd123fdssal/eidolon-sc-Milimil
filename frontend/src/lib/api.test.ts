@@ -65,17 +65,19 @@ describe("json: the backend's reason for a failure", () => {
     expect(error.message).toBe("内容不能为空");
 
     // A problem's message that has no prefix is kept as it is.
-    expect((await failure(422, { detail: [{ msg: "Field required" }] })).message).toBe("Field required");
+    expect((await failure(422, { detail: [{ msg: "Field required" }] })).message).toBe("필수 항목을 입력해 주세요.");
+    const bounded = { loc: ["body", "count"], type: "less_than_equal", ctx: { le: 5 }, msg: "Input should be less than or equal to 5" };
+    expect((await failure(422, { detail: [bounded] })).message).toBe("count: 5 이하의 값을 입력해 주세요.");
   });
 
   it("falls back to the status when the backend gives no reason", async () => {
-    expect((await failure(500, {})).message).toBe("请求失败（500）");
-    expect((await failure(502, { detail: [] })).message).toBe("请求失败（502）");
+    expect((await failure(500, {})).message).toBe("요청에 실패했어요 (HTTP 500).");
+    expect((await failure(502, { detail: [] })).message).toBe("요청에 실패했어요 (HTTP 502).");
   });
 
   it("falls back to the status when the body is not JSON", async () => {
     const res = new Response("Bad Gateway", { status: 502 });
-    await expect(json(res)).rejects.toThrow(new ApiError("请求失败（502）", 502));
+    await expect(json(res)).rejects.toThrow(new ApiError("요청에 실패했어요 (HTTP 502).", 502));
   });
 });
 
@@ -93,32 +95,32 @@ describe("json: over the hourly limit", () => {
   it("says when the user can go on, rounded up to the minute", async () => {
     now(new Date(2026, 8, 27, 14, 0, 0));
     const retryAt = new Date(2026, 8, 27, 14, 37, 12).toISOString();
-    const error = await failure(429, { detail: "本小时的对话次数已用完", retry_at: retryAt });
-    expect(error.message).toBe("本小时的对话次数已用完，14:38 之后可以再用。");
+    const error = await failure(429, { detail: "시간당 대화 횟수를 모두 사용했어요.", retry_at: retryAt });
+    expect(error.message).toBe("시간당 대화 횟수를 모두 사용했어요. 오후 02:38부터 다시 이용할 수 있어요.");
   });
 
   it("does not round a time already on the minute", async () => {
     now(new Date(2026, 8, 27, 14, 0, 0));
     const retryAt = new Date(2026, 8, 27, 14, 37, 0).toISOString();
-    const error = await failure(429, { detail: "本小时的通话次数已用完", retry_at: retryAt });
-    expect(error.message).toBe("本小时的通话次数已用完，14:37 之后可以再用。");
+    const error = await failure(429, { detail: "시간당 통화 횟수를 모두 사용했어요.", retry_at: retryAt });
+    expect(error.message).toBe("시간당 통화 횟수를 모두 사용했어요. 오후 02:37부터 다시 이용할 수 있어요.");
   });
 
   it("says the day when that is not today", async () => {
     now(new Date(2026, 8, 27, 23, 30, 0));
     const retryAt = new Date(2026, 8, 28, 0, 29, 30).toISOString();
-    const error = await failure(429, { detail: "本小时的对话次数已用完", retry_at: retryAt });
-    expect(error.message).toBe("本小时的对话次数已用完，9月28日 00:30 之后可以再用。");
+    const error = await failure(429, { detail: "시간당 대화 횟수를 모두 사용했어요.", retry_at: retryAt });
+    expect(error.message).toBe("시간당 대화 횟수를 모두 사용했어요. 9월 28일 오전 12:30부터 다시 이용할 수 있어요.");
   });
 
   it("asks the user to try later when the backend does not say when", async () => {
-    const error = await failure(429, { detail: "本小时的对话次数已用完" });
-    expect(error.message).toBe("本小时的对话次数已用完，请稍后再试。");
+    const error = await failure(429, { detail: "시간당 대화 횟수를 모두 사용했어요." });
+    expect(error.message).toBe("시간당 대화 횟수를 모두 사용했어요. 잠시 후 다시 시도해 주세요.");
   });
 
   it("says no more when there is no time to wait for: a user on their own keys only", async () => {
-    const error = await failure(429, { detail: "你的文字对话只能用自带密钥，可以在设置里填写", retry_at: null });
-    expect(error.message).toBe("你的文字对话只能用自带密钥，可以在设置里填写。");
+    const error = await failure(429, { detail: "텍스트 대화에는 개인 API 키가 필요해요. 설정에서 입력해 주세요.", retry_at: null });
+    expect(error.message).toBe("텍스트 대화에는 개인 API 키가 필요해요. 설정에서 입력해 주세요.");
   });
 });
 
@@ -126,7 +128,7 @@ describe("json: refused while she is in a cooldown", () => {
   it("says until when, told apart from the limit's 429", async () => {
     const until = "2026-10-14T06:30:00+00:00";
     const error = await failure(409, { detail: "她现在不想说话，晚些时候再来吧", cooldown_until: until });
-    const over = await failure(429, { detail: "本小时的对话次数已用完", retry_at: until });
+    const over = await failure(429, { detail: "시간당 대화 횟수를 모두 사용했어요.", retry_at: until });
 
     expect(error).toMatchObject({ status: 409, cooldownUntil: until });
     expect(over.cooldownUntil).toBeNull();
@@ -226,9 +228,9 @@ describe("sendTurn", () => {
   it("throws the backend's reason when the turn is refused", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => Response.json({ detail: "本小时的对话次数已用完" }, { status: 429 })),
+      vi.fn(async () => Response.json({ detail: "시간당 대화 횟수를 모두 사용했어요." }, { status: 429 })),
     );
-    await expect(events("c1", "hi")).rejects.toThrow("本小时的对话次数已用完，请稍后再试。");
+    await expect(events("c1", "hi")).rejects.toThrow("시간당 대화 횟수를 모두 사용했어요. 잠시 후 다시 시도해 주세요.");
   });
 });
 

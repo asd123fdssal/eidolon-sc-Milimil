@@ -64,7 +64,7 @@ REGION_URLS: dict[BailianRegion, str] = {
 """Where each region's recognition is, in the order a key is tried in. The old domains,
 without a WorkspaceId; Singapore's is to be retired some day (ADR-0010)."""
 
-REGION_NAMES: dict[BailianRegion, str] = {"beijing": "北京", "singapore": "新加坡"}
+REGION_NAMES: dict[BailianRegion, str] = {"beijing": "베이징", "singapore": "싱가포르"}
 
 SAMPLE_RATE = 16000
 PACKET_BYTES = SAMPLE_RATE * 2 // 10
@@ -138,7 +138,7 @@ async def find_region(api_key: str, model: str, proxy: str | None = None) -> Bai
     except _Refused as e:
         raise BailianCheckFailed(str(e)) from None
     except (OSError, TimeoutError, WebSocketException) as e:
-        raise BailianCheckFailed(f"连不上阿里云百炼：{e!r}") from None
+        raise BailianCheckFailed(f"Alibaba Cloud Bailian에 연결하지 못했어요. {e!r}") from None
     try:  # the key works: how the task ends is no matter
         await websocket.send(_finish_task_message(task_id))
         async with asyncio.timeout(FINISH_TIMEOUT):
@@ -372,9 +372,9 @@ async def _start_task(
             await websocket.close()
             raise
         return websocket, task_id, region
-    names = "、".join(REGION_NAMES[region] for region, _ in refused)
-    statuses = "、".join(sorted({str(status) for _, status in refused}))
-    raise _Refused(f"key 无效，{names}地域都不接受（HTTP {statuses}）")
+    names = ", ".join(REGION_NAMES[region] for region, _ in refused)
+    statuses = ", ".join(sorted({str(status) for _, status in refused}))
+    raise _Refused(f"API 키가 유효하지 않아요. {names} 리전에서 인증을 거부했어요(HTTP {statuses}).")
 
 
 async def _run_task(websocket: ClientConnection, model: str, hot_words: Sequence[str]) -> str:
@@ -402,8 +402,8 @@ async def _run_task(websocket: ClientConnection, model: str, hot_words: Sequence
                 return task_id
             if header.get("event") == "task-failed":
                 raise _Refused(
-                    f"启动不了 {model} 的识别任务（{_failure(header)}）；"
-                    f"如果还没开通这个模型，去阿里云百炼控制台开通 {model}"
+                    f"{model} 음성 인식을 시작하지 못했어요({_failure(header)}). "
+                    f"모델을 아직 활성화하지 않았다면 Alibaba Cloud Bailian 콘솔에서 {model} 모델을 활성화해 주세요."
                 )
 
 
@@ -426,7 +426,7 @@ def _finish_task_message(task_id: str) -> str:
 
 def _failure(header: dict) -> str:
     """Why a task failed, as its `task-failed` says."""
-    return f"{header.get('error_code')}：{header.get('error_message')}"
+    return f"{header.get('error_code')}: {header.get('error_message')}"
 
 
 def _event(message: str | bytes) -> dict:

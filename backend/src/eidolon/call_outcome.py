@@ -246,11 +246,11 @@ class CallOutcome:
             return None
         self._failed_to_connect = self._recorded == 0
         if own_service is not None:
-            message = OwnKeyFailed(own_service, "通话已结束", stt_provider).message
+            message = OwnKeyFailed(own_service, "통화가 끝났어요.", stt_provider).message
             return self._tell("own_key", message)
         if self._failed_to_connect:
-            return self._tell("not_connected", "语音服务出了故障，通话没能接通")
-        return self._tell("dropped", "语音服务出了故障，通话中断了")
+            return self._tell("not_connected", "음성 서비스에 문제가 생겨 통화를 연결하지 못했어요.")
+        return self._tell("dropped", "음성 서비스에 문제가 생겨 통화가 끊겼어요.")
 
     def she_hangs_up(self) -> Ending | None:
         """Whether she hangs up after the turn recorded last: if so, why, and the `ended`
@@ -260,15 +260,15 @@ class CallOutcome:
         recorded = self._hanging_up
         if recorded is None:
             return None
-        why = "她挂断了电话"
+        why = "아이돌이 전화를 끊었어요."
         if self._told:
             return Ending(why, None, by_her=True)
         until = recorded.cooldown_until
         if recorded.hangs_up == "cooldown" and until is not None:
-            message = self._tell("cooldown", f"{why}。")
+            message = self._tell("cooldown", why)
             message["cooldown_until"] = until.isoformat()
         else:
-            message = self._tell("she_hung_up", f"{why}。")
+            message = self._tell("she_hung_up", why)
         return Ending(why, message, by_her=True)
 
     def limit_reached(self) -> Ending | None:
@@ -278,14 +278,14 @@ class CallOutcome:
         duration, turns = self._limits.duration, self._limits.turns
         reason: EndReason
         if self._time_up and duration is not None:
-            reason, why = "duration_limit", f"这次通话已经满 {duration / timedelta(minutes=1):g} 分钟了"
+            reason, why = "duration_limit", f"통화 시간 한도인 {duration / timedelta(minutes=1):g}분에 도달했어요."
         elif turns is not None and self._recorded >= turns:
-            reason, why = "turn_limit", f"这次通话已经说了 {self._recorded} 轮了"
+            reason, why = "turn_limit", f"한 번의 통화에서 허용되는 대화 {self._recorded}회를 모두 사용했어요."
         else:
             return None
         if self._told:
             return Ending(why, None)
-        return Ending(why, self._tell(reason, f"{why}，先挂断啦。想接着聊可以重新拨打。"))
+        return Ending(why, self._tell(reason, f"{why} 통화를 종료했어요. 계속 이야기하려면 다시 걸어 주세요."))
 
     async def settle(self) -> None:
         """The call is over, however it ended: settle it, once, any turn still open first."""

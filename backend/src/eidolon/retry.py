@@ -53,11 +53,11 @@ async def answered(
         async with asyncio.timeout(timeout):
             yield
     except TimeoutError as e:
-        raise error(f"{service} {timeout:g} 秒内没有回应", transient=True) from e
+        raise error(f"{service}에서 {timeout:g}초 동안 응답이 없었어요.", transient=True) from e
     except httpx.TransportError as e:
-        raise error(f"无法连接{service}：{e!r}", transient=True) from e
+        raise error(f"{service}에 연결하지 못했어요. {e!r}", transient=True) from e
     except httpx.HTTPError as e:  # too many redirects, say: no better asked again
-        raise error(f"无法连接{service}：{e!r}") from e
+        raise error(f"{service}에 연결하지 못했어요. {e!r}") from e
 
 
 async def retry_once(attempt: Callable[[], Awaitable[T]]) -> T:

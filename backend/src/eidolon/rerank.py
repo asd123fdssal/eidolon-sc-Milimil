@@ -109,7 +109,7 @@ class SiliconFlowReranker:
     async def _rerank(
         self, query: str, documents: Sequence[str], top_n: int
     ) -> list[tuple[int, float]]:
-        async with answered("重排服务", self._timeout, RerankError):
+        async with answered("검색 결과 재정렬 서비스", self._timeout, RerankError):
             res = await self._client.post(
                 self._url,
                 json={
@@ -123,7 +123,7 @@ class SiliconFlowReranker:
             )
         if res.status_code >= 400:
             raise RerankError(
-                f"重排服务返回 {res.status_code}: {res.text[:500]}",
+                f"검색 결과 재정렬 서비스 응답 {res.status_code}: {res.text[:500]}",
                 transient=transient_status(res.status_code),
             )
         try:
@@ -131,9 +131,9 @@ class SiliconFlowReranker:
             results = sorted(body["results"], key=lambda r: -r["relevance_score"])
             ranked = [(int(r["index"]), float(r["relevance_score"])) for r in results]
         except (ValueError, KeyError, TypeError) as e:
-            raise RerankError(f"重排服务的返回无法解析（{len(res.text)} 字）") from e
+            raise RerankError(f"검색 결과 재정렬 서비스 응답을 해석할 수 없어요({len(res.text)}자).") from e
         if any(not 0 <= i < len(documents) for i, _ in ranked):
-            raise RerankError(f"重排服务返回了不存在的文档编号：{[i for i, _ in ranked]}")
+            raise RerankError(f"검색 결과 재정렬 서비스가 존재하지 않는 문서 번호를 반환했어요: {[i for i, _ in ranked]}")
         tokens = ((body.get("meta") or {}).get("tokens") or {}).get("input_tokens")
         if isinstance(tokens, int):
             bill("tokens", tokens)

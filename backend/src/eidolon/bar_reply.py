@@ -1,17 +1,17 @@
 """What the chat model writes of a visit (GLOSSARY.md「光顾」), and its streaming parser.
 
-The model writes a visit a line at a time, hers in Japanese with its Chinese subtitle and
-how she looks saying it, the producer's in Chinese only (ADR-0001), as the text turns' reply
+The model writes a visit a line at a time, hers in Japanese with its Korean subtitle and
+how she looks saying it, the producer's in Korean only, as the text turns' reply
 format has it but with who says each:
 
-    <her emotion="happy"><ja>いらっしゃい……じゃなくて、こんばんは。</ja><zh>欢迎……不对，晚上好。</zh></her>
-    <producer>今天也辛苦了。</producer>
-    <her emotion="calm" order="true"><ja>シュガーラッシュをお願い。</ja><zh>请给我一杯 Sugar Rush。</zh></her>
+    <her emotion="happy"><ja>いらっしゃい……じゃなくて、こんばんは。</ja><zh>어서 오세요… 아, 아니지. 안녕하세요.</zh></her>
+    <producer>오늘도 수고했어요.</producer>
+    <her emotion="calm" order="true"><ja>シュガーラッシュをお願い。</ja><zh>Sugar Rush 한 잔 주세요.</zh></her>
 
 The line she orders in is marked `order="true"`. The parser hands over each line as soon as
 it closes, so the first lines reach the browser before the rest is written. It forgives what
 it can: her line without a subtitle has its Japanese for one; one without Japanese is left
-out, as is the producer's without words or in Japanese (kana, but no Chinese naming her in kana), so the
+out, as is the producer's without words or in Japanese (kana in a Korean name or quote are fine), so the
 calls after it do not take after it; the producer's written with a subtitle as hers are is his
 subtitle alone; an emotion not of the seven is calm; whatever is
 written outside the lines is left out. A line left open as the stream ends is taken as
@@ -30,6 +30,7 @@ _OPENING = re.compile(r"<(her|producer)\b([^>]*)>")
 _ATTRIBUTE = re.compile(r'(\w+)\s*=\s*"([^"]*)"')
 _STARTS = ("<her", "<producer")
 _KANA = re.compile(r"[ぁ-ゖァ-ヺ]")
+_HANGUL = re.compile(r"[가-힣ㄱ-ㅎㅏ-ㅣᄀ-ᇿ]")
 _QUOTED = re.compile(r"「[^」]*」")
 _CHINESE = re.compile(r"[了吗呢吧么这们你没说个还对时过让给为样什怎很晚]")
 """Characters Chinese writes often and Japanese hardly ever."""
@@ -37,8 +38,8 @@ _CHINESE = re.compile(r"[了吗呢吧么这们你没说个还对时过让给为�
 
 @dataclass(frozen=True)
 class BarLine:
-    """One line of a visit: hers, in Japanese with its Chinese subtitle, or the producer's,
-    in Chinese only (`ja` empty)."""
+    """Her Japanese line with a Korean subtitle, or the producer's Korean line (`ja` empty).
+    The `zh` field and tag are part of the existing wire format."""
 
     speaker: Speaker
     zh: str
@@ -127,10 +128,12 @@ def _line(speaker: str, attributes: str, inside: str) -> BarLine | None:
 
 
 def _japanese(text: str) -> bool:
-    """Whether `text` is written in Japanese: has kana but in what it quotes in 「」, and none
-    of the characters only Chinese writes often, as a Chinese line naming her in kana has."""
+    """Distinguish spoken Japanese from a localized line containing a name or quotation."""
     unquoted = _QUOTED.sub("", text)
-    return _KANA.search(unquoted) is not None and _CHINESE.search(unquoted) is None
+    return (
+        _KANA.search(unquoted) is not None
+        and _HANGUL.search(unquoted) is None and _CHINESE.search(unquoted) is None
+    )
 
 
 def _within(text: str, tag: str) -> str:

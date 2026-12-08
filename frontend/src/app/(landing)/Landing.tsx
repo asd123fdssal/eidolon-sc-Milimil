@@ -82,7 +82,7 @@ export function Landing({
             <StaticLight lights={lights} />
             {lights.length > 0 && (
               <div className="lp-act1-copy" data-lp-find="act1">
-                <p className="lp-act1-name" lang="ja" aria-hidden>
+                <p className="lp-act1-name" lang="ko" aria-hidden>
                   {t.act1.name}
                 </p>
                 <div>

@@ -179,7 +179,7 @@ async def test_what_cannot_be_given_is_refused_changing_nothing(
     no_one = await give(client, "cake", character="nobody")
 
     assert [none_left.status_code, no_such_gift.status_code, no_one.status_code] == [409, 409, 404]
-    assert none_left.json()["detail"] == "已经没有了"
+    assert none_left.json()["detail"] == "남은 선물이 없어요."
     assert (await status(client)).json()["tier"] == "trust"
     assert await backpack(client) == {}
 

@@ -109,10 +109,10 @@ class ResponsesLLM:
                 if (call := calls.get(event.get("output_index", -1))) is not None:
                     call["arguments"] += event.get("delta") or ""
             elif kind == "error":
-                raise LLMError(f"模型在流式输出中报错: {event.get('message') or event}")
+                raise LLMError(f"모델이 스트리밍 중 오류를 반환했어요. {event.get('message') or event}")
             elif kind == "response.failed":
                 error = (event.get("response") or {}).get("error") or event
-                raise LLMError(f"模型生成失败: {error}")
+                raise LLMError(f"모델이 응답을 생성하지 못했어요. {error}")
             elif kind == "response.incomplete":
                 details = (event.get("response") or {}).get("incomplete_details")
                 log.warning("the model's reply is incomplete: %s", details)

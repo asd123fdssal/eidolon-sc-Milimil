@@ -159,17 +159,17 @@ def checked_proxy_url(url: str) -> str:
     user and password, nothing else. Raises ValueError saying what is wrong."""
     url = url.strip()
     parts = urlsplit(url)
-    example = "比如 http://127.0.0.1:7890 或 socks5://127.0.0.1:7891"
+    example = "예: http://127.0.0.1:7890 또는 socks5://127.0.0.1:7891"
     if parts.scheme not in PROXY_SCHEMES:
-        raise ValueError(f"代理地址要以 {'、'.join(s + '://' for s in PROXY_SCHEMES)} 开头，{example}")
+        raise ValueError(f"프록시 주소는 다음 중 하나로 시작해야 해요: {', '.join(s + '://' for s in PROXY_SCHEMES)}. {example}")
     try:
         port = parts.port
     except ValueError:
-        raise ValueError(f"代理地址的端口不对，{example}") from None
+        raise ValueError(f"프록시 포트가 올바르지 않아요. {example}") from None
     if not parts.hostname or port is None:
-        raise ValueError(f"代理地址要写明主机和端口，{example}")
+        raise ValueError(f"프록시 주소에 호스트와 포트를 모두 입력해 주세요. {example}")
     if parts.path not in ("", "/") or parts.query or parts.fragment:
-        raise ValueError(f"代理地址只写协议、主机和端口（可以带用户名和密码），不带路径，{example}")
+        raise ValueError(f"프록시 주소에는 프로토콜, 호스트, 포트만 입력해 주세요. 사용자 이름과 비밀번호는 포함할 수 있어요. 경로는 제외하세요. {example}")
     return urlunsplit(parts._replace(path=""))
 
 
@@ -227,7 +227,7 @@ DEFAULT_JEV_MODEL = "typesafe/jev-1.13"
 """Pinned: a new Jev changes which turns retrieve, so moving to one is a choice, checked
 in a real conversation."""
 
-JudgeProvider = Literal["jev", "cloudflare", "bailian"]
+JudgeProvider = Literal["jev", "cloudflare", "bailian", "local"]
 """The services the judge model may be: Jev through a System One endpoint, Cloudflare's
 Clef on Workers AI, or Alibaba Cloud Model Studio's decision model."""
 
@@ -299,13 +299,13 @@ all; sent as each protocol writes it, whatever the model makes of it (ADR-0019).
 REASONING_EFFORTS: tuple[ReasoningEffort, ...] = get_args(ReasoningEffort)
 
 EFFORT_NAMES: dict[ReasoningEffort, str] = {
-    "none": "关闭",
-    "minimal": "极低",
-    "low": "低",
-    "medium": "中",
-    "high": "高",
-    "xhigh": "极高",
-    "max": "最高",
+    "none": "끄기",
+    "minimal": "매우 낮음",
+    "low": "낮음",
+    "medium": "중간",
+    "high": "높음",
+    "xhigh": "매우 높음",
+    "max": "최대",
 }
 
 NOT_ON_ANTHROPIC: frozenset[ReasoningEffort] = frozenset({"minimal"})
@@ -318,7 +318,7 @@ EXTRA_BODY_REFUSED = (
 """What an extra request body may not set: the adapters write these to make the request."""
 
 
-NOT_AN_ADDRESS = "接口地址不是一个网址，应该像 https://api.example.com/v1 这样"
+NOT_AN_ADDRESS = "올바른 API 주소를 입력해 주세요. 예: https://api.example.com/v1"
 
 
 def checked_base_url(value: str) -> str:
@@ -342,19 +342,19 @@ def checked_extra_body(value: object) -> dict[str, Any]:
     saying why it is not one: it must be a JSON object, and not set what makes the
     request (`EXTRA_BODY_REFUSED`). What it sets of thinking is up to the deployer."""
     if not isinstance(value, dict):
-        raise ValueError("额外请求参数需要是一个 JSON 对象，例如 {\"enable_thinking\": false}")
+        raise ValueError("추가 요청 매개변수는 JSON 객체여야 해요. 예: {\"enable_thinking\": false}")
     if refused := [key for key in EXTRA_BODY_REFUSED if key in value]:
         keys = "、".join(f"「{key}」" for key in refused)
-        raise ValueError(f"额外请求参数不能包含 {keys}：这些由服务器生成，改了会弄坏请求")
+        raise ValueError(f"서버가 생성하는 필드는 추가 요청 매개변수에 넣을 수 없어요: {keys}")
     return value
 
 
 def effort_problem(effort: object, protocol: str) -> str | None:
     """Why `effort` is not one a model on `protocol` may be set to, if it is not."""
     if effort not in REASONING_EFFORTS:
-        return f"思考强度只能是 {'、'.join(REASONING_EFFORTS)} 之一，而不是 {effort}"
+        return f"추론 강도에는 다음 값 중 하나를 입력해 주세요: {', '.join(REASONING_EFFORTS)}. 입력한 값: {effort}"
     if protocol == "anthropic" and effort in NOT_ON_ANTHROPIC:
-        return f"Anthropic 接口没有「{EFFORT_NAMES[effort]}」（{effort}）这一档"
+        return f"Anthropic API는 ‘{EFFORT_NAMES[effort]}’({effort}) 단계를 지원하지 않아요."
     return None
 
 
@@ -471,6 +471,8 @@ class Settings:
     bailian_stt_model: str = DEFAULT_BAILIAN_STT_MODEL
     """What Alibaba Cloud Model Studio recognizes speech with, whoever's key it is on."""
     fish_audio_api_key: str | None = None
+    voicevox_url: str | None = None
+    voicevox_speaker: int = 1
     fish_audio_model: FishAudioModel = DEFAULT_FISH_AUDIO_MODEL
     embedding: "EmbeddingSettings | None" = None
     rerank: "RerankSettings | None" = None
@@ -612,6 +614,8 @@ class Settings:
             dashscope_api_key=os.environ.get("DASHSCOPE_API_KEY") or None,
             bailian_stt_model=_bailian_stt_model(),
             fish_audio_api_key=os.environ.get("FISH_AUDIO_API_KEY") or None,
+            voicevox_url=os.environ.get("VOICEVOX_URL") or None,
+            voicevox_speaker=int(os.environ.get("VOICEVOX_SPEAKER") or "1"),
             fish_audio_model=fish_audio_model_from_env(),
             embedding=EmbeddingSettings.from_env(),
             rerank=RerankSettings.from_env(),
@@ -955,6 +959,7 @@ class JevSettings:
     api_key: str
     model: str = DEFAULT_JEV_MODEL
     base_url: str = DEFAULT_JEV_BASE_URL
+    local: bool = False
 
     @classmethod
     def from_env(cls) -> "JevSettings":
@@ -1212,6 +1217,13 @@ def judge_from_env(provider: str | None = None) -> JudgeSettings | None:
         return CloudflareJudgeSettings.from_env()
     if provider == "bailian":
         return BailianJudgeSettings.from_env()
+    if provider == "local":
+        return JevSettings(
+            os.environ.get("CHAT_LLM_API_KEY", ""),
+            _required("CHAT_LLM_MODEL"),
+            _required("CHAT_LLM_BASE_URL"),
+            local=True,
+        )
     return _jev_from_env()
 
 

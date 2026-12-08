@@ -88,7 +88,7 @@ async def test_a_request_from_a_banned_users_session_is_forbidden(
     res = await client.get("/api/account")
 
     assert res.status_code == 403
-    assert "封禁" in res.json()["detail"]
+    assert "차단" in res.json()["detail"]
 
 
 async def test_banning_hangs_up_the_users_call(

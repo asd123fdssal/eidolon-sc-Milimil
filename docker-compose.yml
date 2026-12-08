@@ -1,4 +1,9 @@
 services:
+  voicevox:
+    image: voicevox/voicevox_engine:cpu-latest
+    profiles: ["voicevox"]
+    restart: unless-stopped
+
   backend:
     build: ./backend
     env_file: .env

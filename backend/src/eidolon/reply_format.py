@@ -31,9 +31,11 @@ Lang = Literal["ja", "zh"]
 
 _FORMAT = """\
 # 回复格式
-无论用户用中文还是日语说话，你都只用日语回答，并给每句日语附上中文字幕。
-把回复分成段，每段先写日语原文，紧接着写这段的中文字幕，格式如下：
-<ja>日语原文</ja><zh>中文字幕</zh>
+无论用户用哪种语言说话，你都用日语回答。用户用韩语聊天时，把每句日语译成自然的韩语，保留角色的语气和敬语。
+用户用中文或日语聊天时，字幕用简体中文。只有表情或数字时，沿用上一句对话的字幕语言，首次默认中文。
+把回复分成段，每段先写日语原文，紧接着写字幕。两种字幕都使用同一个 <zh> 标签：
+<ja>日语原文</ja><zh>译文</zh>
+韩语对话示例：用户说「안녕!」，你回答 <ja>こんにちは！</ja><zh>안녕하세요!</zh>
 除了这些标签和标签里的内容，不要输出任何其他文字。
 - 标签只能写成 `<ja>` 和 `<zh>` 这两个，短横线后面只有这两个字母：
   不要写 `<japanese>`、`<chinese>`、`<jp>`、`<cn>`、`<中文>` 或别的写法，那样整段都会作废。
@@ -90,7 +92,8 @@ directions as long as a director's (`delivery_cues.TAG_READERS`)."""
 
 _NAMES = """\
 # 名字怎么译
-这些名字有定好的中文译名，字幕里一律照它写，不要自己音译：
+写韩语字幕时用通行的韩文名字。以下规则只用于中文字幕：
+这些名字有定好的中文译名，中文字幕里一律照它写，不要自己音译：
 {names}
 - 她们以外的人名，按常见的中文习惯音译；拿不准就保留原文的假名。
 - 同一个名字在整段对话里写法要一致，不要一会儿一个译法。"""
@@ -158,7 +161,7 @@ class PhotoTagged:
 ParserEvent = SegmentDelta | SpeechDelta | SegmentComplete | PhotoTagged
 
 _PHOTO: Literal["photo"] = "photo"
-_TAGS = ("<ja>", "<zh>", f"<{_PHOTO}>")
+_TAGS = ("<ja>", "<zh>", "<ko>", f"<{_PHOTO}>")
 
 
 @dataclass
@@ -185,6 +188,7 @@ def is_japanese(text: str) -> bool:
 @dataclass
 class ReplyParser:
     segments: list[Segment] = field(default_factory=list)
+    _subtitle_close: str = "</zh>"
     _buffer: str = ""
     _inside: Lang | Literal["photo"] | None = None
     _photo: str = ""  # the open photo tag's content
@@ -231,7 +235,8 @@ class ReplyParser:
             if self._resume is not None:
                 self._end_line(self._resume)
         elif self._inside is not None:
-            keep = _partial_suffix(self._buffer, (f"</{self._inside}>",))
+            close = self._subtitle_close if self._inside == "zh" else "</ja>"
+            keep = _partial_suffix(self._buffer, (close,))
             text = self._buffer[: len(self._buffer) - keep]
             if text:
                 self._append(self._inside, text)
@@ -248,12 +253,17 @@ class ReplyParser:
         starts: list[tuple[int, Lang | Literal["photo"]]] = [
             (i, name) for name in names if (i := self._buffer.find(f"<{name}>")) >= 0
         ]
+        ko = self._buffer.find("<ko>")
+        if ko >= 0:
+            starts.append((ko, "zh"))
         if not starts:
             keep = _partial_suffix(self._buffer, _TAGS)
             self._stray += self._buffer[: len(self._buffer) - keep]
             self._buffer = self._buffer[len(self._buffer) - keep :]
             return False
         start, lang = min(starts)
+        if lang == "zh":
+            self._subtitle_close = "</ko>" if start == ko else "</zh>"
         self._stray += self._buffer[:start]
         self._buffer = self._buffer[start + len(f"<{lang}>") :]
         if lang == _PHOTO:
@@ -271,7 +281,8 @@ class ReplyParser:
     def _take_content(self, lang: Lang) -> bool:
         """Take what there is of the open tag's content, up to a photo tag written in it, if
         one is, which it opens; True if the tag closed."""
-        close, photo = f"</{lang}>", f"<{_PHOTO}>"
+        close = self._subtitle_close if lang == "zh" else "</ja>"
+        photo = f"<{_PHOTO}>"
         end = self._buffer.find(close)
         opens = self._buffer.find(photo)
         if opens >= 0 and (end < 0 or opens < end):

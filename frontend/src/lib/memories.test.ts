@@ -51,7 +51,7 @@ describe("sourceCharacter", () => {
 
 describe("supersededMark", () => {
   it("被取代的记忆标出「已被取代」", () => {
-    expect(supersededMark(memory("mano", true))).toBe("已被取代");
+    expect(supersededMark(memory("mano", true))).toBe("새 기억으로 대체됨");
   });
 
   it("有效的记忆不标", () => {

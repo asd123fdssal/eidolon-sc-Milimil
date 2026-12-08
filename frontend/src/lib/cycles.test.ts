@@ -170,20 +170,20 @@ describe("who the avatar strip shows", () => {
 
 describe("her line", () => {
   it("asks to write one down before anything is", () => {
-    expect(herLine(unrecorded("mano"), TODAY)).toBe("还没记过。记下一次，这里就开始推算。");
+    expect(herLine(unrecorded("mano"), TODAY)).toBe("아직 기록이 없어요. 첫 생리 기간을 기록하면 다음 생리일을 예상해요.");
   });
 
   it("says the day of a recorded period", () => {
-    expect(herLine(her({ estimate: estimate({ today: { kind: "recorded", day: 3 } }) }), TODAY)).toBe("经期第 3 天");
+    expect(herLine(her({ estimate: estimate({ today: { kind: "recorded", day: 3 } }) }), TODAY)).toBe("생리 3일째");
   });
 
   it("says she is estimated in her period", () => {
     const h = her({ estimate: estimate({ today: { kind: "estimated" } }) });
-    expect(herLine(h, TODAY)).toBe("推算在经期");
+    expect(herLine(h, TODAY)).toBe("생리 중으로 예상돼요");
   });
 
   it("says she is estimated premenstrual, and when the period comes", () => {
-    expect(herLine(her(), TODAY)).toBe("推算在经前 · 10月27日 来");
+    expect(herLine(her(), TODAY)).toBe("생리 전으로 예상돼요 · 예정일 10월 27일");
   });
 
   it("says when the period was estimated to come, past it and nothing written down", () => {
@@ -198,7 +198,7 @@ describe("her line", () => {
         ],
       }),
     });
-    expect(herLine(late, TODAY)).toBe("推算 10月12日 来，还没记下");
+    expect(herLine(late, TODAY)).toBe("10월 12일에 시작할 것으로 예상했어요. 아직 새 기록이 없어요.");
   });
 
   it("says otherwise when the next period comes and the premenstrual days begin", () => {
@@ -212,28 +212,28 @@ describe("her line", () => {
         ],
       }),
     });
-    expect(herLine(h, TODAY)).toBe("下次经期推算在 10月31日（还有 6 天），经前从 10月26日 起。");
+    expect(herLine(h, TODAY)).toBe("다음 생리는 10월 31일에 시작할 것으로 예상돼요(6일 남음). 생리 전 기간은 10월 26일부터예요.");
   });
 });
 
 describe("the line of the day picked", () => {
   it("says how to begin before a day is picked", () => {
-    expect(dayBar(null, her(), TODAY)).toEqual({ text: "点一天来记下她这次经期的第一天。", action: null });
+    expect(dayBar(null, her(), TODAY)).toEqual({ text: "달력에서 이번 생리가 시작된 날을 선택해 주세요.", action: null });
   });
 
   it("says what the day is and offers it as a first day", () => {
-    expect(dayBar("2026-10-23", her(), TODAY)).toEqual({ text: "10月23日 · 推算的经前", action: { kind: "first" } });
-    expect(dayBar("2026-10-10", her(), TODAY)).toEqual({ text: "10月10日", action: { kind: "first" } });
+    expect(dayBar("2026-10-23", her(), TODAY)).toEqual({ text: "10월 23일 · 예상 생리 전 기간", action: { kind: "first" } });
+    expect(dayBar("2026-10-10", her(), TODAY)).toEqual({ text: "10월 10일", action: { kind: "first" } });
     expect(dayBar(TODAY, her(), TODAY).action).toEqual({ kind: "first" });
   });
 
   it("will not write down a day still to come", () => {
-    expect(dayBar("2026-10-28", her(), TODAY)).toEqual({ text: "10月28日 · 推算的经期", action: { kind: "future" } });
+    expect(dayBar("2026-10-28", her(), TODAY)).toEqual({ text: "10월 28일 · 예상 생리 기간", action: { kind: "future" } });
   });
 
   it("offers to change the period a recorded day is in", () => {
     expect(dayBar("2026-10-01", her(), TODAY)).toEqual({
-      text: "10月1日 · 记下的经期",
+      text: "10월 1일 · 기록한 생리 기간",
       action: { kind: "edit", record: { id: "r2", first_day: "2026-09-29", days: 5 } },
     });
   });
@@ -256,8 +256,8 @@ describe("the periods written down", () => {
       false,
     );
     expect(rows.map((row) => [row.record.id, row.text])).toEqual([
-      ["b", "4 天 · 隔 29 天"],
-      ["a", "5 天"],
+      ["b", "4일 · 주기 29일"],
+      ["a", "5일"],
     ]);
   });
 
@@ -267,13 +267,13 @@ describe("the periods written down", () => {
     expect(shownRecords(records(4), false).toggle).toBeNull();
     const five = shownRecords(records(5), false);
     expect(five.rows.map((row) => row.record.id)).toEqual(["r4", "r3", "r2"]);
-    expect(five.toggle).toBe("展开全部 5 次");
+    expect(five.toggle).toBe("기록 5개 모두 보기");
   });
 
   it("shows them all when unfolded, with a way to fold them again", () => {
     const five = shownRecords(records(5), true);
     expect(five.rows).toHaveLength(5);
-    expect(five.toggle).toBe("收起");
+    expect(five.toggle).toBe("접기");
   });
 });
 
@@ -298,7 +298,7 @@ describe("writing one down", () => {
   });
 
   it("writes the day out in full whatever the browser's language", () => {
-    expect(fullDate(TODAY)).toBe("2026年10月25日 周日");
+    expect(fullDate(TODAY)).toBe("2026년 10월 25일 일요일");
   });
 });
 

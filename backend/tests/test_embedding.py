@@ -62,7 +62,7 @@ async def test_an_unreachable_service_is_reported():
     client = httpx.AsyncClient(transport=httpx.MockTransport(refuse))
     embedder = SiliconFlowEmbedder("sk-test", "m", "http://sf.test/v1", client)
 
-    with pytest.raises(EmbeddingError, match="无法连接"):
+    with pytest.raises(EmbeddingError, match="연결하지 못했어요"):
         await embedder.embed_query("在吗")
 
 
@@ -121,8 +121,8 @@ async def test_a_query_failing_in_passing_is_asked_again_at_once(failure: Answer
 @pytest.mark.parametrize(
     "failure, error",
     [
-        (HANG, "没有回应"),
-        (httpx.ConnectError("connection refused"), "无法连接"),
+        (HANG, "응답이 없었어요"),
+        (httpx.ConnectError("connection refused"), "연결하지 못했어요"),
         (httpx.Response(502, text="bad gateway"), "502"),
     ],
 )
@@ -139,7 +139,7 @@ async def test_a_query_failing_twice_is_reported(failure: Answer, error: str):
     [
         (httpx.Response(401, text="unauthorized"), "401"),
         (httpx.Response(400, text="bad request"), "400"),
-        (httpx.Response(200, json={"oops": []}), "无法解析"),
+        (httpx.Response(200, json={"oops": []}), "해석할 수 없어요"),
     ],
 )
 async def test_a_query_refused_or_unreadable_is_not_asked_again(failure: Answer, error: str):
@@ -159,5 +159,5 @@ async def test_documents_take_longer_than_a_query_may():
     embedder = SiliconFlowEmbedder("sk-test", "m", "http://sf.test/v1", client, query_timeout=0.05)
 
     assert await embedder.embed_documents([Document("doc")]) == [[1.0]]
-    with pytest.raises(EmbeddingError, match="没有回应"):
+    with pytest.raises(EmbeddingError, match="응답이 없었어요"):
         await embedder.embed_query("在吗")

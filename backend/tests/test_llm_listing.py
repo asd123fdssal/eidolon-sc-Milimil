@@ -91,10 +91,10 @@ async def test_no_more_than_three_pages_are_asked_for():
 @pytest.mark.parametrize(
     ("page", "status", "why"),
     [
-        (b'{"error": {"message": "Invalid key", "type": "auth"}}', 401, "^服务商返回 401：Invalid key$"),
-        (b"<html>not found</html>", 200, "无法解析"),
-        (b'{"models": []}', 200, "格式"),
-        (b"[" + b'{"id": "m"},' * (MAX_LIST_BYTES // 12 + 10) + b"]", 200, "太大"),
+        (b'{"error": {"message": "Invalid key", "type": "auth"}}', 401, "^서비스 제공업체 응답 401: Invalid key$"),
+        (b"<html>not found</html>", 200, "해석할 수 없어요"),
+        (b'{"models": []}', 200, "형식"),
+        (b"[" + b'{"id": "m"},' * (MAX_LIST_BYTES // 12 + 10) + b"]", 200, "너무 커요"),
     ],
     ids=["refused", "not-json", "not-a-list", "too-big"],
 )
@@ -108,9 +108,9 @@ async def test_what_is_not_a_list_says_why(page: bytes, status: int, why: str):
 async def test_a_public_deployment_lists_only_at_addresses_on_the_public_internet():
     service = ProviderLLMService(public_only=True)
     try:
-        with pytest.raises(LLMError, match="公网地址"):
+        with pytest.raises(LLMError, match="공개 인터넷 주소"):
             await service.list_models("chat-completions", "https://localhost/v1", MINE)
-        with pytest.raises(LLMError, match="不是一个网址"):  # tried before, it failed unexplained
+        with pytest.raises(LLMError, match="올바른 API 주소"):  # tried before, it failed unexplained
             await service.check(ChatModelSettings(LLMSettings("https://[api.example.com/v1", MINE, "m")))
     finally:
         await service.aclose()
@@ -140,7 +140,7 @@ async def test_a_list_refused_says_what_the_service_said_the_key_masked(
     refused = await client.post(OWN, json=LISTED)
 
     assert refused.status_code == 422
-    assert refused.json()["detail"].startswith("获取模型失败：401 Unauthorized")
+    assert refused.json()["detail"].startswith("모델 목록을 불러오지 못했어요. 401 Unauthorized")
     assert MINE not in refused.text
 
 
@@ -184,7 +184,7 @@ async def test_a_user_asking_too_often_is_told_when_to_ask_again(
 
     assert [r.status_code for r in asked] == [200] * PER_MINUTE
     assert refused.status_code == 429
-    assert refused.json()["detail"] == "试得太频繁了，请 60 秒后再试"
+    assert refused.json()["detail"] == "시도 간격이 너무 짧아요. 60초 후에 다시 시도해 주세요."
     assert refused.headers["retry-after"] == "60"
     assert theirs.status_code == 200
     assert again.status_code == 200
@@ -216,7 +216,7 @@ async def test_an_admin_is_told_the_models_on_the_key_in_effect_at_its_own_addre
 
     assert kept.json() == {"models": ["model-a", "model-b"]}
     assert elsewhere.status_code == 422
-    assert elsewhere.json()["detail"] == "获取模型失败：换了接口地址，要先填这家的 API key"
+    assert elsewhere.json()["detail"] == "모델 목록을 불러오지 못했어요. API 주소를 바꾸려면 새 제공업체의 API 키를 입력해 주세요."
     assert given.status_code == 200
     assert memory.status_code == 200
     assert judge.status_code == 404

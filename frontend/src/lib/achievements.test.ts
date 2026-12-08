@@ -31,11 +31,11 @@ describe("成就的一行", () => {
 
     expect(row).toEqual({
       id: "turns",
-      name: "和她的回合",
+      name: "함께 나눈 대화",
       stages: [true, true, true, false, false],
       isAllUnlocked: false,
-      progress: "420 个回合 / 1000 个回合",
-      reward: "抽奖 ×4",
+      progress: "420턴 / 1000턴",
+      reward: "뽑기 4회",
     });
   });
 
@@ -43,50 +43,50 @@ describe("成就的一行", () => {
     const row = achievementRow(achievement("gifts", 0, [1, 10, 30, 100]));
 
     expect(row.stages).toEqual([false, false, false, false]);
-    expect(row.progress).toBe("0 件 / 1 件");
-    expect(row.reward).toBe("抽奖 ×1");
+    expect(row.progress).toBe("0개 / 1개");
+    expect(row.reward).toBe("뽑기 1회");
   });
 
   it("全部解锁：写「全部解锁」，右边不写奖励", () => {
     const row = achievementRow(achievement("gifts", 140, [1, 10, 30, 100], 4));
 
     expect(row.isAllUnlocked).toBe(true);
-    expect(row.progress).toBe("全部解锁");
+    expect(row.progress).toBe("모든 단계 달성");
     expect(row.reward).toBeNull();
   });
 
   it("下一个阶段按解锁了几个算，不按进度：门槛调低以后还没解锁的照样是下一个", () => {
     const row = achievementRow(achievement("turns", 120, [10, 100, 300], 1));
 
-    expect(row.progress).toBe("120 个回合 / 100 个回合");
-    expect(row.reward).toBe("抽奖 ×2");
+    expect(row.progress).toBe("120턴 / 100턴");
+    expect(row.reward).toBe("뽑기 2회");
   });
 
   it.each([
-    [0, 600, "0 分钟 / 10 分钟"],
-    [11520, 18000, "3 小时 12 分 / 5 小时"],
-    [7200, 18000, "2 小时 / 5 小时"],
-    [3599, 3600, "59 分钟 / 1 小时"],
+    [0, 600, "0분 / 10분"],
+    [11520, 18000, "3시간 12분 / 5시간"],
+    [7200, 18000, "2시간 / 5시간"],
+    [3599, 3600, "59분 / 1시간"],
   ])("通话 %i 秒、下一个 %i 秒：%s", (progress, goal, text) => {
     const row = achievementRow(achievement("call_time", progress, [goal]));
 
-    expect(row.name).toBe("和她通话");
+    expect(row.name).toBe("함께한 통화 시간");
     expect(row.progress).toBe(text);
   });
 
   it("档位：写「下一个：亲密」，不写进度", () => {
     const row = achievementRow(achievement("tier", "close", ["close", "intimate"], 1));
 
-    expect(row.name).toBe("她的好感度到过");
-    expect(row.progress).toBe("下一个：亲密");
-    expect(row.reward).toBe("抽奖 ×2");
+    expect(row.name).toBe("최고 호감도 단계");
+    expect(row.progress).toBe("다음 단계 · 친밀");
+    expect(row.reward).toBe("뽑기 2회");
   });
 
   it.each([
-    ["characters", "往来过的角色", 5, 10, "5 位 / 10 位"],
-    ["intimate_characters", "到过亲密的角色", 0, 1, "0 位 / 1 位"],
-    ["days", "来过的天数", 12, 30, "12 天 / 30 天"],
-    ["draws", "抽过的奖", 37, 50, "37 次 / 50 次"],
+    ["characters", "교류한 캐릭터", 5, 10, "5명 / 10명"],
+    ["intimate_characters", "친밀 단계에 도달한 캐릭터", 0, 1, "0명 / 1명"],
+    ["days", "방문한 날", 12, 30, "12일 / 30일"],
+    ["draws", "뽑기 횟수", 37, 50, "37회 / 50회"],
   ])("合起来的 %s：%s，%s", (id, name, progress, goal, text) => {
     const row = achievementRow(achievement(id, progress, [goal]));
 
@@ -106,19 +106,19 @@ describe("集齐那一行", () => {
   it("没集齐：空圈、「集齐」、「重置卡 ×1」", () => {
     expect(completeRow({ completed_at: null, reset_cards: 1 })).toEqual({
       isComplete: false,
-      name: "集齐",
-      reward: "重置卡 ×1",
+      name: "모두 달성",
+      reward: "초기화 카드 1장",
     });
   });
 
   it("重置卡已经给过、加了阶段又没集齐：右边不写", () => {
-    expect(completeRow({ completed_at: null, reset_cards: 0 })).toEqual({ isComplete: false, name: "集齐", reward: null });
+    expect(completeRow({ completed_at: null, reset_cards: 0 })).toEqual({ isComplete: false, name: "모두 달성", reward: null });
   });
 
   it("集齐了：勾、「集齐了」、右边不写", () => {
     expect(completeRow({ completed_at: AT, reset_cards: 1 })).toEqual({
       isComplete: true,
-      name: "集齐了",
+      name: "모두 달성했어요",
       reward: null,
     });
   });
@@ -235,7 +235,7 @@ describe("「成就」子页那一小节", () => {
     expect(characters).toEqual(ofAll({ characters: before })[0]);
     expect(draws.progress).toBe(10);
     expect(draws.stages.map((s) => s.unlocked_at)).toEqual([after, null]);
-    expect(achievementRow(draws).progress).toBe("10 次 / 50 次");
+    expect(achievementRow(draws).progress).toBe("10회 / 50회");
   });
 
   it("这次没有到账时原样不动", () => {

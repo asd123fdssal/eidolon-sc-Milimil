@@ -50,7 +50,7 @@ export function HourChart({ hours }: { hours: number[] }) {
         width="100%"
         height={HEIGHT}
         role="img"
-        aria-label={`${t.hoursLabel}，${t.hoursTotal(total)}`}
+        aria-label={`${t.hoursLabel}, ${t.hoursTotal(total)}`}
         onMouseLeave={() => setHovered(null)}
         className="block overflow-visible text-xs tabular-nums"
       >

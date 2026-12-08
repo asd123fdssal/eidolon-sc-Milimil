@@ -19,6 +19,7 @@ callback then sends the browser back to the sign-in settings (`/settings/sign-in
 """
 
 import logging
+import os
 import re
 import secrets
 from typing import Annotated, Any
@@ -50,7 +51,7 @@ from eidolon.config import (
     effort_problem,
 )
 from eidolon.cycles import CyclesOff
-from eidolon.identity import PROVIDER_NAMES, IdentityError
+from eidolon.identity import PROVIDER_NAMES, Identity, IdentityError
 from eidolon.moments import MomentsOff
 from eidolon.own_keys import NO_PHOTOS, BroughtKeys, OwnKeyRejected, named_services
 from eidolon.price_catalog import describe_offer, describe_provider, describe_thinking
@@ -95,7 +96,7 @@ class Deletion(BaseModel):
     @model_validator(mode="after")
     def _confirmed(self) -> "Deletion":
         if not self.confirm:
-            raise ValueError("需要确认才能删除全部数据")
+            raise ValueError("모든 데이터를 삭제하려면 삭제를 확인해 주세요.")
         return self
 
 
@@ -225,7 +226,7 @@ class OwnKeysInput(BaseModel):
     @model_validator(mode="after")
     def _memory_llm_with_llm(self) -> "OwnKeysInput":
         if self.memory_llm is not None and self.llm is None:
-            raise ValueError("后台模型要和自带的 LLM 一起带上")
+            raise ValueError("백그라운드 모델을 사용하려면 개인 LLM도 함께 설정해야 해요.")
         return self
 
     def brought(self) -> BroughtKeys:
@@ -266,9 +267,9 @@ class Consent(BaseModel):
     @model_validator(mode="after")
     def _both(self) -> "Consent":
         if not self.agree_to_terms:
-            raise ValueError("需要同意隐私政策和使用条款")
+            raise ValueError("개인정보 처리방침과 이용약관에 동의해 주세요.")
         if not self.at_least_13:
-            raise ValueError("需要年满 13 岁才能使用")
+            raise ValueError("만 13세 이상만 이용할 수 있어요.")
         return self
 
 
@@ -284,6 +285,28 @@ def add_account_routes(app: FastAPI, backend: Backend) -> None:
         if old := request.cookies.get(SESSION_COOKIE):
             await store.end_session(old)
         set_session_cookie(response, await store.create_session(user_id, clock()), settings)
+
+    invited_email = os.getenv("EIDOLON_TUNNEL_GOOGLE_EMAIL")
+    gateway_key = os.getenv("EIDOLON_TUNNEL_KEY")
+    if invited_email and gateway_key:
+        @app.get("/api/auth/tunnel-google")
+        async def tunnel_google(request: Request) -> RedirectResponse:
+            assertion = request.headers.get("x-eidolon-gateway", "")
+            key, _, subject = assertion.partition(":")
+            if not secrets.compare_digest(key.encode(), gateway_key.encode()):
+                raise HTTPException(401)
+            if not re.fullmatch(r"[0-9]{1,64}", subject):
+                raise HTTPException(403)
+            # This gateway key is scoped to one allowlisted Google address.
+            identity = Identity("google", subject, invited_email, invited_email, True, None)
+            try:
+                user = await accounts.sign_in(identity)
+            except SignInRefused as exc:
+                raise HTTPException(403, exc.reason) from None
+            response = RedirectResponse("/conversations", status_code=303,
+                                        headers={"Cache-Control": "no-store"})
+            await signed_in(user.id, response, request)
+            return response
 
     @app.get("/api/auth/providers")
     def sign_in_providers() -> dict:
@@ -304,7 +327,7 @@ def add_account_routes(app: FastAPI, backend: Backend) -> None:
         given, or with `link`, to link another identity to the signed-in user."""
         identity_provider = providers.get(provider)  # pyright: ignore[reportArgumentType]
         if identity_provider is None:
-            raise HTTPException(404, "没有这种登录方式")
+            raise HTTPException(404, "지원하지 않는 로그인 방법이에요.")
         if link:
             user = await session_user(request)
             if user is None or user.consented_at is None:
@@ -411,7 +434,7 @@ def add_account_routes(app: FastAPI, backend: Backend) -> None:
             "moments": moments,
             "letters": backend.config.letters_on,
             "sponsor_version": sponsor.version,
-            "deployer_tts": backend.config.has_service("tts"),
+            "deployer_tts": backend.config.has_service("tts") or bool(backend.read_aloud.voicevox_url),
         }
 
     @app.put("/api/account/reach-outs", status_code=204)
@@ -421,7 +444,7 @@ def add_account_routes(app: FastAPI, backend: Backend) -> None:
         try:
             await backend.reach_outs.switch(user_id, body.on)
         except ReachOutsOff:
-            raise HTTPException(409, "搭话没有开放") from None
+            raise HTTPException(409, "이 서버에서는 아이돌이 먼저 말 걸기 기능을 사용할 수 없어요.") from None
 
     @app.put("/api/account/cycles", status_code=204)
     async def switch_cycles(body: CycleSwitch, user_id: UserId) -> None:
@@ -430,7 +453,7 @@ def add_account_routes(app: FastAPI, backend: Backend) -> None:
         try:
             await backend.cycles.switch(user_id, body.on)
         except CyclesOff:
-            raise HTTPException(409, "周期没有开放") from None
+            raise HTTPException(409, "이 서버에서는 생리 주기 기능을 사용할 수 없어요.") from None
 
     @app.put("/api/account/moments", status_code=204)
     async def switch_moments(body: MomentSwitch, user_id: UserId) -> None:
@@ -439,7 +462,7 @@ def add_account_routes(app: FastAPI, backend: Backend) -> None:
         try:
             await backend.moments.switch(user_id, body.on)
         except MomentsOff:
-            raise HTTPException(409, "朋友圈没有开放") from None
+            raise HTTPException(409, "이 서버에서는 피드를 사용할 수 없어요.") from None
 
     @app.delete("/api/account/sign-in-methods/{provider}", status_code=204)
     async def unlink(provider: str, user_id: UserId) -> None:
@@ -447,9 +470,9 @@ def add_account_routes(app: FastAPI, backend: Backend) -> None:
         try:
             found = await store.remove_sign_in_method(user_id, provider)
         except LastSignInMethod:
-            raise HTTPException(409, "这是你唯一的登录方式，解绑后就无法再登录了") from None
+            raise HTTPException(409, "유일한 로그인 방법이에요. 연결을 해제하면 다시 로그인할 수 없어요.") from None
         if not found:
-            raise HTTPException(404, "没有绑定这种登录方式")
+            raise HTTPException(404, "연결된 로그인 방법이 아니에요.")
 
     @app.post("/api/account/logout-everywhere", status_code=204)
     async def logout_everywhere(user_id: UserId, response: Response) -> None:
@@ -470,7 +493,7 @@ def add_account_routes(app: FastAPI, backend: Backend) -> None:
     @app.exception_handler(OwnKeyRejected)
     async def own_key_rejected(_: Request, e: OwnKeyRejected) -> JSONResponse:
         """A user's own key failed its try: what the service said."""
-        return JSONResponse({"detail": f"试调失败：{e}"}, status_code=422)
+        return JSONResponse({"detail": f"테스트에 실패했어요. {e}"}, status_code=422)
 
     @app.get("/api/account/keys/exemption")
     def exemption(user_id: UserId, own: str = "") -> dict:
@@ -539,7 +562,7 @@ def add_account_routes(app: FastAPI, backend: Backend) -> None:
                     body.protocol, body.base_url, body.api_key.get_secret_value()
                 )
             except OwnKeyRejected as e:
-                raise HTTPException(422, f"获取模型失败：{e}") from None
+                raise HTTPException(422, f"모델 목록을 불러오지 못했어요. {e}") from None
         return {"models": models}
 
     @app.get("/api/account/keys/llm/providers")

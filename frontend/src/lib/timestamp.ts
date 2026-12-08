@@ -34,11 +34,11 @@ export function formatTimestamp(value: string | Date, { format, now, timeZone }:
 
 /** 时刻的完整写法，给 `<time>` 的悬停提示用。 */
 export function fullTimestamp(at: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat("zh-CN", { dateStyle: "full", timeStyle: "long", timeZone }).format(at);
+  return new Intl.DateTimeFormat("ko-KR", { dateStyle: "full", timeStyle: "long", timeZone }).format(at);
 }
 
 function dateTime(at: Date, timeZone?: string): string {
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat("ko-KR", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -50,7 +50,7 @@ function dateTime(at: Date, timeZone?: string): string {
 }
 
 function relative(seconds: number): string {
-  const words = new Intl.RelativeTimeFormat("zh-CN", { numeric: "auto" });
+  const words = new Intl.RelativeTimeFormat("ko-KR", { numeric: "auto" });
   const size = Math.abs(seconds);
   if (size < MINUTE) return words.format(0, "second");
   if (size < HOUR) return words.format(Math.trunc(seconds / MINUTE), "minute");

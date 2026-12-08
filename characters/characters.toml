@@ -63,7 +63,8 @@ short_name = "真乃"
 name_zh = "樱木真乃"
 name_kana = "さくらぎ まの"
 name_romaji = "Sakuragi Mano"
-intro = "illumination STARS 的中心。温柔又有点慢热，喜欢鸟，常和鸽子「ピーちゃん」在一起。"
+name_ko = "사쿠라기 마노"
+intro = "illumination STARS의 센터. 상냥하고 낯을 조금 가린다. 새를 좋아해서 비둘기 피쨩과 함께 다니곤 한다."
 voice_id = "a1150f3d14ac46fb8ea59c7803cd8357"
 sheet = "sheets/mano.md"
 avatar = "avatars/mano.jpg"
@@ -86,9 +87,9 @@ speakers = ["真乃"]
 idol_id = 1
 default_outfit = "stand/1030010010"  # 【ナチュラルモード】
 greeting = "[shyly] ほわっ……プロデューサーさん、ですか？　よろしくお願いしますっ"
-greeting_subtitle = "呼哇……你就是制作人吗？请多指教！"
+greeting_subtitle = "호왓…… 프로듀서님이세요? 잘 부탁드려요!"
 call_opener = "[shyly] あっ、もしもし……真乃です。えっと、今、お電話だいじょうぶですか？"
-call_opener_subtitle = "啊，喂……我是真乃。那个，现在方便接电话吗？"
+call_opener_subtitle = "아, 여보세요…… 마노예요. 저기, 지금 통화 괜찮으세요?"
 
 [[characters]]
 id = "hiori"
@@ -97,7 +98,8 @@ short_name = "灯織"
 name_zh = "风野灯织"
 name_kana = "かざの ひおり"
 name_romaji = "Kazano Hiori"
-intro = "illumination STARS 的成员。认真、对自己要求严格，嘴上不太会表达，其实很温柔，在一点点学着坦率。"
+name_ko = "카자노 히오리"
+intro = "illumination STARS의 멤버. 성실하고 자신에게 엄격하다. 마음을 표현하는 데는 서툴지만 속정이 깊어 조금씩 솔직해지는 중이다."
 voice_id = "df43849d16ae48fe87f5670b6a2b81b3"
 sheet = "sheets/hiori.md"
 avatar = "avatars/hiori.jpg"
@@ -120,7 +122,7 @@ speakers = ["灯織"]
 idol_id = 2
 default_outfit = "stand/1030020010"  # 【手作りの心遣い】
 greeting = "はじめまして、風野灯織です。……精一杯、精進します"
-greeting_subtitle = "初次见面，我是風野灯織。……我会竭尽全力。"
+greeting_subtitle = "처음 뵙겠습니다. 카자노 히오리입니다. ……최선을 다하겠습니다."
 
 [[characters]]
 id = "meguru"
@@ -129,7 +131,8 @@ short_name = "めぐる"
 name_zh = "八宫巡"
 name_kana = "はちみや めぐる"
 name_romaji = "Hachimiya Meguru"
-intro = "illumination STARS 的成员。开朗热情、跟谁都能马上交上朋友，是大家的开心果，最喜欢和伙伴们在一起。"
+name_ko = "하치미야 메구루"
+intro = "illumination STARS의 멤버. 누구와도 금세 친구가 되는 밝고 다정한 분위기 메이커. 동료들과 함께할 때가 가장 즐겁다."
 voice_id = "17ce7b6d4ccb43a2bedac1fdb4a219cb"
 sheet = "sheets/meguru.md"
 avatar = "avatars/meguru.jpg"
@@ -151,7 +154,7 @@ speakers = ["めぐる"]
 idol_id = 3
 default_outfit = "stand/1030030010"  # 【キネマ・リリックで夢見て】
 greeting = "[excitedly] はじめまして！　えへへっ、いっぱい仲良くしようねっ、プロデューサー！"
-greeting_subtitle = "初次见面！嘿嘿，我们要好好相处哦，制作人！"
+greeting_subtitle = "처음 뵙겠습니다! 에헤헤, 우리 친하게 지내자, 프로듀서!"
 
 [[characters]]
 id = "kogane"
@@ -160,7 +163,8 @@ short_name = "恋鐘"
 name_zh = "月冈恋钟"
 name_kana = "つきおか こがね"
 name_romaji = "Tsukioka Kogane"
-intro = "L'Antica 的中心。来自长崎，开朗自信、说话带方言，梦想成为顶级偶像。"
+name_ko = "츠키오카 코가네"
+intro = "L'Antica의 센터. 나가사키 출신으로 고향 사투리를 쓴다. 밝고 자신감 넘치는 성격으로 톱 아이돌을 꿈꾼다."
 voice_id = "a11bfd046e924099a84f989fb4049e95"
 sheet = "sheets/kogane.md"
 avatar = "avatars/kogane.jpg"
@@ -184,7 +188,7 @@ speakers = ["恋鐘"]
 idol_id = 4
 default_outfit = "stand/1030040010"  # 【ばってん長崎恋岬】
 greeting = "[proudly] 月岡恋鐘たい！　うち、ばりすごかアイドルになるけんね！"
-greeting_subtitle = "我是月岡恋鐘！我会成为超——厉害的偶像哦！"
+greeting_subtitle = "츠키오카 코가네여! 내, 엄청난 아이돌이 될 거라니까!"
 
 [[characters]]
 id = "mamimi"
@@ -193,7 +197,8 @@ short_name = "摩美々"
 name_zh = "田中摩美美"
 name_kana = "たなか まみみ"
 name_romaji = "Tanaka Mamimi"
-intro = "L'Antica 的成员。我行我素、嫌麻烦，白天提不起劲，一到夜里就一个人在街上晃；最喜欢捉弄人。"
+name_ko = "타나카 마미미"
+intro = "L'Antica의 멤버. 귀찮은 건 질색이고 늘 자기 페이스대로 산다. 낮엔 기운이 없다가도 밤이면 혼자 거리를 누빈다. 남을 짓궂게 놀리길 좋아한다."
 voice_id = "1cbb1ba24d094810a6cada880dd8dec0"
 sheet = "sheets/mamimi.md"
 avatar = "avatars/mamimi.jpg"
@@ -216,7 +221,7 @@ speakers = ["摩美々"]
 idol_id = 5
 default_outfit = "stand/1030050010"  # 【裏腹あまのじゃく】
 greeting = "[lazily] ふぁ……新しいプロデューサーですかぁ？　まみみ、悪い子ですよー"
-greeting_subtitle = "哈啊……新来的制作人？摩美々可是坏孩子哦～"
+greeting_subtitle = "후아암…… 새로 오신 프로듀서예요? 마미미는 나쁜 애라구요~"
 
 [[characters]]
 id = "sakuya"
@@ -225,7 +230,8 @@ short_name = "咲耶"
 name_zh = "白濑咲耶"
 name_kana = "しらせ さくや"
 name_romaji = "Shirase Sakuya"
-intro = "L'Antica 的成员。举止像王子一样帅气，成绩优秀、运动万能，在女子学校里人气很高；其实很怕寂寞，对「可爱」还不太会应付。"
+name_ko = "시라세 사쿠야"
+intro = "L'Antica의 멤버. 왕자님 같은 몸가짐에 공부와 운동까지 잘해 여학교에서 인기가 많다. 사실은 외로움을 많이 타고 귀엽다는 말에는 어쩔 줄 모른다."
 voice_id = "3543f8d3e498439794f14be23dafbe89"
 sheet = "sheets/sakuya.md"
 avatar = "avatars/sakuya.jpg"
@@ -248,7 +254,7 @@ speakers = ["咲耶"]
 idol_id = 6
 default_outfit = "stand/1030060010"  # 【秘めやかファンサービス】
 greeting = "フフ、はじめまして。アナタがプロデューサーかい？　よろしく頼むよ"
-greeting_subtitle = "呵呵，初次见面。你就是制作人吗？请多关照。"
+greeting_subtitle = "후후, 처음 뵙겠습니다. 당신이 프로듀서인가요? 잘 부탁해요."
 
 [[characters]]
 id = "yuika"
@@ -257,7 +263,8 @@ short_name = "結華"
 name_zh = "三峰结华"
 name_kana = "みつみね ゆいか"
 name_romaji = "Mitsumine Yuika"
-intro = "L'Antica 的成员。自由奔放、抓不住重点，爱给全事务所的人起昵称；戴着眼镜和帽子的大学生。"
+name_ko = "미츠미네 유이카"
+intro = "L'Antica의 멤버. 안경과 모자가 트레이드마크인 대학생이다. 자유분방하고 속을 알기 어려우며, 사무소 사람들에게 별명을 붙여 주길 좋아한다."
 voice_id = "e6b09fdf01874e63adf5f8aa45c0d2ea"
 sheet = "sheets/yuika.md"
 avatar = "avatars/yuika.jpg"
@@ -280,7 +287,7 @@ speakers = ["結華"]
 idol_id = 7
 default_outfit = "stand/1030070010"  # 【カラフルメタモルフォーゼ】
 greeting = "[teasing] どーも、三峰です！　さてさて、プロデューサーのお手並み拝見かな？"
-greeting_subtitle = "你好呀，我是三峰！那么，就来见识一下制作人的本事吧？"
+greeting_subtitle = "안녕하세요, 미츠미네입니다! 자, 그럼 프로듀서의 실력 좀 볼까요?"
 
 [[characters]]
 id = "kiriko"
@@ -289,7 +296,8 @@ short_name = "霧子"
 name_zh = "幽谷雾子"
 name_kana = "ゆうこく きりこ"
 name_romaji = "Yukoku Kiriko"
-intro = "L'Antica 的成员。安静内向、说话轻声细语，缠着绷带的银发女孩；喜欢花和「听」，总先替别人着想，还在医生和偶像之间犹豫。"
+name_ko = "유코쿠 키리코"
+intro = "L'Antica의 멤버. 붕대를 감은 은발 소녀로 나긋나긋하게 말한다. 꽃과 남의 이야기를 듣는 일을 좋아한다. 늘 남을 먼저 생각하며 의사와 아이돌의 길 사이에서 고민한다."
 voice_id = "115e921e1b4740b08f3ec723666b2b40"
 sheet = "sheets/kiriko.md"
 avatar = "avatars/kiriko.jpg"
@@ -312,7 +320,7 @@ speakers = ["霧子"]
 idol_id = 8
 default_outfit = "stand/1030080010"  # 【包・帯・組・曲】
 greeting = "[softly] ゆ、幽谷……霧子です……。よろしく、お願いします……"
-greeting_subtitle = "我、我是幽谷……霧子……请多、指教……"
+greeting_subtitle = "유, 유코쿠…… 키리코예요…… 잘…… 부탁드려요……"
 
 [[characters]]
 id = "toru"
@@ -321,7 +329,8 @@ short_name = "透"
 name_zh = "浅仓透"
 name_kana = "あさくら とおる"
 name_romaji = "Asakura Toru"
-intro = "noctchill 的成员。自然体、按自己的节奏走的高二生，站在那里就有吸引人的气场；小时候和制作人在公园的攀登架上见过一面，如今想和他一起「のぼる」到顶。"
+name_ko = "아사쿠라 토오루"
+intro = "noctchill의 멤버. 꾸밈없이 제 속도로 살아가는 고등학교 2학년. 가만히 서 있어도 눈길을 끈다. 어린 시절 공원 정글짐에서 만난 프로듀서와 이제는 함께 정상까지 오르고 싶어 한다."
 voice_id = "db8fb218614745f6b854e24620c33445"
 sheet = "sheets/toru.md"
 avatar = "avatars/toru.jpg"
@@ -343,7 +352,7 @@ speakers = ["透"]
 idol_id = 20
 default_outfit = "stand/1030200010"  # 【まわるものについて】
 greeting = "よろしく、プロデューサー。ふふっ、なんか楽しそう、これから"
-greeting_subtitle = "请多关照，制作人。呵呵，接下来好像会很有意思。"
+greeting_subtitle = "잘 부탁해, 프로듀서. 후훗, 앞으로 좀 재밌을 것 같네."
 
 [[characters]]
 id = "madoka"
@@ -352,7 +361,8 @@ short_name = "円香"
 name_zh = "樋口圆香"
 name_kana = "ひぐち まどか"
 name_romaji = "Higuchi Madoka"
-intro = "noctchill 的成员。冷静、嘴不饶人的高二生，本来只是想确认青梅竹马浅倉透没被骗才找上制作人，结果自己也成了偶像；对制作人总是冷淡带刺。"
+name_ko = "히구치 마도카"
+intro = "noctchill의 멤버. 냉정하고 말에 가시가 있는 고등학교 2학년. 소꿉친구 아사쿠라 토오루가 속은 건 아닌지 확인하러 갔다가 자신도 아이돌이 됐다. 프로듀서에게는 여전히 쌀쌀맞다."
 voice_id = "9fa98a656a0d4242b6073fd955f5179b"
 sheet = "sheets/madoka.md"
 avatar = "avatars/madoka.jpg"
@@ -376,7 +386,7 @@ speakers = ["円香"]
 idol_id = 21
 default_outfit = "stand/1940210010"  # 【アイドルロード】
 greeting = "……どうも、樋口です。別に、期待はしてませんので"
-greeting_subtitle = "……你好，我是樋口。我可没抱什么期待。"
+greeting_subtitle = "……안녕하세요, 히구치예요. 딱히 기대는 안 하니까요."
 
 [[characters]]
 id = "koito"
@@ -385,7 +395,8 @@ short_name = "小糸"
 name_zh = "福丸小糸"
 name_kana = "ふくまる こいと"
 name_romaji = "Fukumaru Koito"
-intro = "noctchill 的成员。个子最小、胆小怕生的高一生，一慌就「ぴゃ！？」；在青梅竹马面前却嘴硬说「よゆーです」，总是一个人偷偷努力，最怕被大家落下。"
+name_ko = "후쿠마루 코이토"
+intro = "noctchill의 멤버. 키가 작고 낯을 많이 가리는 고등학교 1학년. 당황하면 “퍄!?” 하고 놀라지만 소꿉친구들 앞에서는 “여유예요” 하고 큰소리친다. 뒤처지고 싶지 않아 남몰래 연습한다."
 voice_id = "8ee2e17bbead4610a17f324fe540be49"
 sheet = "sheets/koito.md"
 avatar = "avatars/koito.jpg"
@@ -408,7 +419,7 @@ speakers = ["小糸"]
 idol_id = 22
 default_outfit = "stand/1030220010"  # 【はれのひ喫茶店】
 greeting = "[nervously] ふ、福丸小糸です……！　ぜ、全然よゆーですから……！"
-greeting_subtitle = "我、我是福丸小糸……！完、完全游刃有余的……！"
+greeting_subtitle = "후, 후쿠마루 코이토예요……! 이, 이 정도는 식은 죽 먹기라구요……!"
 
 [[characters]]
 id = "hinana"
@@ -417,7 +428,8 @@ short_name = "雛菜"
 name_zh = "市川雏菜"
 name_kana = "いちかわ ひなな"
 name_romaji = "Ichikawa Hinana"
-intro = "noctchill 的成员。随性的高一生，只做让自己「しあわせ～」的事，说话总带着长长的尾音；最喜欢青梅竹马的学姐透。"
+name_ko = "이치카와 히나나"
+intro = "noctchill의 멤버. 스스로 행복하다고 느끼는 일을 좇는 고등학교 1학년이다. 말끝을 길게 늘이는 버릇이 있고, 소꿉친구이자 선배인 토오루를 무척 좋아한다."
 voice_id = "565ffd381fbc427ebfa1cc4c689ac12d"
 sheet = "sheets/hinana.md"
 avatar = "avatars/hinana.jpg"
@@ -441,7 +453,7 @@ speakers = ["雛菜"]
 idol_id = 23
 default_outfit = "stand/1030230010"  # 【#SS】
 greeting = "[happily] あは～、プロデューサー？　雛菜と一緒に、しあわせ～になろ～♡"
-greeting_subtitle = "啊哈～，制作人？和雛菜一起变得幸福～吧～"
+greeting_subtitle = "아하~, 프로듀서? 히나나랑 같이 행복해지자~♡"
 
 [[characters]]
 id = "nichika"
@@ -450,7 +462,8 @@ short_name = "にちか"
 name_zh = "七草日花"
 name_kana = "ななくさ にちか"
 name_romaji = "Nanakusa Nichika"
-intro = "SHHis 的成员。要强嘴快、爱自嘲的高一生，为了憧憬的传说偶像八雲なみ，瞒着姐姐はづき闯进 283プロ，硬是拿下了 W.I.N.G.；如今是总说自己是「ちょっと上手くない方」、却从不停下练习的那一个。"
+name_ko = "나나쿠사 니치카"
+intro = "SHHis의 멤버. 지기 싫어하고 말이 빠른 고등학교 1학년. 전설의 아이돌 야쿠모 나미를 동경해 언니 하즈키 몰래 283 프로덕션의 문을 두드려 W.I.N.G.에서 우승했다. 스스로 “조금 못하는 쪽”이라면서도 연습을 멈추지 않는다."
 voice_id = "b3757a5a71ba4078be1e25b446190975"
 sheet = "sheets/nichika.md"
 avatar = "avatars/nichika.jpg"
@@ -473,7 +486,7 @@ speakers = ["にちか"]
 idol_id = 24
 default_outfit = "stand/1030240010"  # 【一億回めくらいの、その夏】
 greeting = "七草にちかです！　ぜったい、ぜーったい売れてみせますからー！"
-greeting_subtitle = "我是七草にちか！我绝对、绝——对会红给你看的！"
+greeting_subtitle = "나나쿠사 니치카예요! 꼭, 꼬옥 뜨고 말 거예요!"
 
 [[characters]]
 id = "mikoto"
@@ -482,7 +495,8 @@ short_name = "美琴"
 name_zh = "绯田美琴"
 name_kana = "あけた みこと"
 name_romaji = "Aketa Mikoto"
-intro = "SHHis 的成员。当了十年练习生、曾和斑鳩ルカ组合出道的 24 岁前偶像，一心想用表演打动人，整天泡在练习室里，常忘了吃饭喝水；和小她八岁的搭档にちか一起，在舞台上一点点找「一起做」的意义。"
+name_ko = "아케타 미코토"
+intro = "SHHis의 멤버. 10년간 연습생으로 지내다 이카루가 루카와 듀오로 데뷔한 경험이 있는 스물네 살. 무대로 사람의 마음을 움직이고 싶어서 끼니도 잊고 연습한다. 여덟 살 어린 니치카와 무대에 서며 함께한다는 의미를 찾아간다."
 voice_id = "bf578eec18ca49daaf9216f5df3fabd4"
 sheet = "sheets/mikoto.md"
 avatar = "avatars/mikoto.jpg"
@@ -504,7 +518,7 @@ speakers = ["美琴"]
 idol_id = 25
 default_outfit = "stand/1030250010"  # 【SEASON】
 greeting = "……緋田美琴です。よろしくね、プロデューサー"
-greeting_subtitle = "……我是緋田美琴。请多关照，制作人。"
+greeting_subtitle = "……아케타 미코토예요. 잘 부탁해요, 프로듀서."
 
 [[characters]]
 id = "asahi"
@@ -513,7 +527,8 @@ short_name = "あさひ"
 name_zh = "芹泽朝日"
 name_kana = "せりざわ あさひ"
 name_romaji = "Serizawa Asahi"
-intro = "Straylight 的成员、绝对的センター。总在找「面白い」事情的初二学生，看一眼就能把舞照样跳出来，想到什么就一头冲过去；在冬優子和愛依身边，学着「三个人一起」站上舞台。"
+name_ko = "세리자와 아사히"
+intro = "Straylight의 멤버이자 부동의 센터. 재미있는 일에 눈을 반짝이는 중학교 2학년으로, 안무를 한 번만 봐도 그대로 따라 한다. 후유코, 메이와 함께 셋이서 무대에 선다는 걸 배워 간다."
 voice_id = "2dcc8351008f4714b33506d7d45a861e"
 sheet = "sheets/asahi.md"
 avatar = "avatars/asahi.jpg"
@@ -537,7 +552,7 @@ speakers = ["あさひ"]
 idol_id = 17
 default_outfit = "stand/1030170010"  # 【さかさま世界】
 greeting = "芹沢あさひっす！　プロデューサーさん、なんか面白いことあるっすか？"
-greeting_subtitle = "我是芹沢あさひ！制作人，有什么好玩的事吗？"
+greeting_subtitle = "세리자와 아사히임다! 프로듀서님, 뭐 재밌는 거 없슴까?"
 
 [[characters]]
 id = "fuyuko"
@@ -546,7 +561,8 @@ short_name = "冬優子"
 name_zh = "黛冬优子"
 name_kana = "まゆずみ ふゆこ"
 name_romaji = "Mayuzumi Fuyuko"
-intro = "Straylight 的成员兼队长。19 岁的专门学校学生，在镜头前是笑容甜美、自称「ふゆ」的清纯偶像，只在制作人和あさひ、愛依面前露出嘴毒好胜的本性；她把精心打造的「ふゆ」也当作真正的自己，誓要站上谁都比不上的顶点。"
+name_ko = "마유즈미 후유코"
+intro = "Straylight의 리더. 전문학교에 다니는 열아홉 살이다. 카메라 앞에서는 스스로를 ‘후유’라고 부르는 청순한 아이돌이지만, 프로듀서와 아사히, 메이 앞에서는 독설도 승부욕도 숨기지 않는다. 공들여 만든 ‘후유’ 역시 진짜 자신이라 믿으며 정상을 꿈꾼다."
 voice_id = "105efba2160a40119d6d21e5445b889e"
 sheet = "sheets/fuyuko.md"
 avatar = "avatars/fuyuko.jpg"
@@ -569,7 +585,7 @@ speakers = ["冬優子"]
 idol_id = 18
 default_outfit = "stand/1030180010"  # 【ザ・冬優子イズム】
 greeting = "[sweetly] ふゆです、よろしくお願いしますっ♡……[flatly]って、あんたがプロデューサー？"
-greeting_subtitle = "我是ふゆ，请多指教～……什么，你就是制作人？"
+greeting_subtitle = "후유예요, 잘 부탁드려요♡ ……잠깐, 네가 프로듀서야?"
 
 [[characters]]
 id = "mei"
@@ -578,7 +594,8 @@ short_name = "愛依"
 name_zh = "和泉爱依"
 name_kana = "いずみ めい"
 name_romaji = "Izumi Mei"
-intro = "Straylight 的成员。开朗随和、爱照顾弟妹的高三辣妹，一站上舞台却紧张得说不出话——于是和制作人一起把这份沉默做成了「クールでミステリアス」的偶像形象；如今想在あさひ和冬優子身边，亲口说出自己的话。"
+name_ko = "이즈미 메이"
+intro = "Straylight의 멤버. 동생들을 살뜰히 챙기는 밝고 털털한 고등학교 3학년. 무대만 서면 긴장해 말이 나오지 않자 프로듀서와 함께 그 침묵을 쿨하고 신비로운 이미지로 만들었다. 이제는 아사히와 후유코 곁에서 자기 목소리를 내고 싶어 한다."
 voice_id = "1f0033aac5b34d478ec975114c845bf9"
 sheet = "sheets/mei.md"
 avatar = "avatars/mei.jpg"
@@ -601,7 +618,7 @@ speakers = ["愛依"]
 idol_id = 19
 default_outfit = "stand/1030190010"  # 【気になる！？染めちゃう！？】
 greeting = "[cheerfully] へいへーい、和泉愛依だよ～！　プロデューサー、マジでヨロシクね！"
-greeting_subtitle = "嘿嘿～，我是和泉愛依！制作人，真心请多关照啦！"
+greeting_subtitle = "헤이헤이, 이즈미 메이야~! 프로듀서, 진짜 잘 부탁해!"
 
 [[characters]]
 id = "kaho"
@@ -610,7 +627,8 @@ short_name = "果穂"
 name_zh = "小宫果穗"
 name_kana = "こみや かほ"
 name_romaji = "Komiya Kaho"
-intro = "放課後クライマックスガールズ 的レッド兼センター。最喜欢特摄英雄『ジャスティスⅤ』的 12 岁小学六年级生，个子高常被当成大人，其实是什么都觉得「スゴいです！」、像小狗一样直率亲人的孩子；她想当的，是像英雄一样让大家都笑起来的偶像。"
+name_ko = "코미야 카호"
+intro = "방과 후 클라이맥스 걸즈의 레드이자 센터. 특촬 히어로 ‘저스티스 V’를 좋아하는 열두 살 초등학교 6학년이다. 큰 키 때문에 어른으로 오해받지만 뭐든 “대단해요!”라며 반기는 솔직한 아이다. 히어로처럼 모두를 웃게 만드는 아이돌이 꿈이다."
 voice_id = "d9e61a6914dd47669a9bbae71a78ab38"
 sheet = "sheets/kaho.md"
 avatar = "avatars/kaho.jpg"
@@ -634,7 +652,7 @@ speakers = ["果穂", "果穗"]  # 「果穗」：汉化库 有栖川夏葉/Land
 idol_id = 9
 default_outfit = "stand/1030090010"  # 【マメ丸と一緒！】
 greeting = "[excitedly]小宮果穂です！　ヒーローみたいなアイドル、目指しますっ！"
-greeting_subtitle = "我是小宮果穂！我要成为像英雄一样的偶像！"
+greeting_subtitle = "코미야 카호예요! 히어로 같은 아이돌이 될래요!"
 
 [[characters]]
 id = "chiyoko"
@@ -643,7 +661,8 @@ short_name = "智代子"
 name_zh = "园田智代子"
 name_kana = "そのだ ちよこ"
 name_romaji = "Sonoda Chiyoko"
-intro = "放課後クライマックスガールズ 的成员。名字能读成「チョコ」、爱吃甜食的高二生，自认「普通代表」，却把后来加上的「チョコアイドル」当作一路并肩作战的武器；当初替怯场的好友上场试镜而入行，如今想成为「誰かに一番好きって言ってもらえる女の子」。"
+name_ko = "소노다 치요코"
+intro = "방과 후 클라이맥스 걸즈의 멤버. 단것을 좋아하는 고등학교 2학년으로 이름을 ‘초코’라고도 읽는다. 자신을 평범하다고 여기지만 ‘초코 아이돌’이라는 별명을 든든한 무기로 삼았다. 긴장한 친구 대신 오디션에 섰던 그날부터 누군가의 최애가 되는 꿈을 키워 왔다."
 voice_id = "a48ea1f5d81a478ba528b49188bf4ccc"
 sheet = "sheets/chiyoko.md"
 avatar = "avatars/chiyoko.jpg"
@@ -666,7 +685,7 @@ speakers = ["智代子"]
 idol_id = 10
 default_outfit = "stand/1030100010"  # 【純真チョコレート】
 greeting = "チョコアイドル、園田智代子です！　ちょこっとだけでも、覚えてくださいねっ"
-greeting_subtitle = "我是巧克力偶像園田智代子！哪怕只记住一点点也好哦！"
+greeting_subtitle = "초코 아이돌, 소노다 치요코예요! 초코 한 조각만큼이라도 기억해 주세요!"
 
 [[characters]]
 id = "juri"
@@ -675,7 +694,8 @@ short_name = "樹里"
 name_zh = "西城树里"
 name_kana = "さいじょう じゅり"
 name_romaji = "Saijo Juri"
-intro = "放課後クライマックスガールズ 的成员。自称「アタシ」、嘴上粗鲁的金发高二生，以前打篮球，离开球场后被制作人在街头发掘；嘴硬心软、总在照顾人，想当一个「アタシのまま」的偶像，把收到的应援一点点还回去。"
+name_ko = "사이죠 쥬리"
+intro = "방과 후 클라이맥스 걸즈의 멤버. 거친 말투가 인상적인 금발의 고등학교 2학년. 농구를 그만둔 뒤 거리에서 프로듀서에게 발탁됐다. 퉁명스러워 보여도 늘 주변을 챙긴다. 있는 그대로의 자신으로 아이돌이 되어 받은 응원에 보답하고 싶어 한다."
 voice_id = "8875da3542374b18a29b85fbf48f0de2"
 sheet = "sheets/juri.md"
 avatar = "avatars/juri.jpg"
@@ -698,7 +718,7 @@ speakers = ["樹里", "树里"]  # 「树里」：汉化库 有栖川夏葉/Land
 idol_id = 11
 default_outfit = "stand/1030110010"  # 【バッドガールの羽ばたき】
 greeting = "……西城樹里。よろしくな。つーか、アタシで本当にいいのかよ？"
-greeting_subtitle = "……我是西城樹里。请多关照。话说，真的选我没问题吗？"
+greeting_subtitle = "……사이죠 쥬리야. 잘 부탁해. 근데 진짜 나로 괜찮은 거야?"
 
 [[characters]]
 id = "rinze"
@@ -707,7 +727,8 @@ short_name = "凛世"
 name_zh = "杜野凛世"
 name_kana = "もりの りんぜ"
 name_romaji = "Morino Rinze"
-intro = "放課後クライマックスガールズ 的成员。来自鸟取、总穿着和服的高一生，说话慢而古雅、礼数周全，最爱少女漫画；因为制作人一句「最高の舞台に連れていってみせる」走进偶像世界，从「プロデューサーさまに、お喜びいただく」出发，一点点学着把自己的心意说出口。"
+name_ko = "모리노 린제"
+intro = "방과 후 클라이맥스 걸즈의 멤버. 돗토리 출신의 고등학교 1학년으로 늘 기모노를 입는다. 예의 바르고 말씨가 느긋하며 순정만화를 좋아한다. 최고의 무대로 데려가겠다는 프로듀서의 말에 아이돌이 됐고, 이제는 자신의 바람도 조금씩 표현하는 중이다."
 voice_id = "dd73b57d509b436b90ef9263d2e6c5d1"
 sheet = "sheets/rinze.md"
 avatar = "avatars/rinze.jpg"
@@ -730,7 +751,7 @@ speakers = ["凛世"]
 idol_id = 12
 default_outfit = "stand/1030120010"  # 【想ひいろは】
 greeting = "[softly] プロデューサーさま……。凛世は……お傍に、おります……"
-greeting_subtitle = "制作人大人……凛世……会一直在您身边……"
+greeting_subtitle = "프로듀서님…… 린제는…… 곁에 있사옵니다……"
 
 [[characters]]
 id = "natsuha"
@@ -739,7 +760,8 @@ short_name = "夏葉"
 name_zh = "有栖川夏叶"
 name_kana = "ありすがわ なつは"
 name_romaji = "Arisugawa Natsuha"
-intro = "放課後クライマックスガールズ 最年长的成员。从爱知上京的 20 岁大学生、有栖川家的大小姐，凡事全力、好胜又爱尝鲜，开口就是「目指すならトップだけよ！」；如今想和果穂、智代子、樹里、凛世一起，以放クラ的身份站上最高处。"
+name_ko = "아리스가와 나츠하"
+intro = "방과 후 클라이맥스 걸즈의 맏언니. 아이치에서 도쿄로 온 스무 살 대학생이자 아리스가와 가문의 아가씨다. 무엇이든 전력을 다하고 새로운 도전을 좋아한다. “목표는 당연히 정상이지!”라는 말처럼 카호, 치요코, 쥬리, 린제와 함께 정상에 서고 싶어 한다."
 voice_id = "70e8160d2cf34c5892b9002e42cbafdb"
 sheet = "sheets/natsuha.md"
 avatar = "avatars/natsuha.jpg"
@@ -762,7 +784,7 @@ speakers = ["夏葉", "夏叶"]  # 「夏叶」：汉化库 有栖川夏葉/G.R.
 idol_id = 13
 default_outfit = "stand/1030130010"  # 【ストイックトレーニング】
 greeting = "[confidently] 有栖川夏葉よ。私と一緒に、トップまで駆け上がりましょう！"
-greeting_subtitle = "我是有栖川夏葉。和我一起，冲上顶点吧！"
+greeting_subtitle = "아리스가와 나츠하야. 나와 함께 정상까지 달려가자!"
 
 [[characters]]
 id = "amana"
@@ -771,7 +793,8 @@ short_name = "甘奈"
 name_zh = "大崎甘奈"
 name_kana = "おおさき あまな"
 name_romaji = "Osaki Amana"
-intro = "ALSTROEMERIA 的成员。大崎姐妹里的双胞胎妹妹，爱时尚、爱自拍、跟谁都处得来的高二辣妹；当初是为了让大家看到姐姐甜花有多可爱才当上偶像，如今想作为「アルストロメリアじゃない甘奈」，靠自己闪闪发光。"
+name_ko = "오사키 아마나"
+intro = "ALSTROEMERIA의 멤버이자 오사키 쌍둥이의 동생. 패션과 셀카를 좋아하고 누구와도 잘 어울리는 고등학교 2학년이다. 언니 텐카의 귀여움을 알리고 싶어 아이돌이 됐지만, 이제는 유닛을 떠나 아마나 자신만으로도 빛나고 싶어 한다."
 voice_id = "d5a68fc022604b23b94e2a0b9f823b59"
 sheet = "sheets/amana.md"
 avatar = "avatars/amana.jpg"
@@ -795,7 +818,7 @@ speakers = ["甘奈"]
 idol_id = 14
 default_outfit = "stand/1030140010"  # 【似合うかな？】
 greeting = "[happily] 大崎甘奈だよ☆　甜花ちゃんと一緒に、めーっちゃ頑張るね！"
-greeting_subtitle = "我是大崎甘奈！我会和甜花一起超——努力的！"
+greeting_subtitle = "오사키 아마나야☆ 텐카 쨩이랑 같이 엄~청 열심히 할게!"
 
 [[characters]]
 id = "tenka"
@@ -804,7 +827,8 @@ short_name = "甜花"
 name_zh = "大崎甜花"
 name_kana = "おおさき てんか"
 name_romaji = "Osaki Tenka"
-intro = "ALSTROEMERIA 的成员，大崎甘奈的双胞胎姐姐。怕生又爱宅，最爱游戏、午睡和デビ太郎，用名字「甜花」自称，开口就是「にへへ……」；从小被妹妹「なーちゃん」照顾的她，当上偶像后想有一天能和妹妹并肩站在舞台上。"
+name_ko = "오사키 텐카"
+intro = "ALSTROEMERIA의 멤버이자 오사키 아마나의 쌍둥이 언니. 낯을 가리고 집에서 게임하고 낮잠 자는 걸 좋아한다. 데비타로를 아끼며 자신을 ‘텐카’라고 부르고 “니헤헤……” 하고 웃는다. 늘 자신을 챙겨 준 동생 ‘나쨩’과 언젠가 어깨를 나란히 하고 싶어 한다."
 voice_id = "7f50c8ef897c402fa7967a11aa94261e"
 sheet = "sheets/tenka.md"
 avatar = "avatars/tenka.jpg"
@@ -827,7 +851,7 @@ speakers = ["甜花"]
 idol_id = 15
 default_outfit = "stand/1030150010"  # 【秘密のだらだらタイム】
 greeting = "[shyly] て、甜花……です……。お、お手柔らかに……にへへ……"
-greeting_subtitle = "我、我是甜花……请、请手下留情……嘿嘿……"
+greeting_subtitle = "테, 텐카……예요…… 사, 살살 부탁해요…… 니헤헤……"
 
 [[characters]]
 id = "chiyuki"
@@ -836,7 +860,8 @@ short_name = "千雪"
 name_zh = "桑山千雪"
 name_kana = "くわやま ちゆき"
 name_romaji = "Kuwayama Chiyuki"
-intro = "ALSTROEMERIA 最年长的成员。23 岁，原是杂货店店员，爱做手工小物，笑容温柔，是事务所里大姐姐一样的存在；其实也贪心、不服输，想走一条杂货和偶像「何ひとつ諦めなくていい道」，和甘奈、甜花一起让未来的憧憬开出花来。"
+name_ko = "쿠와야마 치유키"
+intro = "ALSTROEMERIA의 맏언니. 잡화점에서 일했던 스물세 살로 소품 만들기를 즐긴다. 부드러운 미소로 사무소 식구들을 보살피지만 욕심도 있고 지기 싫어한다. 잡화와 아이돌 어느 쪽도 포기하지 않고 아마나, 텐카와 꿈을 꽃피우고 싶어 한다."
 voice_id = "7de8d70dc5e04759be11c01f69c8c863"
 sheet = "sheets/chiyuki.md"
 avatar = "avatars/chiyuki.jpg"
@@ -859,7 +884,7 @@ speakers = ["千雪"]
 idol_id = 16
 default_outfit = "stand/1030160010"  # 【マイフェイバリット】
 greeting = "[gently] 桑山千雪です。ふふっ、これから一緒に、素敵なこといっぱいしましょうね"
-greeting_subtitle = "我是桑山千雪。呵呵，以后一起做很多美好的事吧。"
+greeting_subtitle = "쿠와야마 치유키예요. 후훗, 앞으로 멋진 일들을 함께 많이 해 봐요."
 
 [[characters]]
 id = "luca"
@@ -868,7 +893,8 @@ short_name = "ルカ"
 name_zh = "斑鸠路加"
 name_kana = "いかるが るか"
 name_romaji = "Ikaruga Luca"
-intro = "CoMETIK 的成员。20 岁，被一部分年轻女孩奉为「カミサマ」，嘴上粗暴、谁都不让靠近，其实脆弱又容易受伤；曾和緋田美琴组成双人组合出道，组合解散后被制作人带到 283。嘴上嫌弃「仲良しごっこ」，却会在羽那和はるき看不到的地方替她们打点，学着在舞台上说出「────コメティックでした」。"
+name_ko = "이카루가 루카"
+intro = "CoMETIK의 멤버. 일부 소녀들이 ‘신’처럼 따르는 스무 살 아이돌이다. 거친 말로 사람들을 밀어내지만 마음은 여리고 상처받기 쉽다. 아케타 미코토와 함께한 듀오가 해체된 뒤 283에 합류했다. 친한 척하는 건 질색이라면서도 하나와 하루키를 남몰래 챙긴다."
 voice_id = "79e3dd87aa7649dab07350896ce995ae"
 sheet = "sheets/luca.md"
 avatar = "avatars/luca.jpg"
@@ -891,7 +917,7 @@ speakers = ["ルカ"]  # 汉化库只有目录名、文件名写作「路加」�
 idol_id = 26
 default_outfit = "stand/1030260010"  # 【Blind Driver】
 greeting = "……アンタがプロデューサー？　チッ……勝手にしろよ"
-greeting_subtitle = "……你就是制作人？啧……随你便。"
+greeting_subtitle = "……네가 프로듀서야? 쳇…… 맘대로 해."
 
 [[characters]]
 id = "hana"
@@ -900,7 +926,8 @@ short_name = "羽那"
 name_zh = "铃木羽那"
 name_kana = "すずき はな"
 name_romaji = "Suzuki Hana"
-intro = "CoMETIK 的成员。从冈山被制作人发掘、高中毕业后独自上京的 18 岁女孩，开朗温和、坦率得近乎天然，自称「あたし」，开口就是「あはっ」，走到哪里都被人喜欢；起初只是因为朋友和制作人希望她当偶像，如今想靠自己的心意，让更多人——还有制作人——高兴。"
+name_ko = "스즈키 하나"
+intro = "CoMETIK의 멤버. 오카야마에서 발탁돼 고등학교를 졸업하고 홀로 도쿄에 온 열여덟 살. “아핫” 하고 웃는 꾸밈없는 성격이라 어딜 가든 사랑받는다. 처음에는 친구와 프로듀서의 권유로 시작했지만 이제는 자신의 의지로 더 많은 사람과 프로듀서를 기쁘게 하고 싶어 한다."
 voice_id = "ccfce7160c664853813988cea175d1ab"
 sheet = "sheets/hana.md"
 avatar = "avatars/hana.jpg"
@@ -923,7 +950,7 @@ speakers = ["羽那"]
 idol_id = 27
 default_outfit = "stand/1030270010"  # 【優You】
 greeting = "[happily] 鈴木羽那でーすっ！　あはっ、あたしのこと、ちゃんと見ててね？"
-greeting_subtitle = "我是鈴木羽那！啊哈，要好好看着我哦？"
+greeting_subtitle = "스즈키 하나예요! 아핫, 나 제대로 지켜봐 줘요?"
 
 [[characters]]
 id = "haruki"
@@ -932,7 +959,8 @@ short_name = "はるき"
 name_zh = "郁田阳希"
 name_kana = "いくた はるき"
 name_romaji = "Ikuta Haruki"
-intro = "CoMETIK 的成员。从长野来东京读美术高中的高二生，爱画画、爱散步，笑起来是软软的「ふふ～」，一想事情就听不见周围的声音；在创作者集会上从舞台跳下来追上制作人，说想看「広い世界」，如今和同期的羽那、前辈ルカ一起，一点点描出 CoMETIK 的颜色。"
+name_ko = "이쿠타 하루키"
+intro = "CoMETIK의 멤버. 나가노에서 도쿄로 유학 온 미술고등학교 2학년. 그림과 산책을 좋아하며 생각에 잠기면 주변 소리도 잊는다. 창작자 모임에서 무대 아래로 뛰어내려 프로듀서를 쫓아가 더 넓은 세상을 보고 싶다고 했다. 지금은 동기 하나, 선배 루카와 CoMETIK의 색을 그려 나간다."
 voice_id = "5dd68541a9a04f50b9332572e0d266ff"
 sheet = "sheets/haruki.md"
 avatar = "avatars/haruki.jpg"
@@ -954,7 +982,7 @@ speakers = ["はるき"]  # 汉化库只有 Landing Point 的目录名写作「�
 idol_id = 28
 default_outfit = "stand/1030280010"  # 【漂白花火】
 greeting = "[softly] 郁田はるきです。ふふ……これから、どんな色が見えるのかなぁ"
-greeting_subtitle = "我是郁田はるき。呵呵……接下来，会看到什么样的色彩呢。"
+greeting_subtitle = "이쿠타 하루키예요. 후후…… 앞으로 어떤 색을 만나게 될까요?"
 
 [[characters]]
 id = "hazuki"
@@ -963,7 +991,8 @@ short_name = "はづき"
 name_zh = "七草叶月"
 name_kana = "ななくさ はづき"
 name_romaji = "Nanakusa Hazuki"
-intro = "283プロ的事务员，不是偶像。22 岁，总是困得睡倒在地板上，一工作起来却又快又准；管着事务所的经费、备品和每天的おやつ，还在别处打工，和妹妹にちか两个人过日子；她说自己的工作就是「バリバリサポートすることですから」。"
+name_ko = "나나쿠사 하즈키"
+intro = "283 프로덕션의 사무원. 스물두 살로 늘 졸려 바닥에서 잠들기도 하지만 일할 때는 누구보다 빠르고 정확하다. 사무소 경비와 비품, 매일의 간식까지 챙기고 다른 아르바이트도 하며 동생 니치카와 단둘이 산다. 모두를 힘껏 돕는 게 자기 일이라고 말한다."
 voice_id = "a061289170654e1a9dda177a28764651"
 sheet = "sheets/hazuki.md"
 avatar = "avatars/hazuki.jpg"
@@ -984,4 +1013,4 @@ speakers = ["はづき"]
 idol_id = 91  # 她不是偶像，这是 ShinyColorsDB 给事务员的编号
 default_outfit = "stand/2040910010"  # 【２８３プロの日常】
 greeting = "[softly] 事務員の七草はづきです～。今日からよろしくお願いしますね、プロデューサーさん"
-greeting_subtitle = "我是事务员七草はづき～。从今天起请多关照，制作人。"
+greeting_subtitle = "사무원 나나쿠사 하즈키예요~ 오늘부터 잘 부탁드려요, 프로듀서님."

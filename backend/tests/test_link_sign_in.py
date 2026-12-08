@@ -154,7 +154,7 @@ async def test_the_last_way_to_sign_in_cannot_be_unlinked(
     missing = await client.delete("/api/account/sign-in-methods/google")
 
     assert last.status_code == 409
-    assert "唯一的登录方式" in last.json()["detail"]
+    assert "유일한 로그인 방법" in last.json()["detail"]
     assert missing.status_code == 404
     assert await methods(client) == [("github", "producer")]
 

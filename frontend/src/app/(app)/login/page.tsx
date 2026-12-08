@@ -108,7 +108,9 @@ export default function LoginPage() {
                 <li key={character.id} className="flex items-center gap-3 py-3">
                   <MarkedAvatar name={character.name} src={character.avatar_url} />
                   <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="text-row-name">{character.name}</span>
+                    <span className="text-row-name">
+                      {character.name_ja && `${character.name} · `}<span lang="ja">{character.name_ja ?? character.name}</span>
+                    </span>
                     <span className="text-sm text-muted-foreground">{character.intro}</span>
                   </div>
                 </li>

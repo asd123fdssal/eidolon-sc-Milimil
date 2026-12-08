@@ -141,7 +141,7 @@ function LetterRow({
 }) {
   // 长按打开菜单后，松手时浏览器可能还会补发一次点击；菜单打开之后、下一次按下之前的点击不拆信。
   const openedMenu = useRef(false);
-  const occasion = letter.occasions.map((o) => t.occasions[o]).join("、");
+  const occasion = letter.occasions.map((o) => t.occasions[o]).join(", ");
   const day = letterDay(letter.day, thisYear);
   const isUnread = !letter.read;
   return (

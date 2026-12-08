@@ -78,9 +78,9 @@ export function effortHintText(hint: EffortHint | null): string | null {
     ? [
         hint.efforts.length ? t.efforts(hint.efforts.map(effortName).join(t.separator)) : t.noEfforts,
         t.turnsOff[hint.turns_off ?? "none"],
-      ].join("；")
+      ].join(" ")
     : t.doesNotThink;
-  return `${t.source(hint.provider, hint.model)}${said}。${t.onlyAHint}`;
+  return `${t.source(hint.provider, hint.model)} ${said} ${t.onlyAHint}`;
 }
 
 export type JsonObject = { [key: string]: unknown };

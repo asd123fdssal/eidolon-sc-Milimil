@@ -164,7 +164,7 @@ function Details({ status }: { status: BackupStatus }) {
         {success ? (
           <>
             <Timestamp value={success.started_at} format="auto" />
-            {`，${t.lastSuccessValue(formatBytes(success.size), t.sources[success.source])}`}
+            {`, ${t.lastSuccessValue(formatBytes(success.size), t.sources[success.source])}`}
           </>
         ) : (
           t.never

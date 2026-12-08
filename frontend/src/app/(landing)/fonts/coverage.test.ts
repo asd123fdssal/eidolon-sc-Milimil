@@ -28,7 +28,7 @@ describe("落地页的字体子集", () => {
     expect(lacking, `第 0 幕的字体子集缺这些字：${lacking.join("")}。${regenerate}`).toEqual([]);
   });
 
-  it("名字、组合名、招呼的日语原文和幕名，Shippori Mincho B1 里每个字都有", () => {
+  it("名字、组合名和日语台词，Shippori Mincho B1 里每个字都有", () => {
     const lacking = missing(japaneseText(), subset.glyphs["shippori-mincho-b1-600"]);
     expect(
       lacking,
@@ -36,8 +36,8 @@ describe("落地页的字体子集", () => {
     ).toEqual([]);
   });
 
-  it("每一个字，正文和登录面板用的 Noto Sans SC 里都有", () => {
-    const lacking = missing(landingText(), subset.glyphs["noto-sans-sc-400"]);
-    expect(lacking, `Noto Sans SC 的子集没有这些字：${lacking.join("")}，会退回系统字体。${regenerate}`).toEqual([]);
+  it("每一个字，正文和登录面板用的 Noto Sans CJK KR 里都有", () => {
+    const lacking = missing(landingText(), subset.glyphs["noto-sans-kr-400"]);
+    expect(lacking, `Noto Sans CJK KR 的子集没有这些字：${lacking.join("")}，会退回系统字体。${regenerate}`).toEqual([]);
   });
 });

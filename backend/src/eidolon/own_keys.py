@@ -85,20 +85,20 @@ log = logging.getLogger(__name__)
 
 SERVICE_LABELS: dict[Service, str] = {
     "llm": "LLM",
-    "tts": "语音合成（Fish Audio）",
-    "stt": "语音识别",
+    "tts": "음성 합성 (Fish Audio)",
+    "stt": "음성 인식",
 }
-STT_PROVIDER_NAMES: dict[SttProvider, str] = {"soniox": "Soniox", "bailian": "阿里云百炼"}
+STT_PROVIDER_NAMES: dict[SttProvider, str] = {"soniox": "Soniox", "bailian": "Alibaba Cloud Bailian"}
 
-BACKGROUND_LLM_LABEL = "后台模型："
+BACKGROUND_LLM_LABEL = "백그라운드 모델: "
 """Before why the user's own background model failed its try, telling it from their LLM."""
 
 MAX_CAUSE_LENGTH = 300
 """How much of the service's own error message the user is shown."""
 
-HTTPS_ONLY = "接口地址需要以 https:// 开头"
+HTTPS_ONLY = "API 주소는 https://로 시작해야 해요."
 
-NO_PHOTOS = "这个部署发不了照片"
+NO_PHOTOS = "이 서버에서는 사진을 보낼 수 없어요."
 """Why a user's own image generation is refused untried: no turn here has a photo."""
 
 NOVELAI_HOST = urlsplit(DEFAULT_NOVELAI_BASE_URL).hostname
@@ -115,8 +115,8 @@ class OwnKeyFailed(Exception):
         self.service: Service = service
         label = SERVICE_LABELS[service]
         if service == "stt" and stt_provider is not None:
-            label += f"（{STT_PROVIDER_NAMES[stt_provider]}）"
-        self.message = f"你的{label}密钥调用失败：{cause[:MAX_CAUSE_LENGTH]}"
+            label += f" ({STT_PROVIDER_NAMES[stt_provider]})"
+        self.message = f"{label} 개인 API 키로 요청하지 못했어요. {cause[:MAX_CAUSE_LENGTH]}"
         super().__init__(self.message)
 
 
@@ -128,7 +128,7 @@ class UnknownService(ValueError):
     """Services were named that there are none of."""
 
     def __init__(self, unknown: Iterable[str]) -> None:
-        super().__init__(f"没有这项服务：{'、'.join(sorted(unknown))}")
+        super().__init__(f"지원하지 않는 서비스예요: {', '.join(sorted(unknown))}")
 
 
 def named_services(own: str) -> frozenset[Service]:
@@ -145,7 +145,7 @@ class NoSpeechSynthesis(Exception):
     synthesis, neither the user's own nor the deployer's."""
 
     def __init__(self) -> None:
-        super().__init__("这个部署没有语音合成，朗读不了")
+        super().__init__("이 서버에는 음성 합성 서비스가 설정되지 않아 메시지를 읽을 수 없어요.")
 
 
 class CallsUnavailable(Exception):
@@ -153,7 +153,7 @@ class CallsUnavailable(Exception):
     synthesis, neither the user's own nor the deployer's."""
 
     def __init__(self) -> None:
-        super().__init__("语音通话尚未配置，请联系管理员")
+        super().__init__("음성 통화가 설정되어 있지 않아요. 관리자에게 문의해 주세요.")
 
 
 class LLMService(Protocol):
@@ -662,7 +662,7 @@ class OwnKeys:
 
     def _require_speech_check(self) -> KeyCheck:
         if self._speech_check is None:
-            raise OwnKeyRejected("这个部署没有语音服务")
+            raise OwnKeyRejected("이 서버에는 음성 서비스가 설정되어 있지 않아요.")
         return self._speech_check
 
 class _OwnLLM:
@@ -754,9 +754,9 @@ async def public_address(host: str, port: int, resolver: Resolver = resolve) -> 
     try:
         addresses = await resolver(host, port)
     except OSError:
-        raise NotPublic(f"找不到 {host}") from None
+        raise NotPublic(f"호스트를 찾을 수 없어요: {host}") from None
     if not addresses or not all(ipaddress.ip_address(a).is_global for a in addresses):
-        raise NotPublic(f"{host} 不是公网地址")
+        raise NotPublic(f"공개 인터넷 주소가 아니에요: {host}")
     return addresses[0]
 
 
@@ -793,7 +793,7 @@ class PublicOnlyBackend(httpcore.AsyncNetworkBackend):
         timeout: float | None = None,
         socket_options: Iterable[httpcore.SOCKET_OPTION] | None = None,
     ) -> httpcore.AsyncNetworkStream:
-        raise httpcore.ConnectError("不能连接本机的套接字")
+        raise httpcore.ConnectError("로컬 소켓에 연결할 수 없어요.")
 
     async def sleep(self, seconds: float) -> None:
         await self._inner.sleep(seconds)

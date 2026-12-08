@@ -3,10 +3,10 @@
  * 用 shadcn 组件。这份样式表只在落地页的根 layout 里引入。
  *
  * 字体：落地页的根 layout 载入三种子集字体（--lp-font-ja、--lp-font-zh-title、--lp-font-zh），
- * 日文和拉丁字母用 Shippori Mincho B1，中文大标题用 Noto Serif SC，中文正文用 Noto Sans SC。
+ * 日文和拉丁字母用 Shippori Mincho B1，中文大标题用 Noto Serif CJK KR，中文正文用 Noto Sans CJK KR。
  * 每种都先排首屏预载的那一份（-act0，只有第 0 幕上的字），它没有的字落到完整子集。
  * 全局样式表的 font-sans 引用应用根 layout 用 next/font 载入的 --font-zh，落地页不载入它，这里换成
- * 子集的 Noto Sans SC，登录面板也用它。子集外的字（不该有，覆盖契约测试会拦）退回系统字体。
+ * 子集的 Noto Sans CJK KR，登录面板也用它。子集外的字（不该有，覆盖契约测试会拦）退回系统字体。
  *
  * 版式：首屏前的内联脚本（tierScript.ts）把档位写在 <html> 上。html[data-lp-layout="motion"]（完整、
  * 简化档）钉住舞台、由滚动驱动第 1 幕；其余（定格档、静态档，以及没有 JS、<html> 上没有档位时）
@@ -15,7 +15,7 @@
  */
 
 html {
-  --font-zh: var(--lp-font-zh-act0), var(--lp-font-zh), "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC";
+  --font-zh: var(--lp-font-zh-act0), var(--lp-font-zh), "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR";
   --font-ja: "Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP";
   background: #020203; /* 和光层的背景（model/scene.ts 的 BACKGROUND）一样，画布淡入时看不出接缝。 */
 }
@@ -42,9 +42,9 @@ html.lenis body {
 .lp-root {
   --lp-rail: 72px;
   --lp-gutter: calc(var(--lp-rail) + 6vw);
-  --lp-ja: var(--lp-font-ja-act0), var(--lp-font-ja), "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
+  --lp-ja: var(--lp-font-ja-act0), var(--lp-font-ja), var(--lp-zh-title), "Hiragino Mincho ProN", "Yu Mincho", serif;
   --lp-zh: var(--font-zh), system-ui, sans-serif;
-  --lp-zh-title: var(--lp-font-zh-title-act0), var(--lp-font-zh-title), "Songti SC", "SimSun", "Noto Serif CJK SC", serif;
+  --lp-zh-title: var(--lp-font-zh-title-act0), var(--lp-font-zh-title), "Batang", "Noto Serif CJK KR", serif;
   --lp-ink: #eeecf2;
   --lp-dim: rgb(238 236 242 / 0.6); /* 12px 的小字在黑底上要过 4.5:1。 */
   position: relative;

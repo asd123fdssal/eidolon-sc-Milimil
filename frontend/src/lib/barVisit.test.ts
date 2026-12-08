@@ -66,7 +66,7 @@ describe("店门口的提示", () => {
     const at = new Date(2026, 9, 26, 21, 4, 10);
 
     expect(doorNotice(overLimit(at.toISOString()), new Date(2026, 9, 26, 20, 30))).toBe(
-      "这一小时的光顾次数用完了，21:05 以后再来",
+      "이번 시간의 방문 횟수를 모두 썼어요. 21:05 이후에 다시 와 주세요.",
     );
   });
 
@@ -74,7 +74,7 @@ describe("店门口的提示", () => {
     const at = new Date(2026, 9, 27, 0, 3);
 
     expect(doorNotice(overLimit(at.toISOString()), new Date(2026, 9, 26, 23, 30))).toBe(
-      "这一小时的光顾次数用完了，10月27日 00:03 以后再来",
+      "이번 시간의 방문 횟수를 모두 썼어요. 10월 27일 00:03 이후에 다시 와 주세요.",
     );
   });
 
@@ -85,8 +85,8 @@ describe("店门口的提示", () => {
   });
 
   it("别的错误、没有回答，写一句短的", () => {
-    expect(doorNotice(new ApiError("Internal Server Error", 500))).toBe("没能进门，再点一下试试");
-    expect(doorNotice(null)).toBe("没能进门，再点一下试试");
+    expect(doorNotice(new ApiError("Internal Server Error", 500))).toBe("들어가지 못했어요. 문을 다시 눌러 주세요.");
+    expect(doorNotice(null)).toBe("들어가지 못했어요. 문을 다시 눌러 주세요.");
   });
 });
 
@@ -182,7 +182,7 @@ describe("调酒和上酒", () => {
   it("410：回店门口，写这次光顾已经结束了", () => {
     const gone = barVisit(barVisit(ready, { type: "serve" }), { type: "serveRefused", status: 410, garble: "" });
 
-    expect(gone).toEqual({ ...atTheDoor(), notice: "这次光顾已经结束了" });
+    expect(gone).toEqual({ ...atTheDoor(), notice: "이번 영업은 끝났어요" });
   });
 
   it("409（双击）和别的错误：照旧，可以再上", () => {
@@ -335,7 +335,7 @@ describe("failed 和再试一次", () => {
   it("410 回店门口，写这次光顾已经结束了", () => {
     const gone = barVisit(barVisit(failed, { type: "retry" }), { type: "retryRefused", status: 410 });
 
-    expect(gone).toEqual({ ...atTheDoor(), notice: "这次光顾已经结束了" });
+    expect(gone).toEqual({ ...atTheDoor(), notice: "이번 영업은 끝났어요" });
   });
 
   it("告别两次都失败：清掉推过的，兜底的告别照常打完、出结束卡", () => {
@@ -363,6 +363,6 @@ describe("这次光顾没了", () => {
   it("调用断了、请求得 410：回店门口，写这次光顾已经结束了", () => {
     const state = run(ENTER, VISIT, line(HELLO, 0));
 
-    expect(barVisit(state, { type: "gone" })).toEqual({ ...atTheDoor(), notice: "这次光顾已经结束了" });
+    expect(barVisit(state, { type: "gone" })).toEqual({ ...atTheDoor(), notice: "이번 영업은 끝났어요" });
   });
 });

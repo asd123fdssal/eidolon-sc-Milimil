@@ -224,10 +224,10 @@ async def test_the_admin_console_shows_saves_and_restores_them_and_refuses_all_o
 
     assert before["env"] | ALL_ON == before["env"]
     assert all_off.status_code == 422
-    assert "至少" in all_off.json()["detail"] and "不限" in all_off.json()["detail"]
+    assert "하나 이상" in all_off.json()["detail"] and "무제한" in all_off.json()["detail"]
     assert not_a_switch.status_code == 422
-    assert "语音合成" in not_a_switch.json()["detail"]
-    assert "true 或 false" in not_a_switch.json()["detail"]
+    assert "음성 합성" in not_a_switch.json()["detail"]
+    assert "true 또는 false" in not_a_switch.json()["detail"]
     assert unchanged == before
     assert saved.status_code == 200, saved.text
     assert saved.json()["limits"]["override"] == {"exempting_tts": False}
@@ -248,7 +248,7 @@ async def test_an_override_left_with_none_on_by_env_since_falls_back_to_env_as_t
     async with admin_beside(restarted, github) as admin:
         limits = (await admin.get("/api/admin/config")).json()["limits"]
 
-    assert limits["status"] == "failed" and "至少" in limits["failure"]
+    assert limits["status"] == "failed" and "하나 이상" in limits["failure"]
     assert (await restarted.get("/api/account")).json()["exempting_keys"] == ["llm"]
     assert (await answers(restarted, "llm")) == (True, True)  # as `.env` has it
 

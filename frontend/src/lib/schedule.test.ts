@@ -184,27 +184,27 @@ describe("一项工作能不能从某一格开始排", () => {
   });
 
   it("一整天的只能从上午排，多段的当天要放得下", () => {
-    expect(whyNot(board, whole, 3, 1)).toBe("一整天的工作只能从上午排");
-    expect(whyNot(board, two, 3, 2)).toBe("当天排不下");
+    expect(whyNot(board, whole, 3, 1)).toBe("종일 일정은 오전부터 배정해야 해요");
+    expect(whyNot(board, two, 3, 2)).toBe("이날은 시간이 부족해요");
   });
 
   it("占到已过或进行中的格子都不行", () => {
-    expect(whyNot(board, one, 1, 2)).toBe("已经过了");
-    expect(whyNot(board, one, 2, 1)).toBe("正在进行");
-    expect(whyNot(board, two, 2, 0)).toBe("已经过了");
+    expect(whyNot(board, one, 1, 2)).toBe("이미 지난 시간이에요");
+    expect(whyNot(board, one, 2, 1)).toBe("이미 진행 중이에요");
+    expect(whyNot(board, two, 2, 0)).toBe("이미 지난 시간이에요");
   });
 
   it("有时段限制的只能排在那几段", () => {
-    expect(whyNot(board, evening, 3, 1)).toBe("只能排在晚上");
-    expect(whyNot(board, late, 3, 0)).toBe("只能排在下午和晚上");
+    expect(whyNot(board, evening, 3, 1)).toBe("저녁에만 배정할 수 있어요");
+    expect(whyNot(board, late, 3, 0)).toBe("오후 및 저녁에만 배정할 수 있어요");
     // 先看过没过，再看时段。
-    expect(whyNot(board, evening, 1, 0)).toBe("已经过了");
+    expect(whyNot(board, evening, 1, 0)).toBe("이미 지난 시간이에요");
   });
 
   it("格子里有别的工作，保存过的和草稿都算，不管是谁的", () => {
-    expect(whyNot(board, one, 4, 1)).toBe("格子里有别的工作");
-    expect(whyNot(board, two, 4, 0)).toBe("格子里有别的工作");
-    expect(whyNot(board, one, 5, 1)).toBe("格子里有别的工作");
+    expect(whyNot(board, one, 4, 1)).toBe("이 시간에는 다른 일정이 있어요");
+    expect(whyNot(board, two, 4, 0)).toBe("이 시간에는 다른 일정이 있어요");
+    expect(whyNot(board, one, 5, 1)).toBe("이 시간에는 다른 일정이 있어요");
   });
 
   it("自己占着的格子不挡自己", () => {
@@ -256,10 +256,10 @@ describe("能从哪些格子开始、还能排几格、还有哪些待排", () =
 describe("保存：剔掉已开始的、确认框列哪几项、没存下的怎么说", () => {
   // 周三（2）下午 14 点。
   const now = { date: "2026-10-21", week: WEEK, day: 2, hour: 14 };
-  const shoot = job("shoot", { name: "拍摄广告", length: 2 });
-  const lesson = job("lesson", { name: "声乐课", character_id: "hiori" });
+  const shoot = job("shoot", { name: "광고 촬영", length: 2 });
+  const lesson = job("lesson", { name: "보컬 수업", character_id: "hiori" });
   const meeting = job("meeting", { name: "开会", length: 3 });
-  const dinner = job("dinner", { name: "吃饭", character_id: "hiori" });
+  const dinner = job("dinner", { name: "식사", character_id: "hiori" });
   const board = {
     week: weekOf(WEEK, { jobs: [shoot, lesson, meeting, dinner] }),
     drafts: [
@@ -269,7 +269,7 @@ describe("保存：剔掉已开始的、确认框列哪几项、没存下的怎�
     ],
     now,
   };
-  const names: Record<string, string> = { mano: "櫻木真乃", hiori: "風野灯織" };
+  const names: Record<string, string> = { mano: "사쿠라기 마노", hiori: "카자노 히오리" };
   const nameOf = (id: string) => names[id];
 
   it("任一格已经不是还没到的草稿算已开始，不存；其余照草稿的顺序存", () => {
@@ -284,15 +284,15 @@ describe("保存：剔掉已开始的、确认框列哪几项、没存下的怎�
 
   it("确认框按周几、哪一段一行一项，写哪天哪几段", () => {
     expect(confirmRows(board, toSave(board).saving)).toEqual([
-      { placement: { job_id: "lesson", day: 3, slot: 2 }, job: lesson, when: "周四 晚上" },
-      { placement: { job_id: "meeting", day: 4, slot: 0 }, job: meeting, when: "周五 一整天" },
+      { placement: { job_id: "lesson", day: 3, slot: 2 }, job: lesson, when: "목요일 저녁" },
+      { placement: { job_id: "meeting", day: 4, slot: 0 }, job: meeting, when: "금요일 하루 종일" },
     ]);
-    expect(whenText({ job_id: "shoot", day: 0, slot: 1 }, shoot)).toBe("周一 下午到晚上");
-    expect(cellText({ day: 2, slot: 2 })).toBe("周三 晚上");
+    expect(whenText({ job_id: "shoot", day: 0, slot: 1 }, shoot)).toBe("월요일 오후부터 저녁까지");
+    expect(cellText({ day: 2, slot: 2 })).toBe("수요일 저녁");
   });
 
   it("已开始的那句列出谁的哪项", () => {
-    expect(startedNote(board, toSave(board).started, nameOf)).toBe("櫻木真乃的拍摄广告：已经开始了，不保存，退回待排。");
+    expect(startedNote(board, toSave(board).started, nameOf)).toBe("사쿠라기 마노의 광고 촬영 — 이미 시작되어 저장할 수 없어요. 배정 대기 목록으로 돌려보냈어요.");
     expect(
       startedNote(
         board,
@@ -302,7 +302,7 @@ describe("保存：剔掉已开始的、确认框列哪几项、没存下的怎�
         ],
         nameOf,
       ),
-    ).toBe("櫻木真乃的拍摄广告、風野灯織的吃饭：已经开始了，不保存，退回待排。");
+    ).toBe("사쿠라기 마노의 광고 촬영, 카자노 히오리의 식사 — 이미 시작되어 저장할 수 없어요. 배정 대기 목록으로 돌려보냈어요.");
     expect(startedNote(board, [], nameOf)).toBeNull();
   });
 
@@ -311,14 +311,14 @@ describe("保存：剔掉已开始的、确认框列哪几项、没存下的怎�
       returnedNote(
         board,
         [
-          { job_id: "shoot", day: 2, slot: 1, reason: "正在进行" },
-          { job_id: "dinner", day: 2, slot: 0, reason: "已经过了" },
-          { job_id: "lesson", day: 3, slot: 2, reason: "格子里有别的工作" },
+          { job_id: "shoot", day: 2, slot: 1, reason: "이미 진행 중이에요" },
+          { job_id: "dinner", day: 2, slot: 0, reason: "이미 지난 시간이에요" },
+          { job_id: "lesson", day: 3, slot: 2, reason: "이 시간에는 다른 일정이 있어요" },
         ],
         nameOf,
       ),
     ).toBe(
-      "櫻木真乃的拍摄广告、風野灯織的吃饭：已经开始了，不保存，退回待排。風野灯織的声乐课：格子里有别的工作，不保存，退回待排。",
+      "사쿠라기 마노의 광고 촬영, 카자노 히오리의 식사 — 이미 시작되어 저장할 수 없어요. 배정 대기 목록으로 돌려보냈어요. 카자노 히오리의 보컬 수업 — 이 시간에는 다른 일정이 있어요. 저장하지 않고 배정 대기 목록으로 돌려보냈어요.",
     );
     expect(returnedNote(board, [], nameOf)).toBeNull();
   });
@@ -328,12 +328,12 @@ describe("没排的工作什么时候作废", () => {
   const board = { week: weekOf(WEEK), drafts: [], now: { date: "2026-10-24", week: WEEK, day: 5, hour: 23 } };
 
   it("周日以前写周日 24 点", () => {
-    expect(expiry(board)).toEqual({ text: "周日 24 点后作废", isTonight: false });
+    expect(expiry(board)).toEqual({ text: "일요일 밤 12시 마감", isTonight: false });
   });
 
   it("制作人那边已经是周日时写今晚", () => {
     expect(expiry({ ...board, now: { date: "2026-10-25", week: WEEK, day: 6, hour: 1 } })).toEqual({
-      text: "今晚 24 点后作废",
+      text: "오늘 밤 12시 마감",
       isTonight: true,
     });
   });
@@ -513,15 +513,15 @@ describe("读回来的草稿和保存以后", () => {
 
 describe("待排一行的说明", () => {
   it("写占几段，有时段限制的再写只能哪几段", () => {
-    expect(jobNote(job("a", { length: 2, slots: ["evening", "afternoon"] }))).toBe("2 段 · 只能下午、晚上");
-    expect(jobNote(job("b", { length: 3 }))).toBe("3 段");
+    expect(jobNote(job("a", { length: 2, slots: ["evening", "afternoon"] }))).toBe("2칸 · 오후, 저녁만 가능");
+    expect(jobNote(job("b", { length: 3 }))).toBe("3칸");
   });
 });
 
 describe("月视图上的日程", () => {
-  const shoot = job("shoot", { name: "拍摄广告", length: 2, character_id: "madoka" });
-  const lesson = job("lesson", { name: "舞蹈课" });
-  const dinner = job("dinner", { name: "吃饭", length: 3, character_id: "madoka" });
+  const shoot = job("shoot", { name: "광고 촬영", length: 2, character_id: "madoka" });
+  const lesson = job("lesson", { name: "댄스 수업" });
+  const dinner = job("dinner", { name: "식사", length: 3, character_id: "madoka" });
   const thisWeek = {
     week: weekOf(WEEK, { jobs: [shoot, lesson], placements: [{ job_id: "lesson", day: 2, slot: 2 }] }),
     drafts: [{ job_id: "shoot", day: 2, slot: 0 }],
@@ -531,19 +531,19 @@ describe("月视图上的日程", () => {
   /** 一项写成「日期 谁 工作名 几段 保存过的还是草稿」。 */
   const text = (who: string | null) =>
     dayJobs([thisWeek, nextWeek], characterOf, who).map(
-      (j) => `${j.date} ${j.character.id} ${j.name} ${j.slotsText} ${j.isSaved ? "已保存" : "草稿"}`,
+      (j) => `${j.date} ${j.character.id} ${j.name} ${j.slotsText} ${j.isSaved ? "저장됨" : "초안"}`,
     );
 
   it("本周和下周保存过的和草稿都有，按日期和时间段排，写占哪几段", () => {
     expect(text(null)).toEqual([
-      "2026-10-21 madoka 拍摄广告 上午到下午 草稿",
-      "2026-10-21 mano 舞蹈课 晚上 已保存",
-      "2026-11-01 madoka 吃饭 一整天 草稿",
+      "2026-10-21 madoka 광고 촬영 오전부터 오후까지 초안",
+      "2026-10-21 mano 댄스 수업 저녁 저장됨",
+      "2026-11-01 madoka 식사 하루 종일 초안",
     ]);
   });
 
   it("只看她时只有她的", () => {
-    expect(text("madoka")).toEqual(["2026-10-21 madoka 拍摄广告 上午到下午 草稿", "2026-11-01 madoka 吃饭 一整天 草稿"]);
+    expect(text("madoka")).toEqual(["2026-10-21 madoka 광고 촬영 오전부터 오후까지 초안", "2026-11-01 madoka 식사 하루 종일 초안"]);
     expect(text("nobody")).toEqual([]);
   });
 });

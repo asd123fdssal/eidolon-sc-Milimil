@@ -2,7 +2,7 @@
 
 数据包（`GLOSSARY.md`「数据包」）是用户在设置的「数据包」里导出的一个 zip：他自己的数据，带到这个部署或别的部署导入，接着用。它不是备份，也没有加密，是用户自己保管的明文。这份说明给别的部署者和以后的版本看：每个键的意思和版本规则。为什么好感度和礼物不在里面，见 ADR-0025。
 
-现在的格式是**第 5 版**。第 2 版在对话里加了她的搭话（`reach_outs`），第 3 版在对话事件里加了「她不太舒服了」（`unwell`），又加了一类「周期记录」（`cycles`），第 4 版在制作人档案里加了所在城市（`city`），第 5 版加了一类「信」（`letters`），别的和第 1 版一样。
+现在的格式是**第 6 版**。第 2 版在对话里加了她的搭话（`reach_outs`），第 3 版在对话事件里加了「她不太舒服了」（`unwell`），又加了一类「周期记录」（`cycles`），第 4 版在制作人档案里加了所在城市（`city`），第 5 版加了一类「信」（`letters`），第 6 版在消息和事件的好感度变化记录里加了 `level`。
 
 ## zip 里有什么
 
@@ -18,7 +18,7 @@
 
 ```json
 {
-  "format": 5,
+  "format": 6,
   "exported_at": "2026-10-19T08:00:00.000000+00:00",
   "categories": ["conversations", "photos", "memories", "profile", "cycles", "letters"],
   "counts": { "conversations": 12, "photos": 3, "memories": 40, "profile": 1, "cycles": 9, "letters": 2 }
@@ -87,7 +87,7 @@
           "role": "character", "text": null, "ja": "[嬉しそうに]いいですね", "zh": "好啊",
           "segments": [{ "ja": "[嬉しそうに]いいですね", "zh": "好啊" }],
           "created_at": "2026-09-25T12:00:03.000000+00:00",
-          "affinity": { "up": true, "tier_changed": false, "tier": "trust", "cooldown": false, "thawed": false },
+          "affinity": { "up": true, "tier_changed": false, "tier": "trust", "cooldown": false, "thawed": false, "level": 3 },
           "hurt": null, "out_of_line": null
         }
       ],
@@ -122,6 +122,7 @@
 - `id`：包内 ID，整数或字符串，只在这个包里当键用（导出时是它原来的 id），记忆的 `conversation` 引用它；包里不能重复。
 - `character_id`、`character_name`：和谁的对话。名字给人看，也用在「跳过了和谁的几段对话」里；导出的部署上已经没有她时是 `null`。
 - `created_at`：对话开始的时间。`title`：对话标题，还没起时是 `null`。
+- `affinity.level`：第 6 版起记录这次变化的等级，整数 0–4。旧版数据没有这项，导入时按默认值 2 处理，原有的方向、关系档位和冷却状态照常保留。
 - `messages`：按原来的先后排（导入时照这个顺序插入）。`role` 是 `"user"`（制作人说的，在 `text` 里）或 `"character"`（她的回复：`ja` 是日文原文，`zh` 是中文字幕，`segments` 是一句句对上的日文和字幕）。她的回复照模型写的原样，带着语气提示（ADR-0007）。`affinity` 是这个回合让好感度怎么变了，`null` 是没变；`hurt`、`out_of_line` 是打字的回合让她多不高兴、是不是说了不该说的话，通话里的回合和更早的记录是 `null`。
 - `events`：对话事件（`GLOSSARY.md`「对话事件」）。`kind` 是 `"hung_up"`（她挂断了电话）、`"gift"`（送了礼物，`gift_id` 是哪件、`liked` 是送的时候她喜不喜欢）、`"ended"`（她结束了这段对话，之后只能看）或 `"unwell"`（她不太舒服了：她经期里制作人第一次来时，记在那个回合之前，只给用户看）。`gift_id` 只有送礼事件有，送礼事件也必须有。`first_day`、`days_ago` 只有 `"unwell"` 有，它也必须有：`first_day` 是这次经期的第一天（日历日，`YYYY-MM-DD`，按制作人的时区），`days_ago` 是它比记下那天早几天（从 0 起）；其他事件是 `null` 或者没有这两个键。`"unwell"` 第 3 版起才有，更早的包里有就当坏包。她真实的周期不在包里。`affinity` 同上。
 - `calls`：这段对话里接通了的通话，只给统计用：`connected_at` 是接通的时间，`duration_s` 是接通后持续了几秒（不小于 0）。

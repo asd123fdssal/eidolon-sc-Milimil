@@ -324,13 +324,13 @@ def shown(event: TurnEvent) -> dict:
         }
     return asdict(event)
 
-FAILED = "角色暂时无法回复，请稍后再试。"
+FAILED = "아이돌이 지금은 답장할 수 없어요. 잠시 후 다시 시도해 주세요."
 """What the user reads when a turn fails; the details stay in the server log."""
-TOO_LONG = f"这句话太长了，最多 {MAX_INPUT_LENGTH} 字。"
+TOO_LONG = f"메시지는 {MAX_INPUT_LENGTH}자까지 입력할 수 있어요."
 """What the user reads when a turn is rejected for input over `MAX_INPUT_LENGTH`."""
-BLANK = "没有收到要说的话。"
+BLANK = "보낼 메시지를 입력해 주세요."
 """What the user reads when a turn is rejected for blank input."""
-ENDED = "她已经结束了对话"
+ENDED = "아이돌이 대화를 마쳤어요."
 """What the user reads when a turn is rejected for the conversation she has ended."""
 
 log = logging.getLogger(__name__)
@@ -980,7 +980,22 @@ class ConversationEngine:
                 *_letters_told(read.letters),
                 *([about_photo] if about_photo else []),
             ],
-            [p for p in (retrieved.memories_prompt, retrieved.prompt) if p],
+            [
+                *[p for p in (retrieved.memories_prompt, retrieved.prompt) if p],
+                *(["这轮是韩语聊天。每段 <ja> 按角色人设写日语原话，<zh> 只写自然的韩语字幕。"
+                   "在字幕里把「プロデューサーさん」译为「프로듀서님」，人名后的「ちゃん」音译为「쨩」"
+                   "并紧贴韩文名字。原话直呼名字时，字幕也直呼名字。保持角色本来的称呼、语气和礼貌程度。"
+                   ]
+                  if any("가" <= char <= "힣" or "ㄱ" <= char <= "ㅣ" for char in text) else []),
+                *(["按上下文补足日语省略的主语，分清谁在说话、谁身体不适。对听者用敬语时，"
+                   "说自己的状态用礼貌句尾，不给自己加 -시-。逐句用自然的韩语口语传达原意，"
+                   "保留犹豫和没说完的语气，避免重复近义词。字幕用韩文和标点。"
+                   "例如，说自己不舒服时「ちょっと……調子がよくないんですっ。」可译为「좀…… 몸이 안 좋아요.」。"]
+                  if in_call is not None or any("가" <= char <= "힣" or "ㄱ" <= char <= "ㅣ" for char in text) else []),
+                *(["本轮是电话：无论用户使用什么语言，<ja> 始终写日语台词，"
+                   "<zh> 每段都写自然的韩语字幕，用韩文保留角色的语气和敬语。字幕内不夹日文汉字或假名，名字也用韩文。"
+                   "例如 <ja>うん、元気だよ。</ja><zh>응, 잘 지내.</zh>。输出前检查每段译文。"] if in_call is not None else []),
+            ],
             text, voiced_by,
         )
 
@@ -1039,7 +1054,7 @@ class ConversationEngine:
             pass
 
         if not parser.complete:
-            raise EmptyReply("对话模型没有返回任何内容")
+            raise EmptyReply("대화 모델이 빈 응답을 반환했어요.")
         typed = (
             None if in_call is not None
             else Typed(
@@ -1154,7 +1169,7 @@ class ConversationEngine:
                 await close()
         parser.finish()
         if not parser.complete:
-            raise EmptyReply("对话模型没有返回任何内容")
+            raise EmptyReply("대화 모델이 빈 응답을 반환했어요.")
         return parser.complete
 
     def _before_turn(
@@ -1398,9 +1413,13 @@ class ConversationEngine:
         # What every user's turns with her that day open with, apart, for a service to cache.
         # The names go in with it: the subtitle is hers to write, and left to the romaji it
         # wrote 露卡 for ルカ (`.scratch/nsfw/`).
+        korean = any("가" <= c <= "힣" or "ㄱ" <= c <= "ㅣ" for c in text)
+        instructions = format_instructions(voiced_by, None if korean else chinese_names(self._characters))
+        if korean:
+            instructions = instructions.replace("<zh>", "<ko>").replace("</zh>", "</ko>")
         shared = [
             *always_known(character, world_prompt),
-            format_instructions(voiced_by, chinese_names(self._characters)),
+            instructions,
         ]
         prompt = [
             ChatMessage("system", "\n\n".join(shared), cache_breakpoint=True),
@@ -1426,7 +1445,16 @@ class ConversationEngine:
         # Chinese, and a turn that follows it in Chinese is a turn with no Japanese in it
         # (`.scratch/nsfw/`). Here rather than after his line, which is where the prompt is
         # built to end.
-        context.append(_IN_JAPANESE)
+        if korean:
+            names = ", ".join(f"{c.short_name or c.name}: {c.name_ko}" for c in self._characters.values() if c.name_ko)
+            context.append(
+                "각 문장을 <ja>일본어 대사</ja><ko>한국어 번역</ko> 한 쌍으로 작성한다. "
+                "한국어에서는 프로듀서님, 이름 뒤 ちゃん은 쨩으로 쓰고 조사도 한글로 쓴다. "
+                "예: <ja>冬優子ちゃんと練習します。</ja><ko>후유코쨩과 연습해요.</ko> "
+                f"등장인물 이름: {names}"
+            )
+        else:
+            context.append(_IN_JAPANESE)
         prompt.append(ChatMessage("system", "\n\n".join(context)))
         prompt.append(ChatMessage("user", f"{narration.get(None, '')}{text}"))
         return prompt

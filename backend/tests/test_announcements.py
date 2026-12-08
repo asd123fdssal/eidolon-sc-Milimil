@@ -211,7 +211,7 @@ async def test_a_deleted_announcement_is_gone_for_admins_and_users(
 
 @pytest.mark.parametrize(
     ("body", "detail"),
-    [(" \n ", "公告正文不能为空"), ("字" * 5001, "公告正文最多 5000 字")],
+    [(" \n ", "공지 내용을 입력해 주세요."), ("字" * 5001, "공지 내용은 5000자까지 입력할 수 있어요.")],
 )
 async def test_an_empty_or_too_long_body_is_refused(
     make_client: ClientFactory, github: FakeIdentityProvider, body: str, detail: str
@@ -340,7 +340,7 @@ async def test_a_draft_cannot_be_pinned(
     res = await admin.post(f"/api/admin/announcements/{id}/pin")
 
     assert res.status_code == 409, res.text
-    assert res.json() == {"detail": "草稿不能置顶，先发布"}
+    assert res.json() == {"detail": "초안을 먼저 게시한 뒤 상단에 고정해 주세요."}
     assert [a["pinned"] for a in await listed(admin)] == [False]
 
 

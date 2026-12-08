@@ -60,9 +60,9 @@ async def test_clef_is_asked_by_its_bare_name_and_answers_from_the_envelope():
         (httpx.Response(502, text="<html>bad gateway</html>"), "502"),
         (refused(400, 5006, "Type mismatch of '/model'"), "5006.*Type mismatch"),
         (refused(429, 4006, "you have used up your daily free allocation of 10,000 neurons"),
-         "免费额度.*已用完"),
-        (httpx.Response(200, text="not json"), "无法解析"),
-        (httpx.Response(200, json={"result": {}, "success": True}), "无法解析"),
+         "무료 사용량.*모두 사용"),
+        (httpx.Response(200, text="not json"), "해석할 수 없어요"),
+        (httpx.Response(200, json={"result": {}, "success": True}), "해석할 수 없어요"),
     ],
     ids=["http error", "success false", "quota used up", "not json", "no answers"],
 )
@@ -129,12 +129,12 @@ INVALID = refused(401, 1000, "Invalid API Token")
     [
         # Workers AI says only "Authentication error" for a wrong token and a wrong account
         # id alike; whether the token itself is good tells them apart.
-        (refused(401, 10000, "Authentication error"), INVALID, "CLOUDFLARE_API_TOKEN 无效"),
-        (refused(401, 10000, "Authentication error"), ACTIVE, "CLOUDFLARE_ACCOUNT_ID 不对"),
-        (refused(403, 10000, "Authentication error"), None, "CLOUDFLARE_API_TOKEN 无效.*或者"),
-        (httpx.Response(404, text="Not Found"), None, "CLOUDFLARE_ACCOUNT_ID 不对"),
+        (refused(401, 10000, "Authentication error"), INVALID, "CLOUDFLARE_API_TOKEN이 유효하지 않"),
+        (refused(401, 10000, "Authentication error"), ACTIVE, "CLOUDFLARE_ACCOUNT_ID"),
+        (refused(403, 10000, "Authentication error"), None, "CLOUDFLARE_API_TOKEN이 유효하지 않.*계정의 토큰"),
+        (httpx.Response(404, text="Not Found"), None, "CLOUDFLARE_ACCOUNT_ID"),
         (refused(400, 7003, "perhaps your object identifier is invalid?"), None,
-         "CLOUDFLARE_ACCOUNT_ID 不对"),
+         "CLOUDFLARE_ACCOUNT_ID"),
     ],
     ids=["bad token", "bad account id", "token not verifiable", "404", "7003"],
 )

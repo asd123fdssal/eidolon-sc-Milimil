@@ -37,7 +37,7 @@ class _Asking:
         while asked and now - asked[0] >= timedelta(hours=1):
             asked.popleft()
         if len(asked) >= PER_HOUR:
-            raise HTTPException(429, "找城市太频繁了，过一会儿再试")
+            raise HTTPException(429, "도시 검색 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.")
         asked.append(now)
 
 
@@ -47,7 +47,7 @@ def add_city_routes(app: FastAPI, backend: Backend) -> None:
 
     def ready(user_id: str) -> None:
         if not qweather.on:
-            raise HTTPException(409, "这个部署没有配置和风天气")
+            raise HTTPException(409, "이 서버에는 QWeather가 설정되어 있지 않아요.")
         asking.ask(user_id)
 
     @app.get("/api/cities")

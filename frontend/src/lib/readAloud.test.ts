@@ -161,7 +161,7 @@ describe("saidOf", () => {
 describe("readAloudsUsedUpText", () => {
   it("says when to read aloud again by the producer's time zone, to the minute and never early", () => {
     expect(readAloudsUsedUpText("2026-10-31T05:00:30+00:00", "Asia/Tokyo")).toBe(
-      "这一小时的朗读次数用完了，14:01 以后可以再听",
+      "이번 시간의 낭독 횟수를 모두 사용했어요. 14:01 이후에 다시 들을 수 있어요.",
     );
   });
 });

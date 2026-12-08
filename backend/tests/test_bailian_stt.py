@@ -297,7 +297,7 @@ async def test_a_key_is_found_in_its_region(dashscope: FakeDashScope, region: st
 
 
 async def test_a_key_refused_in_both_regions_is_no_key(dashscope: FakeDashScope):
-    with pytest.raises(BailianCheckFailed, match="北京、新加坡") as caught:
+    with pytest.raises(BailianCheckFailed, match="베이징, 싱가포르") as caught:
         await find_region(KEY, DEFAULT_BAILIAN_STT_MODEL, )
 
     assert "401" in str(caught.value)
@@ -311,12 +311,12 @@ async def test_a_model_not_enabled_says_where_to_enable_it(dashscope: FakeDashSc
     with pytest.raises(BailianCheckFailed) as caught:
         await find_region(KEY, DEFAULT_BAILIAN_STT_MODEL, )
 
-    assert f"去阿里云百炼控制台开通 {DEFAULT_BAILIAN_STT_MODEL}" in str(caught.value)
+    assert f"Alibaba Cloud Bailian 콘솔에서 {DEFAULT_BAILIAN_STT_MODEL}" in str(caught.value)
     assert "ModelNotFound" in str(caught.value)
 
 
 async def test_dashscope_down_is_said_so(dashscope: FakeDashScope):
     dashscope.down = True
 
-    with pytest.raises(BailianCheckFailed, match="连不上阿里云百炼"):
+    with pytest.raises(BailianCheckFailed, match="Alibaba Cloud Bailian에 연결하지 못했어요"):
         await find_region(KEY, DEFAULT_BAILIAN_STT_MODEL)

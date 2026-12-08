@@ -25,8 +25,8 @@ from tests.test_delete_account import user_id
 
 AFFINITY = "/api/admin/config/affinity"
 UNAVAILABLE = (
-    ".env 里没有配置判断模型，好感度要靠它判断，在启动时就关掉了；"
-    "要启用，请在 .env 里配置判断模型后重启"
+    ".env에 판정 모델이 없어 서버 시작 시 호감도 기능이 꺼졌어요. "
+    "사용하려면 .env에 판정 모델을 설정한 뒤 서버를 다시 시작해 주세요."
 )
 
 

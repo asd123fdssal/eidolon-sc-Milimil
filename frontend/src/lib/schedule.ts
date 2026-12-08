@@ -306,7 +306,7 @@ export function returnedNote(
     if (jobs) sentences.push(t.returnedBack(jobs, reason));
   }
   const said = sentences.filter((s) => s !== null);
-  return said.length > 0 ? said.join("") : null;
+  return said.length > 0 ? said.join(" ") : null;
 }
 
 /** 「櫻木真乃的拍摄广告、風野灯織的吃饭」；一项也没有是空的。 */

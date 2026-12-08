@@ -53,7 +53,7 @@ from tests.test_text_turn import send_turn, start_conversation
 
 REPLY = ["<ja>はい</ja><zh>好的</zh>"]
 WARNING = "制作人再这样下去你就不想聊了"
-ENDED = "她已经结束了对话"
+ENDED = "아이돌이 대화를 마쳤어요."
 HURT = level(1)
 """Hurting her a little: six in a row end the conversation, the third warns the user."""
 FINE = level(2)

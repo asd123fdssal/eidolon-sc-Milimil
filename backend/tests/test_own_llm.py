@@ -109,7 +109,7 @@ async def test_a_turn_from_a_page_from_before_bringing_own_llm_is_told_to_refres
     )
 
     assert refused.status_code == 422
-    assert "刷新" in refused.json()["detail"]
+    assert "새로고침" in refused.json()["detail"]
     assert MINE not in refused.text
     assert own_llm.llm.keys == [] and deployers.keys == []
     # Not counted: the one turn the limit allows is still there.
@@ -149,7 +149,7 @@ async def test_a_failing_own_llm_fails_the_turn_without_the_deployers_key_or_cou
     again = await send_turn(client, conversation_id, "在吗", own_llm=LLM)
 
     assert failed[-1]["type"] == "error"
-    assert "你的LLM密钥调用失败" in failed[-1]["message"]
+    assert "LLM 개인 API 키로 요청하지 못했어요." in failed[-1]["message"]
     assert "402 Payment Required" in failed[-1]["message"]
     assert deployers.keys == []
     # The next turn goes on. Turns on an own LLM never count, so with the limit of one this
@@ -278,14 +278,14 @@ async def test_trying_an_own_llm_tries_its_text_and_call_efforts(
 async def test_trying_an_own_llm_says_which_effort_the_service_refused(
     make_client: ClientFactory, own_llm: FakeLLMService
 ):
-    own_llm.refused_efforts["none"] = f"模型返回 400: Invalid reasoning_effort for key {MINE}"
+    own_llm.refused_efforts["none"] = f"모델 응답 400: Invalid reasoning_effort for key {MINE}"
     client = make_client(FakeLLM())
 
     refused = await check_llm(client, reasoning_effort="high", call_reasoning_effort="none")
 
     assert refused.status_code == 422
     assert refused.json()["detail"] == (
-        "试调失败：通话的思考强度『关闭』被服务拒绝：模型返回 400: Invalid reasoning_effort for key ***"
+        "테스트에 실패했어요. 서비스가 통화 추론 강도 ‘끄기’ 설정을 거부했어요. 모델 응답 400: Invalid reasoning_effort for key ***"
     )
 
 
@@ -299,7 +299,7 @@ async def test_trying_an_own_llm_with_an_extra_body_that_would_break_the_request
 
     assert refused.status_code == 422 and not_object.status_code == 422
     assert "「model」、「tools」" in refused.json()["detail"][0]["msg"]
-    assert "JSON 对象" in not_object.json()["detail"][0]["msg"]
+    assert "JSON 객체" in not_object.json()["detail"][0]["msg"]
     assert own_llm.checked == []
 
 
@@ -416,16 +416,16 @@ async def test_trying_an_own_memory_llm_says_it_was_that_one_that_failed(
 ):
     client = make_client(FakeLLM())
 
-    own_llm.refused_efforts["low"] = f"模型返回 400: Invalid reasoning_effort for key {MEMORY_KEY}"
+    own_llm.refused_efforts["low"] = f"모델 응답 400: Invalid reasoning_effort for key {MEMORY_KEY}"
     refused_effort = await check_memory_llm(client)
     own_llm.rejects[MEMORY_KEY] = f"401 Unauthorized: bad key {MEMORY_KEY}"
     rejected = await check_memory_llm(client)
 
     assert refused_effort.status_code == 422 and rejected.status_code == 422
     assert refused_effort.json()["detail"] == (
-        "试调失败：后台模型：思考强度『低』被服务拒绝：模型返回 400: Invalid reasoning_effort for key ***"
+        "테스트에 실패했어요. 백그라운드 모델: 서비스가 추론 강도 ‘낮음’ 설정을 거부했어요. 모델 응답 400: Invalid reasoning_effort for key ***"
     )
-    assert rejected.json()["detail"] == "试调失败：后台模型：401 Unauthorized: bad key ***"
+    assert rejected.json()["detail"] == "테스트에 실패했어요. 백그라운드 모델: 401 Unauthorized: bad key ***"
 
 
 @pytest.mark.parametrize(
@@ -436,7 +436,7 @@ async def test_trying_an_own_memory_llm_says_it_was_that_one_that_failed(
 async def test_a_public_deployment_tries_only_llms_on_the_public_internet(base_url: str):
     service = ProviderLLMService(public_only=True)
     try:
-        with pytest.raises(LLMError, match="https|公网地址"):
+        with pytest.raises(LLMError, match="https|공개 인터넷 주소"):
             await service.check(ChatModelSettings(LLMSettings(base_url, MINE, "m")))
     finally:
         await service.aclose()
@@ -464,7 +464,7 @@ async def test_every_connection_to_an_own_llm_goes_to_the_public_address_it_chec
 
     with pytest.raises(httpcore.ConnectError, match="fake network"):
         await backend.connect_tcp("llm.example.com", 443)
-    with pytest.raises(httpcore.ConnectError, match="不是公网地址"):
+    with pytest.raises(httpcore.ConnectError, match="공개 인터넷 주소가 아니에요"):
         await backend.connect_tcp("llm.example.com", 443)
 
     assert network.connected == ["93.184.216.34"]  # the checked address, never the name
@@ -474,7 +474,7 @@ async def test_a_public_deployment_never_reaches_a_private_address_on_an_own_llm
     service = ProviderLLMService(public_only=True)
     llm = service.open(LLMSettings("https://localhost:9/v1", MINE, "m"))  # brought, not tried
     try:
-        with pytest.raises(LLMError, match="不是公网地址"):
+        with pytest.raises(LLMError, match="공개 인터넷 주소가 아니에요"):
             async for _ in llm.stream([ChatMessage("user", "hi")]):
                 pass
     finally:

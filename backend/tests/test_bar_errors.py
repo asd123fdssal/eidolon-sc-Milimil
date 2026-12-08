@@ -88,7 +88,7 @@ async def test_a_call_failing_twice_stops_till_it_is_tried_again_on_the_order_dr
     ]
     refused(too_soon, 409, "not_waiting")
     assert kinds(tried_again) == ["line:her", "line:producer", "line:her", "memo", "waiting"]
-    assert tried_again[3] == {"type": "memo", "text": "她要 Sugar Rush。"}
+    assert tried_again[3] == {"type": "memo", "text": "Sugar Rush 한 잔"}
     assert llm.prompts[2] == llm.prompts[0]
     refused(again_while_waiting, 409, "not_failed")
     assert kinds(served)[-1] == "done"
@@ -100,7 +100,7 @@ async def test_a_call_writing_no_line_it_needs_is_made_again_and_stops_likewise(
     make_client: ClientFactory,
 ):
     llm = FakeLLM(
-        ["她走进店里，点了一杯。"], [producer("欢迎。")],  # no line at all; her order none
+        ["她走进店里，点了一杯。"], [producer("어서 와요.")],  # no line at all; her order none
         [producer("欢迎光临。")], COMING_IN,
     )
     client = make_client(llm, random=FakeRandom(*DRAWS))

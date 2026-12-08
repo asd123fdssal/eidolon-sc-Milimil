@@ -74,9 +74,9 @@ describe("玩法页的卡", () => {
     const cards = playCards(context());
 
     expect(cards.map((card) => [card.id, card.name, card.href])).toEqual([
-      ["gifts", "礼物", "/play/gifts"],
-      ["achievements", "成就", "/play/achievements"],
-      ["calendar", "日历", "/play/calendar"],
+      ["gifts", "선물", "/play/gifts"],
+      ["achievements", "업적", "/play/achievements"],
+      ["calendar", "달력", "/play/calendar"],
     ]);
   });
 
@@ -101,21 +101,21 @@ describe("「礼物」卡的状态", () => {
   const status = (state: Partial<GiftState>) => ofId(playCards(context({ state: giftState(state) })), "gifts")?.status;
 
   it("背包空着、没有重置卡时只写还有几次抽奖", () => {
-    expect(status({ draws: 3 })).toBe("还有 3 次抽奖");
-    expect(status({ draws: 0 })).toBe("还有 0 次抽奖");
+    expect(status({ draws: 3 })).toBe("뽑기 3회 남음");
+    expect(status({ draws: 0 })).toBe("뽑기 0회 남음");
   });
 
   it("背包里有东西时加件数，不是种数", () => {
     expect(status({ draws: 3, backpack: [{ gift_id: "cake", count: 2 }, { gift_id: "tea", count: 10 }] })).toBe(
-      "还有 3 次抽奖 · 背包 12 件",
+      "뽑기 3회 남음 · 가방에 12개",
     );
   });
 
   it("有重置卡时再加张数，背包空着时不写背包那一段", () => {
     expect(
       status({ draws: 3, backpack: [{ gift_id: "cake", count: 12 }], reset_cards: 1 }),
-    ).toBe("还有 3 次抽奖 · 背包 12 件 · 重置卡 1 张");
-    expect(status({ draws: 1, reset_cards: 2 })).toBe("还有 1 次抽奖 · 重置卡 2 张");
+    ).toBe("뽑기 3회 남음 · 가방에 12개 · 초기화 카드 1장");
+    expect(status({ draws: 1, reset_cards: 2 })).toBe("뽑기 1회 남음 · 초기화 카드 2장");
   });
 });
 
@@ -126,16 +126,16 @@ describe("「成就」卡的状态", () => {
   it("平时写已解锁几个阶段，没解锁的不算", () => {
     const achievements = [achievement("turns", BEFORE, 3), achievement("draws", null), achievement("gifts", BEFORE)];
 
-    expect(status({ achievements }, AFTER)).toBe("已解锁 2 个阶段");
-    expect(status({ achievements: [] })).toBe("已解锁 0 个阶段");
+    expect(status({ achievements }, AFTER)).toBe("업적 2단계 달성");
+    expect(status({ achievements: [] })).toBe("업적 0단계 달성");
   });
 
   it("有新解锁时换成几个新解锁，和带点的行用同一个看过的时刻比", () => {
     const achievements = [achievement("turns", AFTER), achievement("draws", AFTER), achievement("gifts", BEFORE)];
 
-    expect(status({ achievements }, BEFORE)).toBe("2 个新解锁");
-    expect(status({ achievements }, null)).toBe("3 个新解锁");
-    expect(status({ achievements }, AFTER)).toBe("已解锁 3 个阶段");
+    expect(status({ achievements }, BEFORE)).toBe("새로 달성한 업적 2개");
+    expect(status({ achievements }, null)).toBe("새로 달성한 업적 3개");
+    expect(status({ achievements }, AFTER)).toBe("업적 3단계 달성");
   });
 });
 
@@ -143,7 +143,7 @@ describe("卡片名字旁的点", () => {
   it("「礼物」卡的点随新到的抽奖次数，到账看过以后就没有", () => {
     expect(ofId(playCards(context({ newRewards: true })), "gifts")).toMatchObject({
       hasDot: true,
-      dotLabel: "有新到的抽奖次数",
+      dotLabel: "뽑기 횟수가 추가됐어요",
     });
     expect(ofId(playCards(context({ newRewards: false })), "gifts")?.hasDot).toBe(false);
   });
@@ -160,7 +160,7 @@ describe("卡片名字旁的点", () => {
 
     expect(ofId(playCards(context({ state, achievementsSeenAt: BEFORE })), "achievements")).toMatchObject({
       hasDot: true,
-      dotLabel: "有新解锁的成就",
+      dotLabel: "새로 달성한 업적이 있어요",
     });
     expect(ofId(playCards(context({ state, achievementsSeenAt: AFTER })), "achievements")?.hasDot).toBe(false);
   });
@@ -180,13 +180,13 @@ describe("「日历」卡的状态", () => {
   const only = (...shown: CalendarKind[]) => ({ shown });
 
   it("写最近的一件：谁的生日、节假日、我的生日", () => {
-    expect(status()).toBe("下一个：10月27日 樋口円香的生日");
-    expect(status(only("holiday"))).toBe("下一个：11月3日 文化の日");
-    expect(status(only("producer"))).toBe("下一个：11月3日 我的生日");
+    expect(status()).toBe("다음 일정 · 10월 27일 樋口円香의 생일");
+    expect(status(only("holiday"))).toBe("다음 일정 · 11월 3일 文化の日");
+    expect(status(only("producer"))).toBe("다음 일정 · 11월 3일 내 생일");
   });
 
   it("今天就有时写今天", () => {
-    expect(status({ today: "2026-10-27" })).toBe("今天：樋口円香的生日");
+    expect(status({ today: "2026-10-27" })).toBe("오늘 · 樋口円香의 생일");
   });
 
   it("三类全筛掉时为空", () => {
@@ -194,16 +194,16 @@ describe("「日历」卡的状态", () => {
   });
 
   it("好感度和礼物的状态还没回来也有", () => {
-    expect(ofId(playCards(context({ state: null })), "calendar")?.status).toBe("下一个：10月27日 樋口円香的生日");
+    expect(ofId(playCards(context({ state: null })), "calendar")?.status).toBe("다음 일정 · 10월 27일 樋口円香의 생일");
   });
 
   it("本周还有工作待排时写在前面；全排完、没发布或日程关着（都给 0）时只有下一个", () => {
     const pending = (schedulePending: number, change: Partial<CalendarCardContext> = {}) =>
       ofId(playCards(context({ calendar: calendar(change), schedulePending })), "calendar")?.status;
 
-    expect(pending(3)).toBe("本周还有 3 项工作待排 · 下一个：10月27日 樋口円香的生日");
-    expect(pending(1, only())).toBe("本周还有 1 项工作待排");
-    expect(pending(0)).toBe("下一个：10月27日 樋口円香的生日");
+    expect(pending(3)).toBe("이번 주에 배정할 일 3건 · 다음 일정 · 10월 27일 樋口円香의 생일");
+    expect(pending(1, only())).toBe("이번 주에 배정할 일 1건");
+    expect(pending(0)).toBe("다음 일정 · 10월 27일 樋口円香의 생일");
   });
 });
 
@@ -240,10 +240,10 @@ describe("「周期」卡", () => {
     const cards = playCards(context({ cycles: cycles([unrecorded("mano")]) }));
 
     expect(cards.map((card) => [card.id, card.name, card.href])).toEqual([
-      ["gifts", "礼物", "/play/gifts"],
-      ["achievements", "成就", "/play/achievements"],
-      ["calendar", "日历", "/play/calendar"],
-      ["cycles", "周期", "/play/cycles"],
+      ["gifts", "선물", "/play/gifts"],
+      ["achievements", "업적", "/play/achievements"],
+      ["calendar", "달력", "/play/calendar"],
+      ["cycles", "생리 주기", "/play/cycles"],
     ]);
   });
 
@@ -260,21 +260,21 @@ describe("「周期」卡", () => {
   const status = (hers: Her[]) => ofId(playCards(context({ cycles: cycles(hers) })), "cycles")?.status;
 
   it("一位都没记过时写那行说明", () => {
-    expect(status([unrecorded("mano"), unrecorded("madoka")])).toBe("凭她的言行记下她的经期，这里替你推算。");
+    expect(status([unrecorded("mano"), unrecorded("madoka")])).toBe("아이돌의 말과 행동을 참고해 생리 기간을 기록하면 다음 생리일을 예상할 수 있어요.");
   });
 
   it("记过时写几位，和推算的下一次不早于今天里最早的那位", () => {
     expect(
       status([recorded("mano", "2026-11-03"), unrecorded("hiori"), recorded("madoka", "2026-10-31"), recorded("koito", "2026-10-24")]),
-    ).toBe("记过 3 位 · 最近 円香 10月31日");
+    ).toBe("3명 기록 · 가장 가까운 예정일은 円香, 10월 31일");
   });
 
   it("推算的下一次就是今天时算最近", () => {
-    expect(status([recorded("mano", "2026-11-03"), recorded("madoka", "2026-10-25")])).toBe("记过 2 位 · 最近 円香 10月25日");
+    expect(status([recorded("mano", "2026-11-03"), recorded("madoka", "2026-10-25")])).toBe("2명 기록 · 가장 가까운 예정일은 円香, 10월 25일");
   });
 
   it("都过了日子时取推算的下一次最早的那位", () => {
-    expect(status([recorded("mano", "2026-10-20"), recorded("madoka", "2026-10-12")])).toBe("记过 2 位 · 最近 円香 10月12日");
+    expect(status([recorded("mano", "2026-10-20"), recorded("madoka", "2026-10-12")])).toBe("2명 기록 · 가장 가까운 예정일은 円香, 10월 12일");
   });
 });
 
@@ -293,17 +293,17 @@ describe("「VA-283」卡", () => {
   });
 
   it("今天第一次光顾还有奖励时这样写", () => {
-    expect(bar({ bar: { rewardToday: true } })?.status).toBe("今天第一次光顾有奖励");
+    expect(bar({ bar: { rewardToday: true } })?.status).toBe("오늘 첫 손님을 맞이하면 보상이 있어요");
   });
 
   it("好感度和礼物开着、今天玩完过时说奖励领过了", () => {
-    expect(bar({ bar: { rewardToday: false } })?.status).toBe("今天的奖励领过了");
+    expect(bar({ bar: { rewardToday: false } })?.status).toBe("오늘 보상을 받았어요");
   });
 
   it("好感度和礼物关着时只说这里做什么", () => {
     const shown = bar({ state: giftState({ open: false }), bar: { rewardToday: false } });
 
-    expect(shown?.status).toBe("调一杯给来店的她");
+    expect(shown?.status).toBe("가게에 온 아이돌에게 한 잔 만들어 주세요");
   });
 
   it("礼物状态还没读到时状态先空着", () => {

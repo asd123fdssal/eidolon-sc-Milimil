@@ -141,7 +141,7 @@ export function settingsSummaries(values: SettingsValues): Partial<Record<Settin
     summaries["own-keys"] =
       owned.length === 0 ? t.ownKeysNone : t.ownKeys(owned.map((service) => copy.ownServices[service]).join(copy.serviceList.separator));
   }
-  if (signInMethods) summaries["sign-in"] = signInMethods.map((provider) => PROVIDER_LABELS[provider]).join("、");
+  if (signInMethods) summaries["sign-in"] = signInMethods.map((provider) => PROVIDER_LABELS[provider]).join(", ");
   // 群聊的开关存在它自己的接口上（`/api/groups/all-on`），账户里没有这一项：这里只写一句
   // 它管什么，开关的当前值在二级页里。
   summaries.groups = copy.settings.groups.summary;

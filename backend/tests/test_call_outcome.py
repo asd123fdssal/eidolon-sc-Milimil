@@ -106,7 +106,7 @@ async def test_the_deployers_service_failing_before_any_turn_is_given_back_as_no
     assert message == {
         "type": "ended",
         "reason": "not_connected",
-        "message": "语音服务出了故障，通话没能接通",
+        "message": "음성 서비스에 문제가 생겨 통화를 연결하지 못했어요.",
         "counts": False,
     }
     assert not await limiter.counted("call")
@@ -125,7 +125,7 @@ async def test_an_own_key_failing_before_any_turn_says_which_and_the_call_is_giv
     assert message == {
         "type": "ended",
         "reason": "own_key",
-        "message": OwnKeyFailed("stt", "通话已结束").message,
+        "message": OwnKeyFailed("stt", "통화가 끝났어요.").message,
         "counts": False,
     }
     assert not await limiter.counted("call")
@@ -143,7 +143,7 @@ async def test_a_service_failing_after_a_turn_ends_a_call_that_was_connected(lim
     assert message == {
         "type": "ended",
         "reason": "dropped",
-        "message": "语音服务出了故障，通话中断了",
+        "message": "음성 서비스에 문제가 생겨 통화가 끊겼어요.",
         "counts": True,
     }
     assert await limiter.counted("call")
@@ -160,7 +160,7 @@ async def test_an_own_key_failing_after_a_turn_ends_a_call_that_was_connected(li
 
     assert message is not None
     assert (message["reason"], message["counts"]) == ("own_key", True)
-    assert message["message"] == OwnKeyFailed("tts", "通话已结束").message
+    assert message["message"] == OwnKeyFailed("tts", "통화가 끝났어요.").message
     assert await limiter.counted("call")
     assert await limiter.call_records() == [("failed", "failed", True)]
 
@@ -178,11 +178,11 @@ async def test_a_call_reaches_its_turn_limit_with_its_last_allowed_turn_and_is_k
     await outcome.settle()
 
     assert reached == Ending(
-        "这次通话已经说了 2 轮了",
+        "한 번의 통화에서 허용되는 대화 2회를 모두 사용했어요.",
         {
             "type": "ended",
             "reason": "turn_limit",
-            "message": "这次通话已经说了 2 轮了，先挂断啦。想接着聊可以重新拨打。",
+            "message": "한 번의 통화에서 허용되는 대화 2회를 모두 사용했어요. 통화를 종료했어요. 계속 이야기하려면 다시 걸어 주세요.",
             "counts": True,
         },
     )
@@ -206,11 +206,11 @@ async def test_a_call_whose_time_is_up_is_kept_even_before_any_turn(
     await outcome.settle()
 
     assert reached == Ending(
-        f"这次通话已经满 {minutes} 分钟了",
+        f"통화 시간 한도인 {minutes}분에 도달했어요.",
         {
             "type": "ended",
             "reason": "duration_limit",
-            "message": f"这次通话已经满 {minutes} 分钟了，先挂断啦。想接着聊可以重新拨打。",
+            "message": f"통화 시간 한도인 {minutes}분에 도달했어요. 통화를 종료했어요. 계속 이야기하려면 다시 걸어 주세요.",
             "counts": True,
         },
     )
@@ -229,7 +229,7 @@ async def test_a_call_whose_time_is_up_as_its_turns_run_out_is_told_its_time_is_
     reached = outcome.limit_reached()
 
     assert reached is not None and reached.ended is not None
-    assert reached.why == "这次通话已经满 10 分钟了"
+    assert reached.why == "통화 시간 한도인 10분에 도달했어요."
     assert reached.ended["reason"] == "duration_limit"
 
 
@@ -266,7 +266,7 @@ async def test_the_browser_is_told_why_only_once(limiter: Limiter):
     assert outcome.service_failed(None) is None
     assert outcome.service_failed("stt") is None
     outcome.time_up()
-    assert outcome.limit_reached() == Ending("这次通话已经满 10 分钟了", None)
+    assert outcome.limit_reached() == Ending("통화 시간 한도인 10분에 도달했어요.", None)
 
 
 async def test_what_the_browser_was_told_is_how_the_call_is_settled(limiter: Limiter):

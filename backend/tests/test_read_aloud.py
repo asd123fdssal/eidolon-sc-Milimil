@@ -138,7 +138,7 @@ async def test_read_alouds_on_the_deployers_key_are_limited_an_hour_apart_from_t
     assert [r.status_code for r in (first, mine, second, still_mine)] == [200] * 4
     assert refused.status_code == 429
     assert refused.json() == {
-        "detail": "这一小时的朗读次数已经用完了（每小时 2 次）",
+        "detail": "시간당 낭독 한도(2회)를 모두 사용했어요.",
         "retry_at": (START + timedelta(hours=1)).isoformat(),
     }
     assert turn[-1]["type"] == "done"
@@ -170,11 +170,11 @@ async def test_fish_audio_failing_is_given_back_and_on_the_users_own_key_says_wh
     del fish.refuses["mano-voice"]
     after = await read_aloud(client, conversation, reply)
 
-    assert (failed.status_code, failed.json()) == (502, {"detail": "没能合成语音，过一会儿再试"})
+    assert (failed.status_code, failed.json()) == (502, {"detail": "음성을 만들지 못했어요. 잠시 후 다시 시도해 주세요."})
     assert own_failed.status_code == 502
     own = own_failed.json()
     assert own["code"] == "own_key"
-    assert own["detail"].startswith("你的语音合成（Fish Audio）密钥调用失败：Fish Audio 返回 401")
+    assert own["detail"].startswith("음성 합성 (Fish Audio) 개인 API 키로 요청하지 못했어요. Fish Audio 응답 401")
     assert MY_FISH not in own["detail"] and "***" in own["detail"]
     assert after.status_code == 200, after.text  # the failed one was given back
     async with activity_in(settings.database_path, clock) as activity:
@@ -214,7 +214,7 @@ async def test_without_the_deployers_key_only_the_users_own_reads_aloud(
     mine = await read_aloud(client, conversation, reply, MINE)
 
     assert (await client.get("/api/account")).json()["deployer_tts"] is False
-    assert (refused.status_code, refused.json()) == (503, {"detail": "这个部署没有语音合成，朗读不了"})
+    assert (refused.status_code, refused.json()) == (503, {"detail": "이 서버에는 음성 합성 서비스가 설정되지 않아 메시지를 읽을 수 없어요."})
     assert mine.status_code == 200, mine.text
     assert [r["key"] for r in fish.requests] == [MY_FISH]
 

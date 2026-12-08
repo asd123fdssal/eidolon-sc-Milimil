@@ -121,7 +121,7 @@ async def test_an_own_image_service_that_fails_its_try_is_refused_its_key_masked
 
     assert tried.status_code == 422
     detail = tried.json()["detail"]
-    assert detail.startswith("试调失败：生图服务返回 401")
+    assert detail.startswith("테스트에 실패했어요. 이미지 생성 서비스 응답 401")
     assert MY_KEY not in detail and "invalid token ***" in detail
 
 
@@ -136,7 +136,7 @@ async def test_a_deployment_without_the_judge_model_refuses_an_own_image_service
     tried = await client.post(CHECK, json=MINE)
 
     assert tried.status_code == 422
-    assert tried.json()["detail"] == "试调失败：这个部署发不了照片"
+    assert tried.json()["detail"] == "테스트에 실패했어요. 이 서버에서는 사진을 보낼 수 없어요."
     assert image.requests == []
 
 
@@ -312,11 +312,11 @@ async def test_a_public_deployment_tries_only_image_services_on_the_public_inter
 ):
     service = OwnImageService(public_only=True)
     try:
-        with pytest.raises(ImageFailed, match="https|公网地址"):
+        with pytest.raises(ImageFailed, match="https|공개 인터넷 주소"):
             await service.check(ImageSettings(MY_KEY, base_url))
         failed = await own_image_fails(service, ImageSettings(MY_KEY, base_url))
     finally:
         await service.aclose()
 
-    assert "https" in failed.detail or "公网地址" in failed.detail
+    assert "https" in failed.detail or "공개 인터넷 주소" in failed.detail
 

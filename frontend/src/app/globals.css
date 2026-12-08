@@ -60,8 +60,8 @@
     }
   }
   --font-heading: var(--font-sans);
-  /* 中文正文的 Noto Sans SC（根布局用 next/font 载入成 --font-zh）。不用 shadcn init 换上的 Geist。 */
-  --font-sans: var(--font-zh), "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  /* 韩文正文的 Noto Sans KR（根布局用 next/font 载入成 --font-zh）。不用 shadcn init 换上的 Geist。 */
+  --font-sans: var(--font-zh), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   /* 她的日语原文的 LINE Seed JP（--font-ja），缺字时退回中文正文字体。<Ja> 用它。 */
   --font-japanese: var(--font-ja), var(--font-sans);
   /* 信上她的字：Klee One（components/letter/LetterLayer 经 next/font/google 载入，不预载，只在信打开时用到），缺字时退回日语字体。 */

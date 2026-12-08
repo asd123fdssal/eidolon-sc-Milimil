@@ -55,7 +55,7 @@ class CoolingDown(Exception):
     `cooldown_until`: she does not want to talk to them, by text or call, until then."""
 
     def __init__(self, cooldown_until: datetime) -> None:
-        super().__init__("她现在不想说话，晚些时候再来吧")
+        super().__init__("아이돌이 지금은 대화를 쉬고 싶어 해요. 잠시 후 다시 말을 걸어 주세요.")
         self.cooldown_until = cooldown_until
 
 

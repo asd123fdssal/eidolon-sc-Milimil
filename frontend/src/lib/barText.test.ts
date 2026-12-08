@@ -18,7 +18,7 @@ function pages(line: TextLine) {
 describe("文本框分页", () => {
   it("制作人一句中文一行，名字接冒号在同一行开头", () => {
     expect(pages({ speaker: "producer", zh: "欢迎光临。" })).toEqual([
-      { rows: [{ name: "制作人：", text: "欢迎光临。", subtitle: false }] },
+      { rows: [{ name: "制作人: ", text: "欢迎光临。", subtitle: false }] },
     ]);
   });
 
@@ -26,7 +26,7 @@ describe("文本框分页", () => {
     expect(pages({ speaker: "her", ja: "こんばんは。", zh: "晚上好。" })).toEqual([
       {
         rows: [
-          { name: "真乃：", text: "こんばんは。", subtitle: false },
+          { name: "真乃: ", text: "こんばんは。", subtitle: false },
           { name: null, text: "晚上好。", subtitle: true },
         ],
       },
@@ -34,7 +34,7 @@ describe("文本框分页", () => {
   });
 
   it("一行放不下就折行，名字占掉第一行的宽度", () => {
-    // 宽 400：第一行扣掉「制作人：」48，放得下 29 个字；之后每行 33 个字。
+    // 宽 400：第一行扣掉「制作人: 」48，放得下 29 个字；之后每行 33 个字。
     const zh = "一".repeat(29) + "二".repeat(33) + "三".repeat(5);
 
     expect(pages({ speaker: "producer", zh })[0].rows.map((row) => row.text)).toEqual([
@@ -79,7 +79,7 @@ describe("文本框分页", () => {
     const [first, second] = pages({ speaker: "her", ja, zh });
 
     expect(first.rows.map((row) => [row.name, row.text.length, row.subtitle])).toEqual([
-      ["真乃：", 30, false],
+      ["真乃: ", 30, false],
       [null, 33, false],
       [null, 33, false],
       [null, 33, true],
@@ -92,17 +92,17 @@ describe("打字", () => {
   const producer = pages({ speaker: "producer", zh: "一二三四五六七八九十" })[0];
   const her = pages({ speaker: "her", ja: "あいうえおかきくけこ", zh: "甲乙丙丁戊" })[0];
 
-  it("每秒 30 字", () => {
+  it("초당 18자로 표시하고 한 페이지의 글자 수를 넘기지 않는다", () => {
     expect(typedChars(producer, { startedAt: 1000, finished: false }, 1000)).toBe(0);
-    expect(typedChars(producer, { startedAt: 1000, finished: false }, 1000 + 100)).toBe(3);
-    expect(typedChars(producer, { startedAt: 1000, finished: false }, 1000 + 250)).toBe(7);
+    expect(typedChars(producer, { startedAt: 1000, finished: false }, 1000 + 100)).toBe(1);
+    expect(typedChars(producer, { startedAt: 1000, finished: false }, 1000 + 250)).toBe(4);
     expect(typedChars(producer, { startedAt: 1000, finished: false }, 1000 + 5000)).toBe(10);
   });
 
   it("打完的时刻", () => {
-    expect(typedOutAt(producer, { startedAt: 1000, finished: false })).toBe(1000 + 334);
-    expect(isTypedOut(producer, { startedAt: 1000, finished: false }, 1000 + 333)).toBe(false);
-    expect(isTypedOut(producer, { startedAt: 1000, finished: false }, 1000 + 334)).toBe(true);
+    expect(typedOutAt(producer, { startedAt: 1000, finished: false })).toBe(1000 + 556);
+    expect(isTypedOut(producer, { startedAt: 1000, finished: false }, 1000 + 555)).toBe(false);
+    expect(isTypedOut(producer, { startedAt: 1000, finished: false }, 1000 + 556)).toBe(true);
   });
 
   it("点一下打完整句", () => {
@@ -111,7 +111,7 @@ describe("打字", () => {
   });
 
   it("名字一开始就在，正文打到第几个字露到第几个字", () => {
-    expect(shownRows(producer, 3)).toEqual([{ name: "制作人：", text: "一二三", subtitle: false }]);
+    expect(shownRows(producer, 3)).toEqual([{ name: "制作人: ", text: "一二三", subtitle: false }]);
   });
 
   it("她的中文字幕跟着日语的进度出来，打字的时长按日语算", () => {

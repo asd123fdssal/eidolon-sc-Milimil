@@ -37,7 +37,7 @@ class PriceInput(BaseModel):
     def _trimmed(cls, value: str) -> str:
         value = value.strip()
         if not value:
-            raise ValueError("不能为空")
+            raise ValueError("값을 입력해 주세요.")
         return value
 
 
@@ -85,5 +85,5 @@ def add_admin_price_routes(app: FastAPI, backend: Backend) -> None:
     ) -> dict:
         """Back to the preset, or unpriced if there is none."""
         if not await prices.restore((provider, model, unit)):
-            raise HTTPException(404, "这个模型没有在后台设过单价")
+            raise HTTPException(404, "이 모델에는 관리자가 설정한 단가가 없어요.")
         return await described()
