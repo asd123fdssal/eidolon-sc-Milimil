@@ -35,7 +35,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { copy } from "@/i18n";
@@ -46,7 +45,6 @@ import {
   formOf,
   getAdminConfig,
   isAvailable,
-  isConfigTab,
   ITEM_SPECS,
   lockedOn,
   MAX_COUNT,
@@ -57,7 +55,6 @@ import {
   statusDisplay,
   TAB_ITEMS,
   tabHasFailure,
-  tabHref,
   type AdminConfig as Config,
   type ConfigTab,
   type ConfigItem,
@@ -76,30 +73,29 @@ import { FailureIcon } from "@/theme/icons";
 
 const t = copy.admin.config;
 
-/**
- * 后台的「配置」页：页首下面一排分类标签（模型 / 语音 / 生图 / 网络 / 服务状态 / 限额与玩法 / 注册 / 赞赏 / 单价 / 只读），一次只看一类；
- * 内容列窄的时候标签换成下拉（`TabSelect`）。
- * 每一项一张卡，标题旁用 Badge 标出覆盖的状态，列出当前生效的值（有后台覆盖时对照 .env 的值），
- * 可以在卡里展开表单修改、恢复成 .env 的值（DESIGN.md「Layout · 后台 · 配置」）。
- *
- * 当前标签记在地址里（`?tab=voice`），可以收藏、刷新不丢。一个标签里有覆盖没生效的项时，标签字后面加
- * 琥珀色点，不会因为没切过去就漏看。切走时各标签的内容留着不卸，没保存的表单切回来还在（除非在别的
- * 标签开了另一张表单，全页同一时间只开一张）。
- */
+const LOCAL_CHAT_MODELS = [
+  { value: "gemma-4-e4b-it-q4_k_m", label: "Gemma 4 E4B" },
+  { value: "gemma-4-12b-it-q4_k_m", label: "Gemma 4 12B" },
+  { value: "gemma-4-26b-a4b-it-ud-q4_k_m", label: "Gemma 4 26B" },
+];
+
+/** Show every configuration category together, with links to jump between sections. */
 export function AdminConfig({ initialTab }: { initialTab: ConfigTab }) {
   const [config, setConfig] = useState<Config | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
-  const [tab, setTab] = useState<ConfigTab>(initialTab);
+  const isLoaded = config !== null;
 
   useEffect(() => {
     getAdminConfig().then(setConfig, (e) => setFailure(toFailure(e)));
   }, []);
 
-  function chooseTab(value: string) {
-    if (!isConfigTab(value)) return;
-    setTab(value);
-    window.history.replaceState(null, "", tabHref(window.location.pathname, value));
-  }
+  useEffect(() => {
+    if (!isLoaded) return;
+    const hash = window.location.hash.slice(1);
+    const hasTabQuery = new URLSearchParams(window.location.search).has("tab");
+    const section = hash || (hasTabQuery ? initialTab : "");
+    if (section) document.getElementById(section)?.scrollIntoView();
+  }, [isLoaded, initialTab]);
 
   return (
     <AdminPage width="narrow" title={copy.admin.pages.config} intro={t.intro}>
@@ -111,18 +107,18 @@ export function AdminConfig({ initialTab }: { initialTab: ConfigTab }) {
           </p>
         )}
         {config && (
-          <Tabs value={tab} onValueChange={(value) => chooseTab(String(value))} className="@container gap-6">
-            <TabSelect tab={tab} config={config} onChoose={chooseTab} />
-            <TabsList aria-label={t.nav} className="hidden @lg:inline-flex">
+          <div className="flex flex-col gap-8">
+            <nav aria-label={t.nav} className="flex flex-wrap gap-x-4 gap-y-2">
               {CONFIG_TABS.map((name) => (
-                <TabsTrigger key={name} value={name}>
+                <a key={name} href={`#${name}`} className="inline-flex items-center gap-1.5 text-sm underline underline-offset-4">
                   {t.tabs[name]}
                   {tabHasFailure(config, name) && <StatusDot variant="warning" label={t.tabFailed} />}
-                </TabsTrigger>
+                </a>
               ))}
-            </TabsList>
+            </nav>
             {CONFIG_TABS.map((name) => (
-              <TabsContent key={name} value={name} keepMounted className="flex flex-col gap-6">
+              <section key={name} id={name} aria-labelledby={`${name}-heading`} className="flex scroll-mt-6 flex-col gap-4">
+                <h2 id={`${name}-heading`} className="text-lg font-semibold">{t.tabs[name]}</h2>
                 {TAB_ITEMS[name].map((item) => (
                   <ItemCard key={item} name={item} config={config} onChange={setConfig}>
                     {item === "affinity" && <ResetCardGrants isOn={isOn(config.affinity)} />}
@@ -132,45 +128,12 @@ export function AdminConfig({ initialTab }: { initialTab: ConfigTab }) {
                 {name === "sponsor" && <AdminSponsor />}
                 {name === "prices" && <AdminPrices />}
                 {name === "read_only" && <ReadOnlyCard items={config.read_only} />}
-              </TabsContent>
+              </section>
             ))}
-          </Tabs>
+          </div>
         )}
       </OpenFormProvider>
     </AdminPage>
-  );
-}
-
-/**
- * 内容列窄（< 32rem，手机上）时代替那排标签的下拉：一排放不下十个标签，滚动又会把琥珀色点藏到屏外。
- * 选项后面照样跟琥珀色点；收起时只要有一类有覆盖没生效，框里也跟一个点，提醒点开看。
- */
-function TabSelect({ tab, config, onChoose }: { tab: ConfigTab; config: Config; onChoose: (value: string) => void }) {
-  const items = CONFIG_TABS.map((name) => ({ value: name, label: t.tabs[name] }));
-  const someFailed = CONFIG_TABS.some((name) => tabHasFailure(config, name));
-  return (
-    <Select items={items} value={tab} onValueChange={(value) => value && onChoose(String(value))}>
-      <SelectTrigger aria-label={t.nav} className="w-full @lg:hidden">
-        <SelectValue>
-          {(value: ConfigTab) => (
-            <>
-              {t.tabs[value]}
-              {someFailed && <StatusDot variant="warning" label={t.someTabFailed} />}
-            </>
-          )}
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent>
-        {CONFIG_TABS.map((name) => (
-          <SelectItem key={name} value={name}>
-            <span className="flex items-center gap-1.5">
-              {t.tabs[name]}
-              {tabHasFailure(config, name) && <StatusDot variant="warning" label={t.tabFailed} />}
-            </span>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
   );
 }
 
@@ -380,6 +343,8 @@ function AvailableItem({
   /** 是自己关的（取消、保存成功），不是因为别的表单打开而收起：只有这时才把焦点还给「修改」。 */
   const closedHere = useRef(false);
   const [form, setForm] = useState<Form>(() => formOf(spec, item.effective));
+  const localChat = name === "chat_llm" && form.protocol === "chat-completions"
+    && /^http:\/\/(?:host\.docker\.internal|127\.0\.0\.1|localhost):19741\/v1\/?$/.test(form.base_url?.trim() ?? "");
   const [busy, setBusy] = useState<"save" | "restore" | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -617,7 +582,21 @@ function AvailableItem({
                   );
                 };
                 // 模型的几项上面先放服务商和模型的下拉，选了填进协议、地址和模型名（ADR-0027）。
-                if (field.name === "protocol" && "base_url" in form && "model" in form) {
+                if (field.name === "model" && localChat) {
+                  return (
+                    <ModelChoiceField
+                      key={field.name}
+                      id={fieldId}
+                      label={label}
+                      options={LOCAL_CHAT_MODELS}
+                      customLabel={t.customModel}
+                      value={form.model}
+                      onChange={set("model")}
+                      error={problem ? t.problems[problem.reason](label) : null}
+                    />
+                  );
+                }
+                if (field.name === "protocol" && !localChat && "base_url" in form && "model" in form) {
                   return (
                     <Fragment key={field.name}>
                       <LLMProviderPicker

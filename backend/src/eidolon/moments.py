@@ -109,11 +109,11 @@ from eidolon.characters import Character
 from eidolon.clock import Clock
 from eidolon.config import MapSite
 from eidolon.data_access import Database
-from eidolon.engine import chat_history
+from eidolon.engine import _FOREIGN_SUBTITLE, _korean_subtitles, chat_history
 from eidolon.her_now import HerNow
 from eidolon.housekeeping import in_batches
 from eidolon.live_config import LiveConfig
-from eidolon.llm import ChatMessage, Streamed
+from eidolon.llm import ChatLLM, ChatMessage, Streamed
 from eidolon.memory import Memories, last_turn_query
 from eidolon.moment_draws import (
     CHANCES,
@@ -152,7 +152,7 @@ from eidolon.place_pool import Place
 from eidolon.producer import ProducerProfile, effective_timezone, is_birthday, local_date
 from eidolon.randomness import Random
 from eidolon.recent_moments import picture_note, read_switched_on
-from eidolon.reply_format import format_reply
+from eidolon.reply_format import Segment, format_reply
 from eidolon.schedule import DayJob, Schedules
 from eidolon.store import (
     Conversation,
@@ -790,7 +790,18 @@ class Moments:
         lease = self._config.lease()
         try:
             with recording.current():
-                written = await written_whole(lease.keys.chat_llm.stream(post_prompt(material)))
+                llm = lease.keys.chat_llm
+                written = await written_whole(llm.stream(post_prompt(material)))
+                post = parse_post(written, material)
+                if post is not None:
+                    post = replace(
+                        post,
+                        zh=await _moment_subtitle(llm, post.ja, post.zh),
+                        comments=[
+                            replace(comment, zh=await _moment_subtitle(llm, comment.ja, comment.zh))
+                            for comment in post.comments
+                        ],
+                    )
         except Exception as e:
             # Not logged with what was raised: a service's error may repeat what it was asked.
             log.warning("posting a moment to user %s failed: %s", plan.user_id,
@@ -800,7 +811,6 @@ class Moments:
             return
         finally:
             lease.release()
-        post = parse_post(written, material)
         if post is None:
             log.warning("posting a moment to user %s failed: nothing to post", plan.user_id)
             await self._db.write(_drop_plan, plan.id)
@@ -911,7 +921,12 @@ class Moments:
         lease = self._config.lease()
         try:
             with recording.current():
-                written = await written_whole(lease.keys.chat_llm.stream(reply_prompt(material)))
+                llm = lease.keys.chat_llm
+                written = await written_whole(llm.stream(reply_prompt(material)))
+                said = parse_reply(written)
+                if said is not None:
+                    ja, zh = said
+                    said = ja, await _moment_subtitle(llm, ja, zh, material.comment)
         except Exception as e:
             # Not logged with what was raised: a service's error may repeat what it was asked.
             log.warning("replying to user %s failed: %s", due.user_id, type(e).__name__)
@@ -920,7 +935,6 @@ class Moments:
             return
         finally:
             lease.release()
-        said = parse_reply(written)
         if said is None:
             log.warning("replying to user %s failed: nothing to reply", due.user_id)
             await self._db.write(_no_reply, due.comment_id)
@@ -1087,6 +1101,13 @@ class Moments:
         birthdays = {id for id, each in others.items() if is_birthday(each.birthday, day)}
         drawn = draw_circle(mates, related, strangers, birthdays, birthday, self._random)
         return [Member(others[id], related_by.get(id)) for id in drawn]
+
+
+async def _moment_subtitle(llm: ChatLLM, ja: str, zh: str, context: str = "") -> str:
+    if not _FOREIGN_SUBTITLE.search(zh):
+        return zh
+    subtitle, = await _korean_subtitles(llm, [Segment(ja, zh)], context, None)
+    return subtitle
 
 
 async def written_whole(stream: AsyncIterator[Streamed]) -> str:

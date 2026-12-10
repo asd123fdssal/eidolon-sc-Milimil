@@ -110,9 +110,9 @@ async def test_she_is_told_tokyos_day_and_after_long_apart_may_bring_it_up(
 
     [told], *_ = await talk(make_client, weather)
 
-    assert "东京（你这边）这会儿：晴，18°C；今天 15～21°C。" in told
+    assert "도쿄(네가 있는 곳)의 현재 날씨: 맑음, 18°C. 오늘 15~21°C." in told
     assert MAY_BRING_UP in told and KEEP_IN_MIND not in told
-    assert told.index("# 此刻") < told.index("东京（你这边）")
+    assert told.index("# 현재 상황") < told.index("도쿄(네가 있는 곳)")
     [asked] = weather.days_asked()
     assert (asked["latitude"], asked["longitude"], asked["models"]) == (
         "35.6895", "139.6917", "jma_msm"
@@ -131,7 +131,7 @@ async def test_soon_after_they_last_talked_on_a_day_like_any_other_she_only_keep
     await send_turn(client, conversation, "还在吗")
 
     second = context_of(llm.prompts[-1])
-    assert "东京（你这边）这会儿" in second
+    assert "도쿄(네가 있는 곳)의 현재 날씨" in second
     assert KEEP_IN_MIND in second and MAY_BRING_UP not in second
     assert len(weather.days_asked()) == 1  # kept
 
@@ -144,11 +144,11 @@ async def test_soon_after_they_last_talked_on_a_day_like_any_other_she_only_keep
 @pytest.mark.parametrize(
     ("weather", "said"),
     [
-        (FakeWeather(code=2, later_code=61), "多云，18°C；今天 15～21°C，今天晚些时候还会下雨。"),
-        (FakeWeather(code=2, later_code=73), "今天晚些时候还会下雪。"),
-        (FakeWeather(code=95), "雷雨，18°C；今天 15～21°C，今天晚些时候还会下雨。"),
-        (FakeWeather(code=1, yesterday_high=30.4), "比昨天冷了不少（最高气温低了 9°C）。"),
-        (FakeWeather(code=1, yesterday_low=7.4), "比昨天热了不少（最低气温高了 8°C）。"),
+        (FakeWeather(code=2, later_code=61), "구름 많음, 18°C. 오늘 15~21°C, 오늘 늦게 비가 내릴 예정."),
+        (FakeWeather(code=2, later_code=73), "오늘 늦게 눈이 내릴 예정."),
+        (FakeWeather(code=95), "뇌우, 18°C. 오늘 15~21°C, 오늘 늦게 비가 내릴 예정."),
+        (FakeWeather(code=1, yesterday_high=30.4), "어제보다 꽤 추움(최고 기온이 9°C 낮음)."),
+        (FakeWeather(code=1, yesterday_low=7.4), "어제보다 꽤 더움(최저 기온이 8°C 높음)."),
     ],
     ids=["rain-later", "snow-later", "thunder-now", "colder", "warmer"],
 )
@@ -177,7 +177,7 @@ async def test_a_swing_under_eight_degrees_does_not_stand_out(
     await send_turn(client, conversation, "还在吗")
 
     told = context_of(llm.prompts[-1])
-    assert "比昨天" not in told and KEEP_IN_MIND in told
+    assert "어제보다" not in told and KEEP_IN_MIND in told
 
 
 async def test_with_a_city_she_knows_where_the_producer_is_and_the_weather_and_warnings_there(
@@ -198,16 +198,16 @@ async def test_with_a_city_she_knows_where_the_producer_is_and_the_weather_and_w
     await send_turn(client, conversation, "还在吗")
 
     told = context_of(llm.prompts[-1])
-    assert "制作人在哈尔滨（黑龙江省，中国），这是制作人自己在档案里填的" in told
-    assert "制作人那边（哈尔滨）这会儿：阴，-5°C；今天 -8～-1°C。" in told
+    assert "프로듀서가 있는 곳은 哈尔滨（黑龙江省，中国）. 프로듀서가 프로필에 직접 입력했으니" in told
+    assert "프로듀서가 있는 곳(哈尔滨)의 현재 날씨: 흐림, -5°C. 오늘 -8~-1°C." in told
     assert (
-        "制作人那边正生效的气象预警：哈尔滨市气象台发布寒潮蓝色预警信号；"
-        "哈尔滨市气象台发布道路结冰黄色预警信号。"
+        "프로듀서가 있는 곳에 발효 중인 기상특보: 哈尔滨市气象台发布寒潮蓝色预警信号; "
+        "哈尔滨市气象台发布道路结冰黄色预警信号."
     ) in told
     assert "解除" not in told
     # a warning in force there, though they talked just now; Tokyo's day is like any other
     assert may_bring_up_only(THERE_SIDE, TOKYO_SIDE) in told.splitlines()
-    assert told.index("制作人在哈尔滨") < told.index("东京（你这边）") < told.index("制作人那边（")
+    assert told.index("프로듀서가 있는 곳은 哈尔滨") < told.index("도쿄(네가 있는 곳)") < told.index("프로듀서가 있는 곳(")
     harbin = [q for q in weather.days_asked() if q["latitude"] == "45.80298"]
     assert harbin and "models" not in harbin[0]
     assert qweather.warnings_asked()[0] == "/weatheralert/v1/current/45.80/126.54"
@@ -245,8 +245,8 @@ async def test_in_tokyo_too_tokyos_weather_is_told_once_as_theirs_both(
 
     [told], *_ = await talk(make_client, weather, city=city_of(SHINJUKU))
 
-    assert "你和制作人都在东京一带，东京这会儿：晴" in told
-    assert "制作人那边（" not in told and "东京（你这边）" not in told
+    assert "도쿄(너와 프로듀서 모두 이 근처에 있음)의 현재 날씨: 맑음" in told
+    assert "프로듀서가 있는 곳(" not in told and "도쿄(네가 있는 곳)" not in told
     assert len(weather.days_asked()) == 1
 
 
@@ -261,8 +261,8 @@ async def test_without_the_deployers_qweather_the_city_is_neither_told_nor_used(
         settings=replace(settings, qweather=None),
     )
 
-    assert "东城" not in told and "制作人那边" not in told
-    assert "东京（你这边）这会儿" in told
+    assert "东城" not in told and "프로듀서가 있는 곳(" not in told
+    assert "도쿄(네가 있는 곳)의 현재 날씨" in told
     assert len(weather.days_asked()) == 1 and qweather.requests == []
 
 
@@ -274,8 +274,8 @@ async def test_without_any_weather_she_is_told_none_but_where_the_producer_is(
         city=city_of(DONGCHENG),
     )
 
-    assert "制作人在东城（北京，中国）" in told
-    assert "这会儿" not in told and "天气" not in told
+    assert "프로듀서가 있는 곳은 东城（北京，中国）" in told
+    assert "현재 날씨" not in told and "날씨" not in told
 
 
 async def test_at_the_top_of_the_hour_none_is_fetched_and_she_is_told_none(
@@ -285,7 +285,7 @@ async def test_at_the_top_of_the_hour_none_is_fetched_and_she_is_told_none(
 
     [told], *_ = await talk(make_client, weather, clock=FakeClock(NOON.replace(minute=1)))
 
-    assert "天气" not in told and weather.requests == []
+    assert "날씨" not in told and weather.requests == []
 
 
 async def test_reaching_out_and_in_a_call_she_knows_the_weather_but_not_at_the_bar_nor_posting(

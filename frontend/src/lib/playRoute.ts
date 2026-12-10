@@ -6,7 +6,7 @@
 // addresses, lib/settingsCategory).
 
 /** The subpages, one for each card of the first level. */
-export const PLAY_SUBPAGES = ["gifts", "achievements", "calendar", "cycles", "bar"] as const;
+export const PLAY_SUBPAGES = ["gifts", "achievements", "calendar", "promises", "cycles", "bar"] as const;
 
 export type PlaySubpage = (typeof PLAY_SUBPAGES)[number];
 
@@ -30,6 +30,7 @@ export function playRedirect(href: string): string | null {
   const path = url.pathname;
   let to: string;
   if (path === "/gifts") to = playHref("gifts");
+  else if (path === "/promises") to = playHref("promises");
   else if (path === `${PLAY_ROOT}/tasks`) to = playHref("achievements");
   else if (path.startsWith(`${PLAY_ROOT}/`) && playSubpage(path) === null) to = PLAY_ROOT;
   else return null;

@@ -16,7 +16,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from eidolon.affinity import Judged, hurt
+from eidolon.affinity import Judged, day_of, hurt
 from eidolon.config import JevSettings, Settings
 from tests.conftest import ClientFactory
 from tests.fakes import FAKE_JUDGE, START, FakeClock, FakeIdentityProvider, FakeLLM
@@ -53,13 +53,15 @@ def keep(
     *,
     character: str = "mano",
     cooling: bool = False,
+    gained_today: float = 0.0,
 ) -> None:
-    """Have the user's affinity with the character be `value` as of `at`, as a turn left it."""
+    """Have a turn leave `value` at `at`, with `gained_today` already earned that day."""
     with sqlite3.connect(database) as db:
         db.execute(
             "INSERT OR REPLACE INTO affinities (user_id, character_id, value, updated_at,"
-            " cooling) VALUES (?, ?, ?, ?, ?)",
-            (user_id(database, user), character, value, at.isoformat(), int(cooling)),
+            " cooling, gained_today, gained_on) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (user_id(database, user), character, value, at.isoformat(), int(cooling),
+             gained_today, day_of(at).isoformat()),
         )
 
 
@@ -69,7 +71,7 @@ async def test_with_no_turns_yet_she_trusts_the_producer(make_client: ClientFact
     res = await status(client)
 
     assert res.status_code == 200
-    assert res.json() == {"tier": "trust", "cooldown_until": None}
+    assert res.json() == {"tier": "trust", "cooldown_until": None, "value": 50.0}
 
 
 async def test_below_the_normal_value_it_recovers_as_time_goes_by_up_to_it(
@@ -120,10 +122,10 @@ async def test_a_cooldown_ends_once_it_has_recovered_to_the_thaw_line(
     fell = (await status(client)).json()
 
     assert cooling == {
-        "tier": "cold", "cooldown_until": (START + timedelta(hours=18)).isoformat()
+        "tier": "cold", "cooldown_until": (START + timedelta(hours=18)).isoformat(), "value": 2.5
     }
-    assert over == {"tier": "cold", "cooldown_until": None}
-    assert fell == {"tier": "cold", "cooldown_until": None}
+    assert over == {"tier": "cold", "cooldown_until": None, "value": 10.0}
+    assert fell == {"tier": "cold", "cooldown_until": None, "value": 9.5}
 
 
 async def test_each_character_is_apart_and_each_user(
@@ -173,7 +175,7 @@ async def test_unset_in_env_it_is_on_with_the_judge_model_and_off_without(
     if judge is None:
         assert (affinity, gifts["open"]) == (None, False)
     else:
-        assert (affinity, gifts["open"]) == ({"tier": "trust", "cooldown_until": None}, True)
+        assert (affinity, gifts["open"]) == ({"tier": "trust", "cooldown_until": None, "value": 50.0}, True)
 
 
 async def test_off_in_env_there_is_none_until_the_admin_turns_it_on(
@@ -207,11 +209,11 @@ async def test_off_in_env_there_is_none_until_the_admin_turns_it_on(
     }
     assert turned_on.json()["affinity"]["override"] == {"enabled": True}
     assert on.json() == {
-        "tier": "cold", "cooldown_until": (START + timedelta(days=1)).isoformat()
+        "tier": "cold", "cooldown_until": (START + timedelta(days=1)).isoformat(), "value": 0.0
     }
     assert off_again.json() is None
     assert restored.json() is None
-    assert recovered.json() == {"tier": "distant", "cooldown_until": None}
+    assert recovered.json() == {"tier": "distant", "cooldown_until": None, "value": 20.0}
     assert refused.status_code == 422
 
 

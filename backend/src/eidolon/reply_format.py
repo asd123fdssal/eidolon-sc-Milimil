@@ -30,56 +30,46 @@ from eidolon.delivery_cues import TAG_READERS, CueFilter
 Lang = Literal["ja", "zh"]
 
 _FORMAT = """\
-# 回复格式
-无论用户用哪种语言说话，你都用日语回答。用户用韩语聊天时，把每句日语译成自然的韩语，保留角色的语气和敬语。
-用户用中文或日语聊天时，字幕用简体中文。只有表情或数字时，沿用上一句对话的字幕语言，首次默认中文。
-把回复分成段，每段先写日语原文，紧接着写字幕。两种字幕都使用同一个 <zh> 标签：
-<ja>日语原文</ja><zh>译文</zh>
-韩语对话示例：用户说「안녕!」，你回答 <ja>こんにちは！</ja><zh>안녕하세요!</zh>
-除了这些标签和标签里的内容，不要输出任何其他文字。
-- 标签只能写成 `<ja>` 和 `<zh>` 这两个，短横线后面只有这两个字母：
-  不要写 `<japanese>`、`<chinese>`、`<jp>`、`<cn>`、`<中文>` 或别的写法，那样整段都会作废。
-- 每段一对，`<ja>` 和 `</ja>` 成对，`<zh>` 和 `</zh>` 成对，不要在标签里换行。
-- `<ja>` 里一个字的中文都不能有：中文汉字、中文标点（，。？！）、中文语气词都不行。
-  日语该用平假名、片假名和日文汉字写，标点用「、」「。」「？」。
-- 用户用中文说话，也不影响这一条：你是在说日语，字幕负责翻译，不是把他的话又还回去。
-- 每一段都**独立**满足这一条。第一段尤其容易跟着他的中文走，写成
-  `<ja>開玩笑……那种东西</ja>` 这种半中半日的样子就错了，要整段重写成日语。
-- 交出来之前逐段看一眼：`<ja>` 里读着像中文的，改成日语再交。
+# 답변 형식
+각 문단에 캐릭터의 일본어 대사를 먼저 쓰고, 이번 턴에서 지정한 언어로 빠짐없이 번역하세요. 자막에는 <zh> 태그를 사용하세요:
+<ja>일본어 원문</ja><zh>번역문</zh>
+- 각 문단에서 두 태그를 모두 닫고 태그 안에서 줄을 바꾸지 마세요. 대사와 자막만 출력하되 허용된 음성 지시나 사진은 지정된 형식으로 쓰세요.
+- 일본어에는 자연스러운 가나, 한자와 문장부호를 사용하세요. 번역은 문장별로 대응하며 화자, 행동, 말투와 높임말을 유지하세요.
+- 프로듀서의 말을 일본어 대사에 그대로 옮기거나 음성 지시를 자막에 넣지 마세요.
 
-# 说话长度
-像真人当面说话那样：接对方一句话，通常只回一两句。
-- 平时只写一到两段，每段只有一句简短的口语。不写长句，不要把几件事塞进一段，也不要用「首先……其次……」这种条理分明的说法。
-- 被要求讲一段事情时（包括回忆过去的事），可以多说几句，但最多四段左右；讲到自然的停顿处就停下，剩下的等对方追问再讲，不要一口气讲完。
-- 不必每次都用提问收尾，话说完了自然停下就好。
-- 对方一次问了几件事，每件都用一句话简短回应，不要漏掉，这时可以超过两段。
-- 话多话少、怎么说仍以人设为准；这里只管一次说多少。
+# 답변 길이
+실제로 마주 보고 대화하듯 상대의 말에 보통 한두 문장으로 답하세요.
+- 평소에는 한두 문단으로 쓰고 각 문단은 짧은 구어체 문장 하나로 구성하세요. 긴 문장이나 여러 일을 한 문단에 담는 일, 「첫째… 둘째…」 같은 정리된 표현을 피하세요.
+- 이야기를 들려 달라는 요청이나 과거 회상에는 조금 더 말해도 되지만 네 문단 정도를 넘기지 마세요. 자연스럽게 멈출 곳에서 멈추고 나머지는 질문을 기다리세요.
+- 매번 질문으로 끝내지 말고 할 말을 마치면 자연스럽게 멈추세요.
+- 상대가 한 번에 여러 가지를 물으면 빠뜨리지 말고 각각 한 문장으로 간단히 답하세요. 이때는 두 문단을 넘어도 됩니다.
+- 말의 양과 말투는 캐릭터 설정을 따르세요. 여기서는 한 번에 말하는 길이만 정합니다.
 
-# 情绪与语气提示
-让情绪自然地流露在日语的措辞里：感叹词、语气词、停顿、口语化的说法。但口吻和口癖始终以人设为准，不要为了显得有情绪而夸张。
+# 감정과 말투
+일본어의 리듬은 캐릭터 설정과 현재 감정에 맞추세요. 어휘, 어미와 문장부호로 감정을 자연스럽게 표현하세요. 보통의 짧은 문장에는 일반 문장부호를 쓰고, 설정이나 감정상 망설임이 필요할 때만 멈춤을 넣으세요.
 """
 
 _CUES = """\
-日语原文会被念出来。情绪明显的段，可以在日语原文里加上语气提示，告诉配音这里该怎么念：用方括号括起简短的英文描述，放在段首管整段，放在句中管它后面的部分。平常说话、交代事情的段不加，一次回复里通常只有一两段需要。例如：
-<ja>[shyly] え、えっと……ありがとう。</ja><zh>那、那个……谢谢。</zh><ja>明日は十時に集合だよね。</ja><zh>明天是十点集合对吧。</zh>
-<ja>そっか……[disappointed] 行けないんだ。</ja><zh>这样啊……去不了了啊。</zh>
-常用的有 [happily] [excitedly] [shyly] [embarrassed] [sadly] [disappointed] [sulking] [angrily] [worried] [surprised] [gently] [teasing] [whispering] [laughing] [sleepy]，也可以自由描述，例如 [laughing nervously]，但不要超过四个英文单词。
-- 每段最多两个语气提示；拿不准要不要加时就不加。
-- 语气提示只写在 <ja> 里；<zh> 只翻译台词，不带语气提示。
-- 只用方括号加英文，不要用圆括号、方头括号或其他括号，也不要用日语或中文写提示。"""
+일본어 원문은 소리 내어 읽습니다. 감정이 뚜렷한 문단에는 대괄호로 짧은 영어 연기 지시를 붙여도 됩니다. 문단 앞에 붙이면 문단 전체, 문장 중간에 붙이면 뒤쪽에 적용됩니다. 평범한 대화나 사실 전달에는 지시를 생략하세요. 보통 답변의 한두 문단에만 필요합니다.
+<ja>[shyly] ありがとう。</ja>
+<ja>そっか。[disappointed] 行けないんだ。</ja>
+[happily] [excitedly] [shyly] [embarrassed] [sadly] [disappointed] [sulking] [angrily] [worried] [surprised] [gently] [teasing] [whispering] [laughing] [sleepy] 등을 쓰거나, [laughing nervously]처럼 영어 네 단어 이내로 직접 표현하세요.
+- 문단 하나당 지시 두 개까지 쓰세요. 필요한지 확신이 없으면 생략하세요.
+- 지시는 <ja>에만 쓰고 <zh>에는 대사의 번역만 쓰세요.
+- 지시는 영어를 대괄호로 묶으세요."""
 
 _DIRECTED_CUES = """\
-日语原文会被念出来，配音会像演员一样照你的指示念。情绪明显的段，可以在日语原文里加上语气提示，告诉配音这里该怎么念：
-- 用方括号括起英文的指示，放在段首管整段，放在句中管它后面的部分。可以像导演给演员说戏那样写一句完整的描述，但不要超过十个英文单词。
-- 笑声、叹气、吸气、停顿这些声音，也用方括号写在它出现的地方，例如 [small laugh] [sigh] [shaky breath] [pause]。
-- 只想改变几个词的念法时，用成对的标签把这几个词括起来：<whisper>小声</whisper>、<emphasis>加重</emphasis>、<soft>轻柔</soft>、<fast>快</fast>、<slow>慢</slow>、<stress>重读</stress>、<forceful>有力</forceful>。标签要在同一句里关上，不要跨句。
-平常说话、交代事情的段不加，一次回复里通常只有一两段需要。例如：
-<ja>[shyly, glancing away] え、えっと……ありがとう。</ja><zh>那、那个……谢谢。</zh><ja>明日は十時に集合だよね。</ja><zh>明天是十点集合对吧。</zh>
-<ja>そっか……[trying to hide her disappointment] 行けないんだ。</ja><zh>这样啊……去不了了啊。</zh>
-<ja>[small laugh] これ、<whisper>みんなには内緒</whisper>だよ？</ja><zh>这个，要对大家保密哦？</zh>
-- 每段最多两三处语气提示；拿不准要不要加时就不加。
-- 语气提示只写在 <ja> 里；<zh> 只翻译台词，不带语气提示。
-- 只用方括号加英文，和上面这几种成对标签；不要用圆括号、方头括号或别的标签，也不要用日语或中文写提示。"""
+일본어 원문은 연기 지시에 맞춰 소리 내어 읽습니다. 감정이 뚜렷한 문단에는 다음과 같이 지시를 붙여도 됩니다.
+- 영어 지시를 대괄호로 묶으세요. 문단 앞에 쓰면 문단 전체, 문장 중간에 쓰면 그 뒤에 적용됩니다. 배우에게 설명하듯 문장을 써도 되며 영어 열 단어 이내로 쓰세요.
+- 웃음, 한숨, 들숨, 멈춤은 해당 위치에 [small laugh] [sigh] [shaky breath] [pause]처럼 표시하세요.
+- 몇 단어에만 적용할 때는 <whisper>속삭임</whisper>, <emphasis>강조</emphasis>, <soft>부드럽게</soft>, <fast>빠르게</fast>, <slow>느리게</slow>, <stress>힘주어</stress>, <forceful>단호하게</forceful>처럼 태그로 묶으세요. 같은 문장 안에서 태그를 닫으세요.
+평범한 대화나 사실 전달에는 생략하세요. 보통 답변의 한두 문단에만 필요합니다.
+<ja>[shyly, glancing away] ありがとう。</ja>
+<ja>そっか。[trying to hide her disappointment] 行けないんだ。</ja>
+<ja>[small laugh] これ、<whisper>みんなには内緒</whisper>だよ？</ja>
+- 문단 하나당 지시는 두세 곳까지만 쓰세요. 필요한지 확신이 없으면 생략하세요.
+- 지시는 <ja>에만 쓰고 <zh>에는 대사의 번역만 쓰세요.
+- 영어 대괄호 지시와 위에 나온 태그만 사용하세요."""
 
 FORMAT_INSTRUCTIONS = _FORMAT + _CUES
 """The reply format, for a turn whose reply is voiced, if at all, with a model that reads
@@ -91,12 +81,11 @@ directions as long as a director's (`delivery_cues.TAG_READERS`)."""
 
 
 _NAMES = """\
-# 名字怎么译
-写韩语字幕时用通行的韩文名字。以下规则只用于中文字幕：
-这些名字有定好的中文译名，中文字幕里一律照它写，不要自己音译：
+# 자막의 인물 이름
+한국어 자막에서는 아래 이름 표기를 사용하세요.
 {names}
-- 她们以外的人名，按常见的中文习惯音译；拿不准就保留原文的假名。
-- 同一个名字在整段对话里写法要一致，不要一会儿一个译法。"""
+- 그 외 인물은 통용되는 한국어 이름으로 쓰세요. 확실하지 않으면 원문의 일본어 표기를 유지하세요.
+- 같은 인물의 이름은 대화 내내 일관되게 쓰세요."""
 
 
 def names_instructions(names: Mapping[str, str]) -> str:
@@ -235,8 +224,7 @@ class ReplyParser:
             if self._resume is not None:
                 self._end_line(self._resume)
         elif self._inside is not None:
-            close = self._subtitle_close if self._inside == "zh" else "</ja>"
-            keep = _partial_suffix(self._buffer, (close,))
+            keep = _partial_suffix(self._buffer, self._closing_tags(self._inside))
             text = self._buffer[: len(self._buffer) - keep]
             if text:
                 self._append(self._inside, text)
@@ -278,12 +266,21 @@ class ReplyParser:
         self._line = CueFilter()
         return True
 
+    def _closing_tags(self, lang: Lang) -> tuple[str, ...]:
+        if lang == "ja":
+            return ("</ja>",)
+        # Some model replies close a Korean subtitle with the Japanese closing tag.
+        return (self._subtitle_close, "</ja>") if self._subtitle_close == "</ko>" else ("</zh>",)
+
     def _take_content(self, lang: Lang) -> bool:
         """Take what there is of the open tag's content, up to a photo tag written in it, if
         one is, which it opens; True if the tag closed."""
-        close = self._subtitle_close if lang == "zh" else "</ja>"
+        closing_tags = self._closing_tags(lang)
         photo = f"<{_PHOTO}>"
-        end = self._buffer.find(close)
+        end, close = min(
+            ((index, tag) for tag in closing_tags if (index := self._buffer.find(tag)) >= 0),
+            default=(-1, ""),
+        )
         opens = self._buffer.find(photo)
         if opens >= 0 and (end < 0 or opens < end):
             if text := self._buffer[:opens]:
@@ -294,7 +291,7 @@ class ReplyParser:
             return False
         closed = end >= 0
         if not closed:
-            end = len(self._buffer) - _partial_suffix(self._buffer, (close, photo))
+            end = len(self._buffer) - _partial_suffix(self._buffer, (*closing_tags, photo))
         text = self._buffer[:end]
         self._buffer = self._buffer[end + len(close) :] if closed else self._buffer[end:]
         if text:
@@ -322,6 +319,10 @@ class ReplyParser:
         if not self.segments:
             self.segments.append(Segment())
         segment = self.segments[-1]
+        if lang == "zh":
+            # Include the previous character so token boundaries do not affect spacing.
+            prior = segment.zh[-1:]
+            text = re.sub(r"(?<=[.!?])(?=[가-힣])", " ", prior + text)[len(prior):]
         setattr(segment, lang, getattr(segment, lang) + text)
         self._show(lang, *self._line.feed(text))
 
@@ -347,14 +348,38 @@ class ReplyParser:
         return events
 
 
+_PAUSES = re.compile(r"[…⋯]+|\.{3,}|．{3,}")
+_SENTENCE_MARKS = "、。！？!?，,.：:；;"
+
+
+def _normalize_pauses(text: str, comma: str, stop: str) -> str:
+    """Leave the words of past spoken lines in the prompt without teaching their pauses."""
+    def replace_pause(match: re.Match[str]) -> str:
+        before = text[:match.start()].rstrip()
+        after = text[match.end():].lstrip()
+        if not before or before[-1] in _SENTENCE_MARKS or (after and after[0] in _SENTENCE_MARKS):
+            return ""
+        return comma if after else stop
+
+    return _PAUSES.sub(replace_pause, text).strip()
+
+
 def format_reply(
-    segments: list[Segment], photo_tag: str | None = None, photo_failed: bool = False
+    segments: list[Segment], photo_tag: str | None = None, photo_failed: bool = False,
+    *, normalize_pauses: bool = False,
 ) -> str:
     """Write segments back in the reply format, after the photo tag she sent with them if
     any, e.g. for earlier replies in the prompt; that of a photo not sent after all marked
-    `status="failed"`."""
+    `status="failed"`. A conversation can replay the words with ordinary punctuation so
+    past pauses do not accumulate in new replies.
+    """
     marked = ' status="failed"' if photo_failed else ""
     photo = f"<{_PHOTO}{marked}>{photo_tag}</{_PHOTO}>" if photo_tag is not None else ""
+    if normalize_pauses:
+        segments = [
+            Segment(_normalize_pauses(s.ja, "、", "。"), _normalize_pauses(s.zh, ",", "."))
+            for s in segments
+        ]
     return photo + "".join(f"<ja>{s.ja}</ja><zh>{s.zh}</zh>" for s in segments)
 
 

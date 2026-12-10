@@ -129,7 +129,7 @@ async def test_told_last_what_compositions_it_may_be_in_her_picture_shows_with_h
     picture = await client.get(moment["image"])
     [request] = image.requests
 
-    assert told.rindex("# 这次允许的构图") > told.index("# 地点候选")
+    assert told.rindex("# 이번에 허용된 구도") > told.index("# 장소 후보")
     assert told.endswith(COMPOSITIONS_CLOSING)
     for composition in ("scenery", "food", "object", "selfie", "posed", "candid"):
         assert f"  - {composition}：" in told
@@ -317,7 +317,7 @@ async def test_without_image_generation_every_moment_is_without_a_picture(
 
     [moment] = await timeline(client)
 
-    assert "# 这次允许的构图" not in context_of(llm.prompts[-1])
+    assert "# 이번에 허용된 구도" not in context_of(llm.prompts[-1])
     assert image.requests == []
     assert moment["image"] is None
     assert degraded(settings.database_path) == [None]
@@ -455,7 +455,7 @@ async def test_she_recalls_her_latest_moments_by_their_pictures_notes(
 
     told = context_of(llm.prompts[-1])
 
-    assert "- 今日は公園でピーちゃんと日向ぼっこ(^^)（配图：回家路上的住宅街）" in told
+    assert "- 今日は公園でピーちゃんと日向ぼっこ(^^) (첨부 사진: 回家路上的住宅街)" in told
 
 
 async def test_only_the_user_whose_moment_it_is_reads_its_picture(
@@ -463,8 +463,9 @@ async def test_only_the_user_whose_moment_it_is_reads_its_picture(
 ):
     image = FakeImageService()
     client, _ = await posted(make_client, image, pictured(STREET))
-    friend = make_client(FakeLLM(), user="friend")
-    signed_out = make_client(FakeLLM(), user=None)
+    clock = FakeClock(SEVEN)
+    friend = make_client(FakeLLM(), user="friend", clock=clock)
+    signed_out = make_client(FakeLLM(), user=None, clock=clock)
 
     [moment] = await timeline(client)
     path = moment["image"]

@@ -17,7 +17,7 @@ from eidolon.world import Live, LiveDay, World
 TOKYO = ZoneInfo("Asia/Tokyo")
 
 _HER_BIRTHDAY = (
-    "今天是你的生日。可以自然地提起一两次，不要每句都提；不向制作人要礼物；制作人祝福你就接受。"
+    "오늘은 당신의 생일입니다. 자연스럽게 한두 번만 언급하고 매 문장마다 꺼내지 마세요. 프로듀서에게 선물을 요구하지 말고, 축하해 주면 받아들이세요."
 )
 
 
@@ -46,15 +46,15 @@ def today_lines(
     ]
     if mates := [name for name in others if name in unit_mates]:
         lines.append(
-            f"今天是你的组合伙伴{'、'.join(mates)}的生日。可以顺口提一句，不要替她们向制作人要祝福，"
-            "也不要催制作人做什么。"
+            f"오늘은 같은 유닛 멤버 {', '.join(mates)}의 생일입니다. 자연스럽게 한마디 꺼내도 됩니다. "
+            "멤버를 대신해 프로듀서에게 축하를 부탁하거나 뭔가 하라고 재촉하지 마세요."
         )
     if rest := [name for name in others if name not in unit_mates]:
         lines.append(
-            f"今天是{'、'.join(rest)}的生日。你知道这件事，制作人提起时能接上；不用主动提。"
+            f"오늘은 {', '.join(rest)}의 생일입니다. 알고 있다가 프로듀서가 이야기하면 답하세요. 먼저 꺼낼 필요는 없습니다."
         )
     if holiday := holiday_on(today):
-        lines.append(f"今天是日本的节假日：{holiday}。制作人提起再说，不用主动提。")
+        lines.append(f"오늘은 일본의 공휴일인 {holiday}입니다. 프로듀서가 먼저 이야기할 때 답하세요.")
     lines += _lives_on_this_day(today, her_lives)
     return lines
 
@@ -88,18 +88,18 @@ def _lives_on_this_day(
     lines = []
     for live, day in _days_on_this_day(today, her_lives):
         when = day.date
-        which = f"第{live.days.index(day) + 1}天" if len(live.days) > 1 else ""
+        which = f" {live.days.index(day) + 1}일차" if len(live.days) > 1 else ""
         lines.append(
-            f"今天是{today.year - when.year}年前你站上「{live.name}」{which}的日子"
-            f"（{when.year}年{when.month}月{when.day}日，{day.venue}）。那是过去的事，今天没有这场演出；"
-            "可以当回忆顺口提一句，不要说成今天的事。"
+            f"오늘은 {today.year - when.year}년 전 당신이 「{live.name}」{which} 무대에 선 날입니다"
+            f"({when.year}년 {when.month}월 {when.day}일, {day.venue}). 이미 지난 공연으로, 오늘은 열리지 않습니다. "
+            "추억으로 가볍게 한마디 꺼내도 되지만, 오늘 일처럼 말하지 마세요."
         )
     return lines
 
 
 def her_birthday(character: Character) -> str:
     """Her birthday as she always knows it, the same for every user."""
-    return f"你的生日是{character.birthday.month}月{character.birthday.day}日。"
+    return f"당신의 생일은 {character.birthday.month}월 {character.birthday.day}일입니다."
 
 
 def always_known(character: Character, world_prompt: str | None) -> list[str]:

@@ -36,7 +36,7 @@ from tests.test_rate_limit import post_turn
 from tests.test_text_turn import send_turn, start_conversation
 
 REPLY = ["<ja>はい</ja><zh>好的</zh>"]
-PARTING = "这句话之后你暂时不想再和制作人说话了。先回应，再用你自己的方式表明你现在不想聊下去。"
+PARTING = "이번 말 이후로는 당분간 프로듀서와 이야기하고 싶지 않습니다. 먼저 답한 뒤, 지금은 대화를 이어 가고 싶지 않다는 뜻을 당신의 방식으로 전하세요."
 UNTIL = (START + timedelta(days=1)).isoformat()
 """When a cooldown begun at 0 as the tests begin ends."""
 
@@ -78,7 +78,7 @@ async def test_the_turn_that_takes_it_to_0_has_her_part_and_begins_a_cooldown(
     other = await start_conversation(client, "kogane")
     keep(settings.database_path, "producer", 45, clock.now, character="kogane")
     conversation = await start_conversation(client)
-    keep(settings.database_path, "producer", 1, clock.now)
+    keep(settings.database_path, "producer", 0.2, clock.now)
 
     staying = await send_turn(client, other, "随便你")
     parting = await send_turn(client, conversation, "随便你")
@@ -86,7 +86,7 @@ async def test_the_turn_that_takes_it_to_0_has_her_part_and_begins_a_cooldown(
     assert PARTING not in about_now(llm, 0)
     assert staying[-1]["affinity"]["cooldown_until"] is None
     assert PARTING in about_now(llm, 1)
-    assert "挂断电话" not in about_now(llm, 1)  # that is for calls alone
+    assert "전화를 끊습니다" not in about_now(llm, 1)  # that is for calls alone
     assert parting[-1]["message"]["affinity"]["cooldown"] is True
     assert parting[-1]["affinity"]["cooldown_until"] == UNTIL
 
@@ -99,7 +99,7 @@ async def test_in_a_cooldown_turns_and_calls_are_refused_counting_towards_nothin
 ):
     clock = FakeClock()
     clients = FakeServiceClients()
-    clients.judge.judgings = [level(1, out_of_line=True), level(0)]
+    clients.judge.judgings = [level(1, out_of_line=True), level(1, out_of_line=True)]
     llm = FakeLLM(REPLY, REPLY)
     client = make_client(llm, clients=clients, clock=clock)
     conversation = await start_conversation(client)
@@ -127,7 +127,7 @@ async def test_in_a_cooldown_turns_and_calls_are_refused_counting_towards_nothin
     assert board["turns"]["total"] == 0
     assert board["calls"]["total"] == 0
     assert speech.stts == []
-    assert thawed == {"tier": "cold", "cooldown_until": None}
+    assert thawed == {"tier": "cold", "cooldown_until": None, "value": 10.0}
     assert again[-1]["type"] == "done"
     assert fell_again[-1]["message"]["affinity"]["cooldown"] is True
     assert cooling_again.status_code == 409

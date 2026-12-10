@@ -106,32 +106,32 @@ def _likeliest(probabilities: Mapping[T, float], min_probability: float, otherwi
 
 
 _EMOTION_OPTIONS: dict[str, tuple[Emotion, str]] = {
-    "平静": ("calm", "普通地回应、打招呼、交代或确认事情，没有明显情绪"),
-    "开心": ("happy", "高兴、兴奋、感激、期待"),
-    "害羞": ("shy", "难为情、脸红、被夸或被说到心事时的不好意思"),
-    "惊讶": ("surprised", "吃惊、意外、慌张"),
-    "难过": ("sad", "伤心、失落、寂寞、担心、不甘心"),
-    "生气": ("angry", "不满、责怪、赌气、不能原谅"),
-    "思考": ("thinking", "在想、犹豫、斟酌措辞"),
+    "평온": ("calm", "별다른 감정 없이 대답하거나 인사하거나 전달하거나 확인함"),
+    "기쁨": ("happy", "즐거움, 신남, 고마움, 기대"),
+    "수줍음": ("shy", "쑥스러움, 홍조, 칭찬이나 속마음 이야기에 부끄러워함"),
+    "놀람": ("surprised", "놀라거나 예상 밖의 일에 당황함"),
+    "슬픔": ("sad", "속상함, 실망, 외로움, 걱정, 분함"),
+    "화남": ("angry", "불만, 나무람, 토라짐, 용납할 수 없음"),
+    "생각 중": ("thinking", "생각하거나 망설이거나 말을 고름"),
 }
 _NOD_OPTIONS: dict[str, tuple[Nod | None, str]] = {
-    "同意": ("yes", "肯定、答应、附和制作人的话，会点头"),
-    "否定": ("no", "否认、拒绝、不同意制作人的话，会摇头"),
-    "都不是": (None, "既不是同意也不是否定，例如陈述、提问、打招呼、说自己的事"),
+    "동의": ("yes", "프로듀서의 말에 긍정하거나 승낙하거나 맞장구침. 고개를 끄덕임"),
+    "부정": ("no", "프로듀서의 말을 부정하거나 거절하거나 반대함. 고개를 저음"),
+    "해당 없음": (None, "진술, 질문, 인사, 자신의 이야기를 하는 등 동의나 부정에 해당하지 않음"),
 }
 _SCENE = (
-    "角色扮演的通话中，角色是《偶像大师 闪耀色彩》283 事务所的偶像（或事务员），正在和制作人通话。"
-    "`这一段台词` 是她此刻说出口的日语，方括号里的英文和 <whisper> 这类成对的标签是给配音的语气提示；"
-    "`这一段的中文字幕` 是这段台词的意思。"
+    "《아이돌 마스터 샤이니 컬러즈》 283 프로덕션 소속 아이돌 또는 사무원이 프로듀서와 통화하는 장면입니다. "
+    "`현재 대사`는 인물이 실제로 말한 일본어입니다. 대괄호 속 영어와 <whisper> 같은 태그는 음성 연기 지시입니다. "
+    "`현재 한국어 자막`은 그 대사의 뜻입니다. "
 )
 _EMOTION_QUESTION = {
     "type": "choice",
-    "instructions": _SCENE + "说这一段时，她脸上最主要的情绪是哪一种？",
+    "instructions": _SCENE + "현재 대사를 말할 때 얼굴에 가장 뚜렷하게 드러나는 감정을 고르세요.",
     "criteria": {name: description for name, (_, description) in _EMOTION_OPTIONS.items()},
 }
 _NOD_QUESTION = {
     "type": "choice",
-    "instructions": _SCENE + "说这一段时，她是在对制作人的话表示同意，表示否定，还是都不是？",
+    "instructions": _SCENE + "현재 대사가 프로듀서의 말에 대한 동의인지, 부정인지, 어느 쪽도 아닌지 고르세요.",
     "criteria": {name: description for name, (_, description) in _NOD_OPTIONS.items()},
 }
 
@@ -145,14 +145,14 @@ class ModelEmotionJudge:
         self._judge_model = judge_model
 
     async def judge_emotion(self, segment: SegmentToJudge) -> EmotionAnswer:
-        before = [f"{s.ja}（{s.zh}）" for s in segment.before]
+        before = [f"{s.ja} ({s.zh})" for s in segment.before]
         answers = await self._judge_model.ask(
             {
-                "角色": segment.character.name,
-                "制作人这句话": segment.user_said,
-                "这条回复前面几段": before or "（这是回复的第一段）",
-                "这一段台词": segment.segment.ja,
-                "这一段的中文字幕": segment.segment.zh,
+                "캐릭터": segment.character.name,
+                "프로듀서의 말": segment.user_said,
+                "같은 답변의 앞선 대사": before or "(답변의 첫 문단입니다.)",
+                "현재 대사": segment.segment.ja,
+                "현재 한국어 자막": segment.segment.zh,
             },
             {"emotion": _EMOTION_QUESTION, "nod": _NOD_QUESTION},
         )

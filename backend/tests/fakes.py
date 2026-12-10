@@ -470,7 +470,7 @@ class FakeJudgeModel:
         self.needs: FakeJudge | None = None
         self.feels: FakeJudge | None = None
         self.retrieval = {"needs_retrieval": 0.1, "recall": 0.1, "about_producer": 0.1}
-        self.emotion = {"平静": 1.0}
+        self.emotion = {"평온": 1.0}
         self.judgings: list[Judging] = []
         self.asked: list[tuple[str, str]] = []
         self.affinity_asked: list[str] = []
@@ -511,7 +511,7 @@ class FakeJudgeModel:
         return {
             name: {"noul": self.retrieval.get(name, 0.5)}
             if q.get("type") == "noul"
-            else {"probabilities": self.emotion if name == "emotion" else {"都不是": 1.0}}
+            else {"probabilities": self.emotion if name == "emotion" else {"해당 없음": 1.0}}
             for name, q in questions.items()
             if name not in scripted
         } | scripted
@@ -1110,8 +1110,8 @@ class FakeJudge:
 
     async def feel(self, state: dict[str, Any]) -> dict[str, Any]:
         self.segments.append(AskedSegment(
-            state["角色"], state["制作人这句话"], state["这条回复前面几段"], state["这一段台词"],
-            state["这一段的中文字幕"],
+            state["캐릭터"], state["프로듀서의 말"], state["같은 답변의 앞선 대사"], state["현재 대사"],
+            state["현재 한국어 자막"],
         ))
         answer = self.emotions.pop(0) if self.emotions else feeling("calm")
         if answer is None:

@@ -517,6 +517,7 @@ class PackagedMemory(_Strict):
     text: Annotated[str, Field(min_length=1, max_length=MAX_MEMORY_LENGTH)]
     created_at: Time
     superseded_by: PackageId | None
+    visible_to: Annotated[str, Field(max_length=100)] | None = ""
 
     @classmethod
     def of(cls, memory: Memory, with_conversations: bool) -> "PackagedMemory":
@@ -530,6 +531,7 @@ class PackagedMemory(_Strict):
             text=memory.text,
             created_at=_stored_time(memory.created_at),
             superseded_by=memory.superseded_by,
+            visible_to=memory.visible_to,
         )
 
     def carried(self, conversations: Mapping[PackageKey, str]) -> CarriedMemory:
@@ -541,6 +543,7 @@ class PackagedMemory(_Strict):
             text=self.text,
             created_at=self.created_at,
             superseded_by=self.superseded_by,
+            visible_to=self.visible_to,
             conversation_id=None if self.conversation is None
             else conversations.get(self.conversation),
         )

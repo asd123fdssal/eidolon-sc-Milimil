@@ -1826,7 +1826,6 @@ def _add_reach_out(
     contact: datetime,
     created_at: str,
 ) -> ReachOut:
-    ja, zh = "".join(s.ja for s in said), "".join(s.zh for s in said)
     current = db.execute(
         "SELECT n.id FROM conversations c JOIN conversations n"
         " ON n.user_id = c.user_id AND n.character_id = c.character_id"
@@ -1844,6 +1843,13 @@ def _add_reach_out(
         or (reached_out_at is not None and _at(reached_out_at) >= contact)
     ):
         raise ReachOutRefused()
+    return insert_reach_out(db, conversation_id, said, created_at)
+
+
+def insert_reach_out(
+    db: sqlite3.Connection, conversation_id: str, said: list[Segment], created_at: str,
+) -> ReachOut:
+    ja, zh = "".join(s.ja for s in said), "".join(s.zh for s in said)
     cursor = db.execute(
         "INSERT INTO reach_outs (conversation_id, ja, zh, segments, created_at)"
         " VALUES (?, ?, ?, ?, ?)",

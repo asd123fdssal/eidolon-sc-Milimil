@@ -25,7 +25,9 @@ text turn and lands in the same conversation record.
 """
 
 import asyncio
+import io
 import logging
+import wave
 from collections.abc import AsyncGenerator, Awaitable, Callable, Sequence
 from contextlib import nullcontext
 from contextvars import ContextVar
@@ -42,6 +44,7 @@ from websockets.protocol import State
 
 from pipecat.frames.frames import (
     AggregatedTextFrame,
+    AggregationType,
     BotStartedSpeakingFrame,
     BotStoppedSpeakingFrame,
     CancelFrame,
@@ -60,10 +63,14 @@ from pipecat.frames.frames import (
     TextFrame,
     TranscriptionFrame,
     TTSAudioRawFrame,
+    UserSpeakingFrame,
 )
+from pipecat.audio.vad.silero import SileroVADAnalyzer
+from pipecat.audio.vad.vad_analyzer import VADParams
 from pipecat.observers.base_observer import BaseObserver, FramePushed
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineWorker, ProcessorUnusablePolicy
+from pipecat.processors.audio.vad_processor import VADProcessor
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.processors.frameworks.rtvi.frames import (
     RTVIClientMessageFrame,
@@ -121,7 +128,8 @@ from eidolon.config import (
     SttProvider,
     UsageLimits,
 )
-from eidolon.delivery_cues import spoken_by
+from eidolon.delivery_cues import spoken_by, without_cues
+from eidolon.voicevox import synthesize_wav
 from eidolon.emotion import EmotionJudging, SaidSegment, SegmentToJudge
 from eidolon.engine import (
     CallTurnRecorded,
@@ -133,6 +141,9 @@ from eidolon.engine import (
     shown,
 )
 from eidolon.llm import TurnLLMs
+from eidolon.local_stt import FOLLOW_ON_TIMEOUT as LOCAL_STT_FOLLOW_ON_TIMEOUT
+from eidolon.local_stt import SAMPLE_RATE as LOCAL_STT_SAMPLE_RATE
+from eidolon.local_stt import LocalWhisperSTT
 from eidolon.own_keys import (
     BroughtKeys,
     CallKeys,
@@ -188,7 +199,7 @@ class Call:
     quality: Quality
     device_timezone: str | None = None
     own_llm: bool = False
-    voiced_by: FishAudioModel = DEFAULT_FISH_AUDIO_MODEL
+    voiced_by: FishAudioModel | None = DEFAULT_FISH_AUDIO_MODEL
     own_image: ImageSettings | None = None
 
 
@@ -337,6 +348,57 @@ def segment_playing(reply: int, segment: int) -> OutputTransportMessageFrame:
     segment's first, the transport sends it as that audio starts playing."""
     message = {"type": "segment-playing", "reply": reply, "segment": segment}
     return OutputTransportMessageFrame(message=ServerMessage(data=message).model_dump())
+
+
+class VoicevoxTTS(TTSService):
+    """Voice a complete Japanese segment and queue its subtitle with its audio."""
+
+    def __init__(self, url: str, speaker: int, sample_rate: int) -> None:
+        super().__init__(sample_rate=sample_rate, push_start_frame=True, push_stop_frames=True)
+        self._url = url
+        self._speaker = speaker
+        self._output_rate = sample_rate
+        self._segment: tuple[int, int] | None = None
+        self._parts: list[str] = []
+
+    async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
+        if isinstance(frame, SegmentTextFrame):
+            self._segment = (frame.reply, frame.segment)
+            self._parts.append(frame.text)
+            return
+        if isinstance(frame, InterruptionFrame):
+            self._parts.clear()
+            self._segment = None
+        if isinstance(frame, (SegmentCompleteFrame, LLMFullResponseEndFrame)) and self._parts:
+            text = without_cues("".join(self._parts)).strip()
+            self._parts.clear()
+            if text:
+                await super().process_frame(
+                    AggregatedTextFrame(text, AggregationType.SENTENCE), direction
+                )
+            self._segment = None
+        await super().process_frame(frame, direction)
+
+    async def run_tts(self, text: str, context_id: str) -> AsyncGenerator[Frame | None, None]:
+        segment = self._segment
+        try:
+            wav = await synthesize_wav(
+                self._url, self._speaker, text, sample_rate=self._output_rate
+            )
+            with wave.open(io.BytesIO(wav), "rb") as source:
+                if (source.getnchannels(), source.getsampwidth(), source.getframerate()) != (
+                    1, 2, self._output_rate
+                ):
+                    raise ValueError("VOICEVOX returned an unexpected PCM format")
+                pcm = source.readframes(source.getnframes())
+            if not pcm:
+                raise ValueError("VOICEVOX returned no audio")
+        except (httpx.HTTPError, ValueError, wave.Error, EOFError) as exc:
+            yield ErrorFrame(error=f"VOICEVOX synthesis failed: {exc}")
+            return
+        if segment is not None:
+            await self.append_to_audio_context(context_id, segment_playing(*segment))
+        yield TTSAudioRawFrame(pcm, self._output_rate, 1, context_id=context_id)
 
 
 class InterruptsFirst(InterruptibleTTSService):
@@ -881,7 +943,11 @@ class CallMeter(BaseObserver):
         self._tts, self._tts_origin = tts, tts_origin
         model: Any = tts_origin.model  # as the call's Fish Audio was given it
         self._tts_model: FishAudioModel = model
-        self._tts_unit = "characters" if model in CHARACTER_BILLED_FISH_AUDIO_MODELS else "bytes"
+        self._tts_unit = (
+            None if model == "voicevox"
+            else "characters" if model in CHARACTER_BILLED_FISH_AUDIO_MODELS
+            else "bytes"
+        )
         self._heard_s = 0.0
         self._stt_error: ErrorKind | None = None
         self._voicing: _Voicing | None = None
@@ -895,9 +961,10 @@ class CallMeter(BaseObserver):
             if isinstance(frame, SegmentTextFrame) and frame.text:
                 if self._voicing is None:
                     self._voicing = _Voicing(data.timestamp)
-                text = spoken_by(frame.text, self._tts_model)
-                given = len(text) if self._tts_unit == "characters" else len(text.encode())
-                self._voicing.given += given
+                if self._tts_unit is not None:
+                    text = spoken_by(frame.text, self._tts_model)
+                    given = len(text) if self._tts_unit == "characters" else len(text.encode())
+                    self._voicing.given += given
             elif isinstance(frame, LLMFullResponseStartFrame | InterruptionFrame):
                 self._voiced()
         elif data.source is self._tts and isinstance(frame, TTSAudioRawFrame):
@@ -932,7 +999,7 @@ class CallMeter(BaseObserver):
         latency = None
         if voicing.first_audio_ns is not None:
             latency = (voicing.first_audio_ns - voicing.started_ns) / 1e6
-        billed = Billing(self._tts_unit, voicing.given)
+        billed = Billing(self._tts_unit, voicing.given) if self._tts_unit is not None else Billing()
         self._recording.add(self._tts_origin, voicing.error, latency, billed)
 
 
@@ -1104,7 +1171,7 @@ class Calls:
 
             live = _LiveCall(
                 connection, call, self._engine, self._store, self._speech, keys, outcome,
-                keys.emotions,
+                keys.emotions, voicevox_speaker=self._settings.voicevox_speaker,
             )
             self._placing.discard(placing)  # under way as a live call from now on
             self._live.add(live)
@@ -1116,7 +1183,8 @@ class Calls:
         try:
             call = Call(
                 conversation, character, admission.llms, options.muted, options.quality,
-                options.device_timezone, admission.own_llm, keys.tts_model, own_image,
+                options.device_timezone, admission.own_llm,
+                None if keys.voicevox_url else keys.tts_model, own_image,
             )
             answer = await self._answer(SmallWebRTCRequest(offer.sdp, offer.type), serve)
         except BaseException:
@@ -1269,6 +1337,8 @@ class _LiveCall:
         keys: CallKeys,
         outcome: CallOutcome,
         emotions: EmotionJudging | None,
+        *,
+        voicevox_speaker: int = 1,
     ) -> None:
         self._connection = connection
         self._call = call
@@ -1277,34 +1347,56 @@ class _LiveCall:
         transport = SmallWebRTCTransport(
             connection,
             TransportParams(
-                audio_in_enabled=True, audio_out_enabled=True, audio_out_sample_rate=sample_rate
+                audio_in_enabled=True, audio_out_enabled=True, audio_out_sample_rate=sample_rate,
+                audio_in_sample_rate=LOCAL_STT_SAMPLE_RATE if keys.local_stt_model else None,
             ),
         )
-        hearing = speech.stt(keys.stt, own="stt" in keys.own)
+        vad: list[FrameProcessor] = []
+        self._stt_provider: SttProvider | None = None
+        if keys.local_stt_model:
+            vad.append(VADProcessor(vad_analyzer=SileroVADAnalyzer(
+                sample_rate=LOCAL_STT_SAMPLE_RATE, params=VADParams(stop_secs=0.55)
+            )))
+            hearing = Hearing(LocalWhisperSTT(keys.local_stt_model), LOCAL_STT_FOLLOW_ON_TIMEOUT)
+            stt_origin = Origin("stt", "localhost", f"whisper:{keys.local_stt_model}", False)
+        else:
+            assert keys.stt is not None
+            hearing = speech.stt(keys.stt, own="stt" in keys.own)
+            self._stt_provider = keys.stt.provider
+            stt_origin = Origin("stt", _stt_host(keys.stt), _model(hearing.stt), "stt" in keys.own)
         stt = hearing.stt
-        self._stt_provider: SttProvider = keys.stt.provider
         self._turns = CallTurns(
             engine, store, call, outcome, hearing.follow_on_timeout, emotions
         )
-        tts = speech.tts(
-            keys.tts, keys.tts_model, call.character.voice_id, sample_rate, own="tts" in keys.own
-        )
-        own_services: dict[FrameProcessor, Service] = {
-            processor: service
-            for processor, service in ((stt, "stt"), (tts, "tts"))
-            if service in keys.own
-        }
-        own_api_keys = {"stt": keys.stt.api_key, "tts": keys.tts}
-        for processor, service in own_services.items():
-            processor.add_event_handler("on_error", _masking(own_api_keys[service]))
+        own_services: dict[FrameProcessor, Service] = {}
+        tts: TTSService
+        if keys.voicevox_url:
+            speaker = call.character.voicevox_speaker
+            if speaker is None:
+                speaker = voicevox_speaker
+            tts = VoicevoxTTS(keys.voicevox_url, speaker, sample_rate)
+            tts_origin = Origin("tts", host(keys.voicevox_url), "voicevox", False)
+        else:
+            assert keys.tts is not None
+            tts = speech.tts(
+                keys.tts, keys.tts_model, call.character.voice_id, sample_rate, own="tts" in keys.own
+            )
+            tts_origin = Origin("tts", host(FISH_TTS_URL), _model(tts), "tts" in keys.own)
+            if "tts" in keys.own:
+                own_services[tts] = "tts"
+                tts.add_event_handler("on_error", _masking(keys.tts))
+        if keys.stt is not None and "stt" in keys.own:
+            own_services[stt] = "stt"
+            stt.add_event_handler("on_error", _masking(keys.stt.api_key))
         self._meter = CallMeter(
             outcome.recording,
-            stt, Origin("stt", _stt_host(keys.stt), _model(stt), "stt" in keys.own),
-            tts, Origin("tts", host(FISH_TTS_URL), _model(tts), "tts" in keys.own),
+            stt, stt_origin,
+            tts, tts_origin,
         )
         pipeline = Pipeline(
             [
                 transport.input(),
+                *vad,
                 stt,
                 UserTurnProcessor(user_turn_strategies=ExternalUserTurnStrategies()),
                 self._turns,
@@ -1528,7 +1620,7 @@ class CallTurns(FrameProcessor):
             self._start_timer()
         elif isinstance(frame, TranscriptionFrame):
             await self._carry_out(self._turns.user_said(frame.text))
-        elif isinstance(frame, InterimTranscriptionFrame):
+        elif isinstance(frame, (InterimTranscriptionFrame, UserSpeakingFrame)):
             await self._carry_out(self._turns.user_heard())
             await self.push_frame(frame, direction)
         elif isinstance(frame, RTVIClientMessageFrame):

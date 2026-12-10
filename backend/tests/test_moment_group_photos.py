@@ -121,7 +121,7 @@ async def test_a_group_photo_is_each_in_a_box_of_her_own_she_first_landscape(
     [request] = image.requests
     parameters = request["body"]["parameters"]
     told = context_of(llm.prompts[-1])
-    circle = section(told, "# 圈子成员")
+    circle = section(told, "# 피드 참여자")
     negative = parameters["v4_negative_prompt"]["caption"]
 
     assert "  - group：" in told

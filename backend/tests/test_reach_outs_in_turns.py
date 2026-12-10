@@ -58,7 +58,7 @@ from tests.test_reach_outs import (
 )
 from tests.test_text_turn import send_turn
 
-SAID = "<ja>はい</ja><zh>好的</zh>"
+SAID = "<ja>はい</ja><zh>네</zh>"
 WRITTEN = (
     "<ja>[happily] プロデューサーさん！</ja><zh>制作人！</zh>"
     "<ja>レッスン終わったよ</ja><zh>练习结束了哦</zh>"
@@ -77,7 +77,7 @@ def settings(settings: Settings) -> Settings:
 def reached(at: datetime) -> str:
     """The narration of her reach-out at `at`, the producer living in Tokyo."""
     local = at.astimezone(TOKYO)
-    return f"（{local.month}月{local.day}日 {local:%H:%M}，你先给制作人发了：）{WRITTEN}\n"
+    return f"({local.month}월 {local.day}일 {local:%H:%M}에 당신이 프로듀서에게 먼저 말을 걸었습니다.){WRITTEN}\n"
 
 
 def place(database: Path, conversation: str, at: datetime) -> datetime:
@@ -153,7 +153,7 @@ async def test_among_the_events_by_time_having_reached_out_she_has_responded_to_
     await send_turn(client, conversation, "辛苦了")
 
     assert history(llm)[-1] == (
-        "user", f"（制作人送给你一份蛋糕。）\n{reached(at)}{HUNG_UP}\n辛苦了"
+        "user", f"(프로듀서에게 받은 선물: 케이크.)\n{reached(at)}{HUNG_UP}\n辛苦了"
     )
     assert "回应收到的礼物" not in told(llm)
 
@@ -215,10 +215,10 @@ async def test_the_judge_model_retrieval_and_memory_read_it_as_her_latest_words(
         "制作人：我去练习了", "櫻木真乃：はい", "櫻木真乃：プロデューサーさん！レッスン終わったよ",
     ]
     assert "制作人！练习结束了哦\n辛苦了" in embedder.queries
-    [*_, extraction] = [p for p in memory.prompts if "起标题" not in p[0].content]
+    [*_, extraction] = [p for p in memory.prompts if "대화 제목을 지으세요" not in p[0].content]
     assert extraction[-1].content.endswith(
-        "櫻木真乃：好的\n櫻木真乃：制作人！练习结束了哦\n"
-        "制作人（最新的一句话）：辛苦了\n櫻木真乃：好的"
+        "櫻木真乃: 네\n櫻木真乃: 制作人！练习结束了哦\n"
+        "프로듀서 (마지막 발화): 辛苦了\n櫻木真乃: 네"
     )
 
 

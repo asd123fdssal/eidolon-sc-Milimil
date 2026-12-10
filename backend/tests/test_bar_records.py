@@ -43,7 +43,7 @@ def characters(tmp_path: Path) -> CharacterConfig:
 
 def remembered(prompt: list) -> str:
     """What a call's prompt tells her of her visits before."""
-    return about(prompt).split("# 你在 VA-283 的记录\n")[1].split("\n\n")[0]
+    return about(prompt).split("# VA-283 방문 기록\n")[1].split("\n\n")[0]
 
 
 async def test_a_visit_done_is_written_down_and_remembered_next_time_without_a_word_said(
@@ -82,14 +82,14 @@ async def test_a_visit_done_is_written_down_and_remembered_next_time_without_a_w
         dumped = "\n".join(db.iterdump())
     db.close()
     assert "こんばんは" not in dumped and "晚上好" not in dumped
-    assert remembered(llm.prompts[0]) == "这是你第一次来 VA-283。"
+    assert remembered(llm.prompts[0]) == "VA-283에는 처음 왔어."
     assert remembered(llm.prompts[4]) == "\n".join([
-        "你来过 1 次了。",
-        "上次来是 3 天前。",
-        "上次点的：第 1 杯要的是 Sugar Rush，制作人上的是 Sugar Rush（大杯），上对了；"
-        "第 2 杯要的是 Sparkle Star，制作人上的是 Blue Fairy，上错了。",
-        "上次没有喝醉。",
-        "聊过什么你不记得了。",
+        "지금까지 1번 왔어.",
+        "지난 방문은 3일 전이야.",
+        "지난 주문: 1번째 잔은 Sugar Rush 주문, 프로듀서가 낸 음료는 Sugar Rush(큰 잔), 주문에 맞음, "
+        "2번째 잔은 Sparkle Star 주문, 프로듀서가 낸 음료는 Blue Fairy, 주문과 다름.",
+        "지난번에는 취하지 않았어.",
+        "무슨 이야기를 나눴는지는 기억나지 않아.",
     ])
 
 
@@ -126,9 +126,9 @@ async def test_five_visits_draw_no_reason_or_topic_of_the_last_three_and_make_he
         assert next(r.note for r in reasons if r.id == reason) in about(prompt)
         assert next(t.note for t in topics if t.id == topic) in about(prompt)
     fifth, then, later = (remembered(llm.prompts[i]) for i in (8, 10, 11))
-    assert fifth.startswith("你来过 4 次了。\n上次来是今天早些时候。\n")
-    assert then.startswith("你是这里的常客，已经来过 5 次了。\n上次来是 14 天前。\n上次点的")
-    assert later.startswith("你是这里的常客，已经来过 5 次了。\n上次来是 14 天前。\n很久没来了")
+    assert fifth.startswith("지금까지 4번 왔어.\n지난 방문은 오늘 조금 전이야.\n")
+    assert then.startswith("여기 단골이야. 지금까지 5번 왔어.\n지난 방문은 14일 전이야.\n지난 주문")
+    assert later.startswith("여기 단골이야. 지금까지 5번 왔어.\n지난 방문은 14일 전이야.\n오랜만에 왔어")
 
 
 async def test_the_conversations_know_nothing_of_the_bar(make_client: ClientFactory):

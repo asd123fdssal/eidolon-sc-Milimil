@@ -32,23 +32,24 @@ SAME_PLACE = 30.0
 """How near Tokyo, in kilometres, the producer's city is to be Tokyo's weather too."""
 
 MAY_BRING_UP = (
-    "天气可以当个话头：这段对话里还没聊过天气的话，可以在合适的时候自然地提一次，"
-    "比如关心一句；已经聊过就不要再提。"
+    "이번 대화에서 아직 날씨 이야기를 하지 않았다면, 적절한 때에 날씨를 한 번 자연스럽게 꺼내도 돼. "
+    "예를 들어 안부를 물으며 한마디 덧붙여도 돼. 이미 이야기했다면 다시 꺼내지 마."
 )
-KEEP_IN_MIND = "天气只是让你心里有数：制作人问起时可以说，平时不要主动提。"
+KEEP_IN_MIND = "날씨는 참고만 해. 프로듀서가 물으면 답해도 되지만, 먼저 꺼내지는 마."
 
 
 def may_bring_up_only(free: str, kept: str) -> str:
     """She may bring up the weather on the `free` side only, not on the `kept` one."""
     return (
-        f"{free}的天气可以当个话头：这段对话里还没聊过天气的话，可以在合适的时候自然地提一次，"
-        f"比如关心一句；已经聊过就不要再提。{kept}的天气只是让你心里有数，制作人问起时可以说，平时不要主动提。"
+        f"이번 대화에서 아직 날씨 이야기를 하지 않았다면, 적절한 때에 {free} 날씨를 한 번 자연스럽게 꺼내도 돼. "
+        "예를 들어 안부를 물으며 한마디 덧붙여도 돼. 이미 이야기했다면 다시 꺼내지 마. "
+        f"{kept} 날씨는 참고만 해. 프로듀서가 물으면 답해도 되지만, 먼저 꺼내지는 마."
     )
 
 
-TOKYO_SIDE = "东京"
-THERE_SIDE = "制作人那边"
-_LATER = {"rain": "今天晚些时候还会下雨", "snow": "今天晚些时候还会下雪"}
+TOKYO_SIDE = "도쿄"
+THERE_SIDE = "프로듀서 쪽"
+_LATER = {"rain": "오늘 늦게 비가 내릴 예정", "snow": "오늘 늦게 눈이 내릴 예정"}
 
 
 @dataclass(frozen=True)
@@ -110,12 +111,12 @@ def weather_lines(known: KnownWeather) -> list[str]:
     whereabouts = [city_line(known.city)] if known.city is not None else []
     lines: list[str] = []
     if known.tokyo is not None:
-        where = "你和制作人都在东京一带，东京" if known.same_place else "东京（你这边）"
-        lines.append(f"{where}这会儿：{_day(known.tokyo)}")
+        where = "도쿄(너와 프로듀서 모두 이 근처에 있음)" if known.same_place else "도쿄(네가 있는 곳)"
+        lines.append(f"{where}의 현재 날씨: {_day(known.tokyo)}")
     if known.city is not None and known.there is not None:
-        lines.append(f"制作人那边（{known.city.name}）这会儿：{_day(known.there)}")
+        lines.append(f"프로듀서가 있는 곳({known.city.name})의 현재 날씨: {_day(known.there)}")
     if known.warnings:
-        lines.append(f"制作人那边正生效的气象预警：{'；'.join(known.warnings)}。")
+        lines.append(f"프로듀서가 있는 곳에 발효 중인 기상특보: {'; '.join(known.warnings)}.")
     if not lines:
         return whereabouts
     return [*whereabouts, *lines, _bring_up(known)]
@@ -140,30 +141,30 @@ def _bring_up(known: KnownWeather) -> str:
 def city_line(city: City) -> str:
     """The line telling her where the producer is."""
     return (
-        f"制作人在{city.told}，这是制作人自己在档案里填的；记忆里如果有不一样的说法，以这里为准。"
-        "被问起时可以回答，平时不要主动提起。"
+        f"프로듀서가 있는 곳은 {city.told}. 프로듀서가 프로필에 직접 입력했으니 "
+        "기억 속 내용과 다르면 이 정보를 기준으로 해. 물으면 답해도 되지만, 먼저 꺼내지는 마."
     )
 
 
 def _day(today: Today) -> str:
-    said = f"{NAMES[today.now.kind]}，{today.now.temperature}°C；今天 {today.low}～{today.high}°C"
+    said = f"{NAMES[today.now.kind]}, {today.now.temperature}°C. 오늘 {today.low}~{today.high}°C"
     if today.later is not None:
-        said += f"，{_LATER[today.later]}"
+        said += f", {_LATER[today.later]}"
     if (change := _change(today)) is not None:
-        said += f"，{change}"
-    return said + "。"
+        said += f", {change}"
+    return said + "."
 
 
 def _change(today: Today) -> str | None:
     """How much colder or warmer than yesterday, if by `weather.SWING` or more."""
     found = [
-        (name, c) for name, c in (("最高", today.high_change), ("最低", today.low_change))
+        (name, c) for name, c in (("최고", today.high_change), ("최저", today.low_change))
         if c is not None and abs(c) >= SWING
     ]
     if not found:
         return None
     name, c = max(found, key=lambda f: abs(f[1]))
-    return f"比昨天{'冷' if c < 0 else '热'}了不少（{name}气温{'低' if c < 0 else '高'}了 {abs(c)}°C）"
+    return f"어제보다 꽤 {'추움' if c < 0 else '더움'}({name} 기온이 {abs(c)}°C {'낮음' if c < 0 else '높음'})"
 
 
 def _km(a: Spot, b: Spot) -> float:

@@ -69,8 +69,8 @@ KINDS: tuple[tuple[range, Kind], ...] = (
 WET: frozenset[Kind] = frozenset({"rain", "snow", "thunder"})
 
 NAMES: dict[Kind, str] = {
-    "clear": "晴", "cloudy": "多云", "overcast": "阴", "fog": "雾", "rain": "雨", "snow": "雪",
-    "thunder": "雷雨",
+    "clear": "맑음", "cloudy": "구름 많음", "overcast": "흐림", "fog": "안개", "rain": "비", "snow": "눈",
+    "thunder": "뇌우",
 }
 """How she is told each kind."""
 
@@ -206,7 +206,7 @@ class _Kept:
 
 def weather_line(weather: Weather) -> str:
     """The line of now telling her the weather."""
-    return f"东京这会儿的天气：{NAMES[weather.kind]}，{weather.temperature}°C。"
+    return f"도쿄의 현재 날씨: {NAMES[weather.kind]}, {weather.temperature}°C."
 
 
 def _kind(code: object) -> Kind | None:

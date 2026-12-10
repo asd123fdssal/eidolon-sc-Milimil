@@ -18,6 +18,7 @@ const ja = LINE_Seed_JP({ weight: "400", subsets: ["latin"], variable: "--font-j
 export const metadata: Metadata = {
   title: copy.app.name,
   description: copy.app.description,
+  manifest: "/manifest.webmanifest",
 };
 
 /**

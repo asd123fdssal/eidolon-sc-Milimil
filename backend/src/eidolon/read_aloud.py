@@ -46,6 +46,7 @@ from eidolon.proxy import ProxyRoutes
 from eidolon.readings import Reading, pronunciation_dictionary
 from eidolon.reply_format import Segment
 from eidolon.usage import UsageLimiter
+from eidolon.voicevox import synthesize_wav
 
 log = logging.getLogger(__name__)
 
@@ -123,35 +124,31 @@ class ReadAloud:
         self.voicevox_url = voicevox_url
         self._speaker = voicevox_speaker
 
-    async def _local_audio(self, segments: Sequence[Segment]) -> bytes:
+    async def _local_audio(self, segments: Sequence[Segment], speaker: int) -> bytes:
         assert self.voicevox_url
         text = "\n".join(without_cues(segment.ja) for segment in segments)
-        params = {"speaker": self._speaker}
         try:
-            async with httpx.AsyncClient(base_url=self.voicevox_url, trust_env=False,
-                                         timeout=_TIMEOUT, transport=self._transport) as client:
-                query = await client.post("audio_query", params={**params, "text": text})
-                query.raise_for_status()
-                response = await client.post("synthesis", params=params, json=query.json())
-                response.raise_for_status()
-                if response.content[:4] != b"RIFF" or response.content[8:12] != b"WAVE":
-                    raise ReadAloudFailed()
-                return await asyncio.to_thread(_wav_to_mp3, response.content)
+            wav = await synthesize_wav(
+                self.voicevox_url, speaker, text, transport=self._transport
+            )
+            return await asyncio.to_thread(_wav_to_mp3, wav)
         except (httpx.HTTPError, ValueError, av.error.FFmpegError) as exc:
             raise ReadAloudFailed() from exc
 
     async def voice(
-        self, user_id: str, voice_id: str, segments: Sequence[Segment], brought: BroughtKeys
+        self, user_id: str, voice_id: str, segments: Sequence[Segment], brought: BroughtKeys,
+        *, voicevox_speaker: int | None = None,
     ) -> bytes:
         """Her `segments` said in her voice `voice_id`, as mp3, for the user, bringing
         `brought`. Raises NoVoice if she has none; NoSpeechSynthesis if there is no key for it;
         OverLimit, voicing nothing, if the user has no read-alouds left this hour;
         OwnKeyFailed or ReadAloudFailed, giving the read-aloud back, if Fish Audio fails."""
         if self.voicevox_url and not brought.tts:
+            speaker = self._speaker if voicevox_speaker is None else voicevox_speaker
             use = await self._usage.take(user_id, "read_aloud")
             try:
                 origin = Origin("tts", host(self.voicevox_url), "voicevox", False)
-                return await timed(self._activity, origin, self._local_audio(segments))
+                return await timed(self._activity, origin, self._local_audio(segments, speaker))
             except Exception:
                 await use.give_back()
                 raise

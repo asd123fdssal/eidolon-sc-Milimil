@@ -33,6 +33,19 @@ def joined(shown: list[tuple[int, str, str]], lang: str = "ja") -> str:
     return "".join(text for _, lang_, text in shown if lang_ == lang)
 
 
+def test_korean_caption_with_a_mistyped_closing_tag_keeps_the_next_line_separate():
+    shown, _, parser = parse(
+        "<ja>お疲れ様です。</ja><ko>고생 많으세요.</j",
+        "a><ja>食事はしましたか？</ja><ko>식사는 하셨나요?</ko>",
+    )
+
+    assert joined(shown, "zh") == "고생 많으세요.식사는 하셨나요?"
+    assert [(segment.ja, segment.zh) for segment in parser.complete] == [
+        ("お疲れ様です。", "고생 많으세요."),
+        ("食事はしましたか？", "식사는 하셨나요?"),
+    ]
+
+
 def test_a_well_formed_cue_is_voiced_but_not_shown_and_kept_as_written():
     shown, voiced, parser = parse("<ja>[shyly] えへへ、[laughing nervously]ありがとう</ja><zh>嘿嘿，谢谢</zh>")
 
@@ -122,7 +135,7 @@ def test_cues_in_the_subtitle_are_not_shown():
     assert voiced == [(0, "うん")]
 
 
-REPLY = ["<ja>[shyly] えへへ、(happy)ありがとう</ja><zh>[happily] 嘿嘿，谢谢</zh>"]
+REPLY = ["<ja>[shyly] えへへ、(happy)ありがとう</ja><zh>[happily] 에헤헤, 고마워요</zh>"]
 
 
 async def test_a_text_turn_shows_no_cues_but_keeps_them_for_the_next_turn(
@@ -136,16 +149,18 @@ async def test_a_text_turn_shows_no_cues_but_keeps_them_for_the_next_turn(
     await send_turn(client, conversation_id, "嗯")
 
     assert [e["type"] for e in events] == ["user", "delta", "delta", "done"]
-    assert [e["text"] for e in events if e["type"] == "delta"] == ["えへへ、ありがとう", "嘿嘿，谢谢"]
+    assert [e["text"] for e in events if e["type"] == "delta"] == ["えへへ、ありがとう", "에헤헤, 고마워요"]
     done = events[-1]["message"]
     assert (done["ja"], done["zh"], done["segments"]) == (
-        "えへへ、ありがとう", "嘿嘿，谢谢", [{"ja": "えへへ、ありがとう", "zh": "嘿嘿，谢谢"}],
+        "えへへ、ありがとう", "에헤헤, 고마워요", [{"ja": "えへへ、ありがとう", "zh": "에헤헤, 고마워요"}],
     )
     res = await client.get(f"/api/conversations/{conversation_id}/messages")
     assert res.json()[1]["ja"] == "えへへ、ありがとう"
-    assert res.json()[1]["segments"] == [{"ja": "えへへ、ありがとう", "zh": "嘿嘿，谢谢"}]
-    # The model reads its reply as it wrote it.
-    assert [m.content for m in llm.prompts[1] if m.role == "assistant"] == [REPLY[0]]
+    assert res.json()[1]["segments"] == [{"ja": "えへへ、ありがとう", "zh": "에헤헤, 고마워요"}]
+    # History retains the Japanese performance cues, but subtitles are shown without them.
+    assert [m.content for m in llm.prompts[1] if m.role == "assistant"] == [
+        REPLY[0].replace("[happily] ", "")
+    ]
     async with store_in(settings.database_path) as store:
         assert (await store.list_messages(conversation_id))[1].ja == "[shyly] えへへ、(happy)ありがとう"
 
@@ -160,7 +175,7 @@ async def test_the_conversation_list_shows_the_last_reply_without_cues(
     res = await client.get("/api/conversations/latest")
 
     [mano] = [c for c in res.json() if c["conversation_id"] == conversation_id]
-    assert (mano["last_message"]["ja"], mano["last_message"]["zh"]) == ("えへへ、ありがとう", "嘿嘿，谢谢")
+    assert (mano["last_message"]["ja"], mano["last_message"]["zh"]) == ("えへへ、ありがとう", "에헤헤, 고마워요")
 
 
 async def test_a_call_voices_well_formed_cues_and_shows_and_remembers_none(
@@ -173,13 +188,13 @@ async def test_a_call_voices_well_formed_cues_and_shows_and_remembers_none(
 
     assert "".join(spoken_text) == "[shyly]えへへ、ありがとう"
     deltas = [m["text"] for m in messages if m["type"] == "delta"]
-    assert deltas == ["えへへ、ありがとう", "嘿嘿，谢谢"]
+    assert deltas == ["えへへ、ありがとう", "에헤헤, 고마워요"]
     [done] = [m for m in messages if m["type"] == "done"]
     assert done["message"]["ja"] == "えへへ、ありがとう"
     assert all("speech-delta" != m["type"] for m in messages)
     [prompt] = memory.prompts
     exchange = "\n".join(m.content for m in prompt)
-    assert "嘿嘿，谢谢" in exchange and "[happily]" not in exchange
+    assert "에헤헤, 고마워요" in exchange and "[happily]" not in exchange
 
 
 async def test_jev_reads_earlier_replies_without_cues():

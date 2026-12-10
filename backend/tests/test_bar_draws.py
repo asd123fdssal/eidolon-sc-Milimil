@@ -149,7 +149,7 @@ async def test_she_comes_in_a_cooldown_cold_with_the_producer(
     came = await enter(client)
 
     assert came[0]["type"] == "visit" and came[-1]["type"] == "waiting"
-    assert "态度很冷" in about(llm.prompts[0])
+    assert "차갑게 대합니다" in about(llm.prompts[0])
 
 
 async def test_her_job_done_today_is_her_reason_half_the_time(
@@ -174,7 +174,7 @@ async def test_her_job_done_today_is_her_reason_half_the_time(
     before, heads, tails = (about(p) for p in llm.prompts)
     first = load_bar_visits(settings.characters_path.parent / BAR_VISITS_FILE).reasons[0]
     assert "声乐课" not in before and first.note in before
-    assert "你今天完成了制作人排给你的工作「声乐课」（说明）" in heads
+    assert "오늘 프로듀서가 잡아 준 일정을 마쳤어. ‘声乐课’(说明)." in heads
     assert first.note not in heads and "拍摄广告" not in heads
     assert "声乐课" not in tails and first.note in tails
 
@@ -225,8 +225,8 @@ async def test_reasons_and_topics_not_for_her_are_never_drawn(
 
 def ordered(prompt: list) -> str:
     """The drink her order card in a call's prompt names."""
-    card = prompt[-1].content.split("点单卡：")[1]
-    return card.split("- 饮品：")[1].split("（")[0]
+    card = prompt[-1].content.split("주문 카드")[1]
+    return card.split("- 음료: ")[1].split("(")[0]
 
 
 async def test_she_never_orders_what_she_dislikes_nor_one_drink_twice(
@@ -311,12 +311,12 @@ async def test_ordered_by_name_only_that_drink_is_right_in_any_glass(
         [by_name("fluffy-dream", "gut-punch", "wrong"), by_name("sugar-rush", "piano-man", "wrong")],
     ]
     told = [p[-1].content for p in llm.prompts[1:4] + llm.prompts[5:]]
-    assert "判定：上对了" in told[0]
-    assert "口味对了，种类不对" in told[1]
-    assert "种类对了，口味不对" in told[2]
-    assert "你讨厌的苦口味" in told[3]
-    assert "完全不对" in told[4]
-    assert "第 1 杯上对了；第 2 杯上错了；第 3 杯上错了" in told[2]
+    assert "판정: 주문에 맞음" in told[0]
+    assert "맛은 맞지만 종류가 달라" in told[1]
+    assert "종류는 맞지만 맛이 달라" in told[2]
+    assert "네가 싫어하는 쓴맛" in told[3]
+    assert "네가 원한 것과 전혀 달라" in told[4]
+    assert "1번째 잔은 주문에 맞음, 2번째 잔은 주문과 다름, 3번째 잔은 주문과 다름" in told[2]
 
 
 async def test_coming_in_she_is_told_how_she_feels_and_the_day_in_tokyo_in_this_visit(
@@ -341,8 +341,8 @@ async def test_coming_in_she_is_told_how_she_feels_and_the_day_in_tokyo_in_this_
 
     await enter(client)
 
-    [visit] = [part for part in about(llm.prompts[0]).split("\n\n") if part.startswith("# 这次光顾")]
-    assert "和制作人比平时更近" in visit  # her tier
+    [visit] = [part for part in about(llm.prompts[0]).split("\n\n") if part.startswith("# 이번 방문")]
+    assert "프로듀서와 평소보다 가깝습니다" in visit  # her tier
     assert visit.endswith(HOLIDAY)
     for not_told in ("现在是", HER_JOBS, PERIOD_EARLY):
         assert not_told not in about(llm.prompts[0])

@@ -32,19 +32,19 @@ WITHIN = timedelta(days=3)
 AT_MOST = 3
 """How many of her latest she knows of, at most."""
 
-HEADING = "# 你最近发的朋友圈"
+HEADING = "# 최근에 올린 피드"
 """What the section telling her of them opens with."""
 
-BRING_UP = "这些是你这几天自己发的动态，可以自己提起。他没赞也没评论的，不抱怨，也不追问。"
+BRING_UP = "며칠 사이에 당신이 올린 게시물입니다. 먼저 이야기를 꺼내도 됩니다. 프로듀서가 좋아요도 댓글도 남기지 않은 글에 대해서는 불평하거나 캐묻지 마세요."
 """How she may bring them up, in any tier."""
 
-LOOKING_FORWARD = "他没赞也没评论的，可以带一点期待，最多提一次。"
+LOOKING_FORWARD = "프로듀서가 좋아요도 댓글도 남기지 않은 글은 그가 봐 주기를 살짝 기대하는 말투로 한 번만 언급해도 됩니다."
 """How she may besides, close or intimate."""
 
-NOTHING_YET = "他还没赞也没评论"
+NOTHING_YET = "프로듀서가 아직 좋아요도 댓글도 남기지 않음"
 """Told of one he neither likes nor commented on."""
 
-_DAYS_AGO = {0: "今天", 1: "昨天", 2: "前天"}
+_DAYS_AGO = {0: "오늘", 1: "어제", 2: "그저께"}
 
 
 @dataclass(frozen=True)
@@ -97,26 +97,26 @@ def moments_section(
         return None
     zone = ZoneInfo(timezone)
     today = now.astimezone(zone).date()
-    rules = BRING_UP + (LOOKING_FORWARD if tier in ("close", "intimate") else "")
+    rules = BRING_UP + (f" {LOOKING_FORWARD}" if tier in ("close", "intimate") else "")
     return "\n".join([HEADING, *(_line(m, zone, today) for m in moments), rules])
 
 
 def _line(moment: RecentMoment, zone: ZoneInfo, today: date) -> str:
     at = moment.posted_at.astimezone(zone)
-    day = _DAYS_AGO.get((today - at.date()).days) or f"{at.month}月{at.day}日"
-    picture = f"（配图：{_one_line(moment.note)}）" if moment.note else ""
+    day = _DAYS_AGO.get((today - at.date()).days) or f"{at.month}월 {at.day}일"
+    picture = f" (첨부 사진: {_one_line(moment.note)})" if moment.note else ""
     return f"{day} {at:%H:%M}　{_one_line(moment.ja)}{picture}　{_made_of(moment)}"
 
 
 def _made_of(moment: RecentMoment) -> str:
     """What the producer made of `moment`, and she of his comment."""
     if moment.comment is None:
-        return "制作人赞了，没评论" if moment.liked else NOTHING_YET
-    commented = f"评论「{_one_line(moment.comment)}」"
-    replied = f"，你回了「{_one_line(moment.reply)}」" if moment.reply is not None else ""
+        return "프로듀서가 좋아요를 누름. 댓글은 없음" if moment.liked else NOTHING_YET
+    commented = f"댓글 「{_one_line(moment.comment)}」"
+    replied = f". 당신의 답글 「{_one_line(moment.reply)}」" if moment.reply is not None else ""
     if moment.liked:
-        return f"制作人赞了；他{commented}{replied}"
-    return f"制作人没赞，{commented}{replied}"
+        return f"프로듀서가 좋아요를 누름. {commented}{replied}"
+    return f"프로듀서가 좋아요를 누르지 않음. {commented}{replied}"
 
 
 def _one_line(text: str) -> str:

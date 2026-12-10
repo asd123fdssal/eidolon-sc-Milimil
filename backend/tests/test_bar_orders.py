@@ -111,7 +111,7 @@ def regular(settings: Settings) -> None:
 
 def card(prompt: list) -> str:
     """The order card in a call's prompt."""
-    return "点单卡：" + prompt[-1].content.split("点单卡：")[1]
+    return "주문 카드" + prompt[-1].content.split("주문 카드")[1]
 
 
 def ordering(drink_id: str, phrasing: Phrasing) -> list[str]:
@@ -187,16 +187,16 @@ async def test_she_says_her_order_only_the_ways_she_can_for_it(
     assert memos == [memo_for(p, d) for p, d in zip(can, meant)] + [memos[len(can) - 1]]
     for prompt, drink in zip(llm.prompts, meant):
         told = card(prompt)
-        assert f"- 饮品：{CATALOG.drinks[drink].name}（" in told
+        assert f"- 음료: {CATALOG.drinks[drink].name}(" in told
         others = [d for d in CATALOG.drinks.values() if d.id != drink]
         assert not [d.name for d in others if d.name in told or d.name_ja in told]
-        assert "算对" not in told and "上得最好" not in told
+        assert "주문에 맞음" not in told and "가장 잘 맞음" not in told
 
 
 NOT_REGULAR: tuple[Phrasing, ...] = tuple(p for p in ALL if p != "my_favorite")
 """How a regular is asked for a drink not one she loves, with a big glass."""
 
-TIERS = {"best": "上得最好", "right": "上对了", "wrong": "上错了"}
+TIERS = {"best": "가장 잘 맞음", "right": "주문에 맞음", "wrong": "주문과 다름"}
 
 
 @pytest.mark.parametrize(
@@ -208,7 +208,7 @@ TIERS = {"best": "上得最好", "right": "上对了", "wrong": "上错了"}
             "strong", False, (0, 0), "name", mixed("sugar-rush", big=True), "right", None,
             id="name-big-unasked-right",
         ),
-        pytest.param("strong", False, (0, 0), "name", mixed("blue-fairy"), "wrong", "完全不对", id="name-wrong"),
+        pytest.param("strong", False, (0, 0), "name", mixed("blue-fairy"), "wrong", "네가 원한 것과 전혀 달라", id="name-wrong"),
         # By name and big: best big, right small.
         pytest.param(
             "strong", False, (0, 0), "name_big", mixed("sugar-rush", big=True), "best", None,
@@ -219,21 +219,21 @@ TIERS = {"best": "上得最好", "right": "上对了", "wrong": "上错了"}
             id="name-big-small-right",
         ),
         pytest.param(
-            "strong", False, (0, 0), "name_big", mixed("brandtini"), "wrong", "口味对了，种类不对",
+            "strong", False, (0, 0), "name_big", mixed("brandtini"), "wrong", "맛은 맞지만 종류가 달라",
             id="name-big-wrong",
         ),
         # By flavor, sweet (Sparkle Star): best the one she loves.
         pytest.param("strong", False, (45, 0), "flavor", mixed("sugar-rush"), "best", None, id="flavor-best"),
         pytest.param("strong", False, (45, 0), "flavor", mixed("brandtini"), "right", None, id="flavor-right"),
         pytest.param(
-            "strong", False, (45, 0), "flavor", mixed("fluffy-dream"), "wrong", "种类对了，口味不对",
+            "strong", False, (45, 0), "flavor", mixed("fluffy-dream"), "wrong", "종류는 맞지만 맛이 달라",
             id="flavor-wrong",
         ),
         # By kind, girly (Sparkle Star).
         pytest.param("strong", False, (45, 0), "kind", mixed("sugar-rush"), "best", None, id="kind-best"),
         pytest.param("strong", False, (45, 0), "kind", mixed("fluffy-dream"), "right", None, id="kind-right"),
         pytest.param(
-            "strong", False, (45, 0), "kind", mixed("sunshine-cloud"), "wrong", "你讨厌的苦口味",
+            "strong", False, (45, 0), "kind", mixed("sunshine-cloud"), "wrong", "네가 싫어하는 쓴맛",
             id="kind-but-disliked",
         ),
         # In conditions: Moonblast, sweet and on ice, which none she loves is.
@@ -242,7 +242,7 @@ TIERS = {"best": "上得最好", "right": "上对了", "wrong": "上错了"}
             id="conditions-none-best",
         ),
         pytest.param(
-            "strong", True, (45, 1, 0, 0, 0), "conditions", mixed("sugar-rush"), "wrong", "完全不对",
+            "strong", True, (45, 1, 0, 0, 0), "conditions", mixed("sugar-rush"), "wrong", "네가 원한 것과 전혀 달라",
             id="conditions-not-on-ice",
         ),
         # In conditions: Sugar Rush, sweet and big.
@@ -259,7 +259,7 @@ TIERS = {"best": "上得最好", "right": "上对了", "wrong": "上错了"}
             id="conditions-big-already",
         ),
         pytest.param(
-            "strong", True, (0, 0, 0, 0, 0), "conditions", mixed("sugar-rush"), "wrong", "完全不对",
+            "strong", True, (0, 0, 0, 0, 0), "conditions", mixed("sugar-rush"), "wrong", "네가 원한 것과 전혀 달라",
             id="conditions-small",
         ),
         # In conditions: Sugar Rush, sweet and without alcohol.
@@ -269,12 +269,12 @@ TIERS = {"best": "上得最好", "right": "上对了", "wrong": "上错了"}
         ),
         pytest.param(
             "strong", True, (0, 0, 0, 0, 1), "conditions", mixed("sugar-rush", karmotrine=1), "wrong",
-            "你说了不要酒精", id="conditions-without-alcohol-wrong",
+            "무알코올로 달라고 했는데", id="conditions-without-alcohol-wrong",
         ),
         # By an analogy: Sugar Rush alone, nothing best.
         pytest.param("strong", True, (0, 0), "analogy", mixed("sugar-rush"), "right", None, id="analogy-right"),
         pytest.param(
-            "strong", True, (0, 0), "analogy", mixed("sparkle-star"), "wrong", "完全不对",
+            "strong", True, (0, 0), "analogy", mixed("sparkle-star"), "wrong", "네가 원한 것과 전혀 달라",
             id="analogy-wrong",
         ),
         # Her favorite: one she loves best; of a flavor she likes or of her kind right.
@@ -291,14 +291,14 @@ TIERS = {"best": "上得最好", "right": "上对了", "wrong": "上错了"}
             id="my-favorite-her-kind",
         ),
         pytest.param(
-            "strong", True, (0, 0), "my_favorite", mixed("bad-touch"), "wrong", "完全不对",
+            "strong", True, (0, 0), "my_favorite", mixed("bad-touch"), "wrong", "네가 원한 것과 전혀 달라",
             id="my-favorite-wrong",
         ),
         # Her call: anything right, but what she dislikes.
         pytest.param("strong", True, (0, 0), "your_call", mixed("sugar-rush"), "best", None, id="your-call-best"),
         pytest.param("strong", True, (0, 0), "your_call", mixed("piano-man"), "right", None, id="your-call-right"),
         pytest.param(
-            "strong", True, (0, 0), "your_call", mixed("gut-punch"), "wrong", "你讨厌的苦口味",
+            "strong", True, (0, 0), "your_call", mixed("gut-punch"), "wrong", "네가 싫어하는 쓴맛",
             id="your-call-disliked",
         ),
         # The usual: any she wanted the last time, Sparkle Star or Blue Fairy, nothing best.
@@ -308,11 +308,11 @@ TIERS = {"best": "上得最好", "right": "上对了", "wrong": "上错了"}
             id="usual-the-other-right",
         ),
         pytest.param(
-            "strong", True, (0, 0, 1), "usual", mixed("sugar-rush"), "wrong", "不是上次那款",
+            "strong", True, (0, 0, 1), "usual", mixed("sugar-rush"), "wrong", "지난번과 다른 음료가 나왔어",
             id="usual-wrong",
         ),
         pytest.param(
-            "strong", True, (0, 0, 1), "usual", mixed("brandtini"), "wrong", "不是上次那款",
+            "strong", True, (0, 0, 1), "usual", mixed("brandtini"), "wrong", "지난번과 다른 음료가 나왔어",
             id="usual-wrong-before-flavor-only",
         ),
         # Wanting it without alcohol, as she does that holds her drink badly.
@@ -322,15 +322,15 @@ TIERS = {"best": "上得最好", "right": "上对了", "wrong": "上错了"}
         ),
         pytest.param(
             "weak", False, (0, 0, 39), "name", mixed("sugar-rush", karmotrine=2), "wrong",
-            "你说了不要酒精", id="without-alcohol-wrong",
+            "무알코올로 달라고 했는데", id="without-alcohol-wrong",
         ),
         pytest.param(
-            "weak", False, (0, 0, 39), "name", mixed("brandtini"), "wrong", "你说了不要酒精",
+            "weak", False, (0, 0, 39), "name", mixed("brandtini"), "wrong", "무알코올로 달라고 했는데",
             id="without-alcohol-before-flavor-only",
         ),
         pytest.param(
             "weak", False, (0, 0, 0), "your_call", mixed("gut-punch", karmotrine=3), "wrong",
-            "你讨厌的苦口味", id="disliked-before-without-alcohol",
+            "네가 싫어하는 쓴맛", id="disliked-before-without-alcohol",
         ),
     ],
 )
@@ -368,13 +368,13 @@ async def test_each_way_of_ordering_is_judged_by_what_she_said(
     [order] = json.loads(visit_rows(settings.database_path)[-1]["orders"])
     told = llm.prompts[-1][-1].content
     assert (order["target"], order["phrasing"], order["tier"]) == (meant, phrasing, tier)
-    assert f"判定：{TIERS[tier]}" in told
+    assert f"판정: {TIERS[tier]}" in told
     if wrong is None:
-        assert "错在哪" not in told
+        assert "틀린 이유" not in told
     else:
-        assert wrong in told and told.count("错在哪") == 1
-    if wrong in ("你讨厌的苦口味", "你说了不要酒精"):
-        assert "要写成明显的不喜欢" in told
+        assert wrong in told and told.count("틀린 이유") == 1
+    if wrong in ("네가 싫어하는 쓴맛", "무알코올로 달라고 했는데"):
+        assert "싫은 기색을 분명히 드러내되" in told
 
 
 @pytest.mark.parametrize(
@@ -418,7 +418,7 @@ async def test_she_that_holds_her_drink_badly_may_want_it_without_alcohol(
     if without:
         expected = f"{name} 한 잔, 무알코올"
     assert came[-2] == {"type": "memo", "text": expected}
-    assert ("- 要提的条件：무알코올。" in card(llm.prompts[0])) is without
+    assert ("- 말해야 할 조건: 무알코올." in card(llm.prompts[0])) is without
 
 
 NAMED_WRONGLY = [
@@ -445,9 +445,9 @@ async def test_her_order_naming_a_drink_where_it_should_not_is_rewritten(
     first, again = llm.prompts
     assert again[:-1] == first[:-1]
     assert again[-1].content.startswith(first[-1].content)
-    assert f"这次前面已经写好了这些，不用再写：\n{QUIET[0]}" in again[-1].content
-    assert "只重写点单的那一两句" in again[-1].content
-    assert "不要提任何饮品的名字" in again[-1].content
+    assert f"앞부분은 이미 이렇게 썼어. 다시 쓰지 마.\n{QUIET[0]}" in again[-1].content
+    assert "주문 대사 한두 줄만 다시 쓰고" in again[-1].content
+    assert "어떤 음료 이름도 쓰지 마" in again[-1].content
     assert came[1:] == [
         {"type": "line", "speaker": "her", "emotion": "happy", "ja": "こんばんは。", "zh": "안녕하세요."},
         {
@@ -489,7 +489,7 @@ async def test_her_order_by_name_must_name_the_drink_in_one_tongue_or_the_other(
 
     assert len(llm.prompts) == (2 if rewritten else 1)
     if rewritten:
-        assert "一定要说出名字：日语台词里说「シュガーラッシュ」，韩文字幕里写「Sugar Rush」" in (
+        assert "음료 이름을 꼭 말해. 일본어 대사에는 「シュガーラッシュ」, 한국어 자막에는 「Sugar Rush」을 써." in (
             llm.prompts[1][-1].content
         )
         assert came[2]["zh"] == "Sugar Rush 한 잔 부탁해요."
@@ -583,7 +583,7 @@ async def test_an_analogy_wrong_twice_is_said_and_judged_as_its_flavor_and_kind(
     ]
     [order] = json.loads(visit_rows(settings.database_path)[-1]["orders"])
     assert (order["phrasing"], order["target"], order["tier"]) == ("conditions", "sugar-rush", "right")
-    assert "判定：上对了" in llm.prompts[-1][-1].content
+    assert "판정: 주문에 맞음" in llm.prompts[-1][-1].content
 
 
 async def test_an_analogy_is_noted_as_she_said_it_once_it_names_no_drink(
@@ -600,8 +600,8 @@ async def test_an_analogy_is_noted_as_she_said_it_once_it_names_no_drink(
 
     assert came[-2] == {"type": "memo", "text": "손님의 말 — “달고 과일 맛이 나요.”"}
     told = card(llm.prompts[0])
-    assert f"- 描述：{CATALOG.drinks['sugar-rush'].description}" in told
-    assert "不能说出来" in told
+    assert f"- 설명: {CATALOG.drinks['sugar-rush'].description}" in told
+    assert "음료 이름을 말하지 마" in told
 
 
 async def test_her_order_is_held_back_until_it_is_named_as_it_should_be(make_client: ClientFactory):

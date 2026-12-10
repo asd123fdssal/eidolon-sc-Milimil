@@ -48,7 +48,7 @@ from tests.test_conversation_events import record, shape
 from tests.test_she_hangs_up import record_of
 from tests.test_text_turn import send_turn, start_conversation
 
-REPLY = ["<ja>はい</ja><zh>好的</zh>"]
+REPLY = ["<ja>はい</ja><ko>네</ko>"]
 UNTIL = START + timedelta(days=1)
 """When a cooldown begun at 0 as the tests begin ends."""
 
@@ -72,7 +72,8 @@ async def test_a_cooldown_begun_elsewhere_has_her_hang_up_an_idle_call(
     client = make_client(FakeLLM(REPLY), clients=clients, clock=clock)
     in_call = await start_conversation(client)
     elsewhere = await start_conversation(client)
-    keep(settings.database_path, "producer", 1, clock.now)
+    # One level-0 turn lowers affinity by 0.4, so start within a single turn of zero.
+    keep(settings.database_path, "producer", 0.2, clock.now)
 
     async with admin_beside(client, github) as admin, open_browser() as mano:
         await mano.call(client, conversation_id=in_call)
@@ -105,10 +106,10 @@ async def test_a_reply_she_has_started_speaking_goes_no_further_and_nothing_afte
 
     told = without_emotions(messages)
     assert kinds(told) == ["user", "done", "ended"]
-    assert (told[-2]["message"]["ja"], told[-2]["message"]["zh"]) == ("ほわっ", "哇")
+    assert (told[-2]["message"]["ja"], told[-2]["message"]["zh"]) == ("ほわっ", "와")
     assert messages[-1]["reason"] == "cooldown"
     assert messages[-1]["cooldown_until"] == UNTIL.isoformat()
-    assert shape(await record_of(mano_call)) == ["user:早上好", "character:哇", "hung_up"]
+    assert shape(await record_of(mano_call)) == ["user:早上好", "character:와", "hung_up"]
 
 
 async def test_a_reply_she_has_not_started_speaking_is_dropped_turn_and_all(

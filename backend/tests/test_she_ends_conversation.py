@@ -28,6 +28,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from eidolon.affinity import LEVEL_STEPS
 from eidolon.config import Settings, UsageLimits
 from tests.browser import TIMEOUT, open_browser, until_gone
 from tests.conftest import ClientFactory
@@ -51,8 +52,8 @@ from tests.test_she_hangs_up import HANGING_UP, OUT_OF_LINE, say
 from tests.test_she_hangs_up import WARNING as HANG_UP_WARNING
 from tests.test_text_turn import send_turn, start_conversation
 
-REPLY = ["<ja>はい</ja><zh>好的</zh>"]
-WARNING = "制作人再这样下去你就不想聊了"
+REPLY = ["<ja>はい</ja><zh>네</zh>"]
+WARNING = "프로듀서가 계속 이러면 대화를 그만하고 싶다는 뜻"
 ENDED = "아이돌이 대화를 마쳤어요."
 HURT = level(1)
 """Hurting her a little: six in a row end the conversation, the third warns the user."""
@@ -101,7 +102,7 @@ async def test_hurt_turn_after_turn_she_warns_once_then_ends_the_conversation_af
     )
     assert [ended_by(turn) for turn in turns] == [False] * 5 + [True]
     assert turns[-1][-1]["affinity"]["cooldown_until"] is None
-    assert shape(recorded)[-3:] == ["user:第5句", "character:好的", "ended"]
+    assert shape(recorded)[-3:] == ["user:第5句", "character:네", "ended"]
     assert turns[-1][-1]["ended"] == recorded[-1]
     [mano] = listed
     assert mano["last_message"]["role"] == "character"
@@ -264,7 +265,7 @@ async def test_the_turn_that_cools_her_ends_it_saying_till_when_and_the_cooldown
     client = make_client(llm, clients=clients, clock=clock)
     other = await start_conversation(client)
     conversation = await start_conversation(client)
-    keep(settings.database_path, "producer", 1, clock.now)
+    keep(settings.database_path, "producer", -LEVEL_STEPS[0], clock.now)
 
     [*_, done] = await send_turn(client, conversation, "随便你")
     recorded = await record(client, conversation)
@@ -275,7 +276,7 @@ async def test_the_turn_that_cools_her_ends_it_saying_till_when_and_the_cooldown
     assert done["ended"] == recorded[-1]
     assert done["affinity"]["cooldown_until"] == UNTIL
     assert PARTING in about_now(llm, 0)
-    assert shape(recorded) == ["user:随便你", "character:好的", "ended"]
+    assert shape(recorded) == ["user:随便你", "character:네", "ended"]
     assert ended_kept(settings.database_path)[0] == "cooldown"
     assert rejected[-1] == {"type": "error", "message": ENDED}
     assert elsewhere[-1]["type"] == "done"
@@ -292,7 +293,7 @@ async def test_a_reset_card_does_not_open_it_again(make_client: ClientFactory, s
     assert (await client.get("/api/gifts")).status_code == 200
     assert (await client.post("/api/gifts/draws", json={})).status_code == 200
     conversation = await start_conversation(client)
-    keep(settings.database_path, "producer", 1, clock.now)
+    keep(settings.database_path, "producer", -LEVEL_STEPS[0], clock.now)
     await send_turn(client, conversation, "随便你")
 
     used = await client.post(USE)
@@ -315,7 +316,7 @@ async def test_cooling_her_in_a_call_ends_no_conversation(
     llm = FakeLLM(REPLY, REPLY)
     client = make_client(llm, clients=clients, clock=clock)
     conversation = await start_conversation(client)
-    keep(settings.database_path, "producer", 1, clock.now)
+    keep(settings.database_path, "producer", -LEVEL_STEPS[0], clock.now)
 
     async with open_browser() as browser:
         await browser.call(client, conversation_id=conversation)
@@ -330,6 +331,27 @@ async def test_cooling_her_in_a_call_ends_no_conversation(
     assert typed[-1]["type"] == "done"
     assert not ended_by(typed)
     assert "ended" not in shape(await record(client, conversation))
+
+
+async def test_a_close_affinity_score_does_not_cool_her_or_hang_up(
+    make_client: ClientFactory, settings: Settings, speech: FakeSpeech
+):
+    clock = FakeClock()
+    clients = FakeServiceClients()
+    clients.judge.judgings = [Judging({0: 0.52, 2: 0.48}), FINE]
+    client = make_client(FakeLLM(REPLY, REPLY), clients=clients, clock=clock)
+    conversation = await start_conversation(client)
+    keep(settings.database_path, "producer", 0.3, clock.now)
+
+    async with open_browser() as browser:
+        await browser.call(client, conversation_id=conversation)
+        await browser.connect()
+        await say(speech, browser, "아 그러시겠지 뭐")
+        await say(speech, browser, "응, 그렇게 하자")
+
+    assert (await status(client)).json()["cooldown_until"] is None
+    with sqlite3.connect(settings.database_path) as db:
+        assert db.execute("SELECT value FROM affinities").fetchone() == (0.3,)
 
 
 class EndedElsewhere(FakeLLM):

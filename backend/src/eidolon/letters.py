@@ -426,7 +426,7 @@ class Letters:
         character = self._characters.get(letter.character_id)
         if character is None:
             return letter
-        return replace(letter, signed=character.name, signature_url=signature_url(character))
+        return replace(letter, signed=character.name_ko or character.name, signature_url=signature_url(character))
 
     async def voice(self, user_id: str, letter_id: int, block: int) -> bytes | None:
         """The block of the user's letter in her voice, as mp3; None if the letter is not
@@ -653,7 +653,9 @@ class Letters:
         ).fetchone()
         memories = [
             text for (text,) in db.execute(
-                "SELECT text FROM memories WHERE user_id = ? AND source_character_id = ?"
+                "SELECT text FROM memories WHERE user_id = ?"
+                " AND (visible_to IS NULL OR CASE visible_to WHEN '' THEN source_character_id"
+                " ELSE visible_to END = ?)"
                 " AND superseded_by IS NULL ORDER BY created_at DESC, id DESC LIMIT ?",
                 (user_id, character_id, MEMORIES),
             )

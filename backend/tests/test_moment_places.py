@@ -48,7 +48,7 @@ checked = 2026-10-01
 """
 
 AT_THE_PARK = [
-    "<post><ja>池のボート、乗ってみたいな</ja><zh>池塘的小船，好想坐坐看</zh></post>",
+    "<post><ja>池のボート、乗ってみたいな</ja><zh>연못에 있는 보트, 타 보고 싶다</zh></post>",
     "<place>inokashira</place>",
     "<likes></likes>",
 ]
@@ -98,7 +98,7 @@ async def test_she_chooses_among_the_places_given_and_the_moment_shows_it_on_the
     assert moment["place"] == PARK_ON_THE_MAP
     assert degraded(settings.database_path) == [None]
     told = context_of(llm.prompts[-1])
-    assert "# 地点候选" in told
+    assert "# 장소 후보" in told
     assert "- inokashira：井の頭恩賜公園（武蔵野市）有池塘和小船的大公园" in told
     assert "- kissa：喫茶ルオー（文京区）本乡的老咖啡馆" in told
 
@@ -147,7 +147,7 @@ async def test_a_place_her_moments_were_at_within_30_days_is_not_given_again(
 
     told = context_of(llm.prompts[-1])
     assert "kissa：" in told and "inokashira：" not in told
-    assert told.index("# 你最近发的朋友圈") < told.index("# 地点候选")
+    assert told.index("# 최근 올린 게시물") < told.index("# 장소 후보")
     assert [m["place"] for m in await timeline(client)] == [None, PARK_ON_THE_MAP]
 
 

@@ -48,58 +48,58 @@ OCCASIONS: tuple[Occasion, ...] = (
 """Every occasion, in the order a letter of several names them."""
 
 _OCCASIONS: dict[Occasion, str] = {
-    "close": "你对制作人的感情，第一次比平时更近了一步：更信赖他，更想把心里话告诉他。"
-    "你自己察觉到了这份变化，想借这封信告诉他。",
-    "intimate": "你对制作人的感情，第一次到了这样的程度：他对你来说已经是非常特别、可以依靠的人。"
-    "你想把平时说不出口的心意写下来。",
-    "complete": "你和制作人之间的往来已经很多很多了：聊过很多、打过很多电话、收到过他的礼物、"
-    "一起完成过工作。你想回头看看这一路，写信谢谢他。",
-    "her_birthday": "今天是你的生日。制作人一直陪在你身边，你想在自己生日这天写信，谢谢他的陪伴。",
-    "producer_birthday": "今天是制作人的生日。你想在这一天给他写一封信，祝他生日快乐。",
-    "anniversary": "今天是你们认识{since}的日子（从你们第一次说话那天算起）。"
-    "你想回头看看你们是怎么开始的，写信纪念这一天。",
+    "close": "프로듀서를 향한 마음이 처음으로 한 걸음 더 가까워졌습니다. 그를 더 믿게 되어 속마음을 털어놓고 싶습니다. "
+    "스스로도 느낀 이 변화를 편지로 전하고 싶습니다.",
+    "intimate": "프로듀서가 처음으로 아주 특별하고 의지할 수 있는 사람이 되었습니다. "
+    "평소 말로 전하기 어려웠던 마음을 편지에 담고 싶습니다.",
+    "complete": "프로듀서와 많은 이야기를 나누고, 여러 번 통화하고, 선물을 받고, 함께 일을 마쳤습니다. "
+    "지금까지 함께한 시간을 돌아보며 편지로 고마움을 전하고 싶습니다.",
+    "her_birthday": "오늘은 당신의 생일입니다. 늘 곁에 있어 준 프로듀서에게 감사 편지를 쓰고 싶습니다.",
+    "producer_birthday": "오늘은 프로듀서의 생일입니다. 편지를 써서 생일을 축하하고 싶습니다.",
+    "anniversary": "오늘은 프로듀서와 처음 대화한 날부터 {since} 되는 날입니다. "
+    "처음 만났을 때를 돌아보며 편지로 기념하고 싶습니다.",
 }
 
 _RECALLED: dict[Occasion, str] = {
-    "close": "第一次和他更近了一步",
-    "intimate": "他第一次成了特别的人",
-    "complete": "回头看这一路",
-    "her_birthday": "你自己的生日",
-    "producer_birthday": "他的生日",
-    "anniversary": "认识的纪念日",
+    "close": "처음 한 걸음 더 가까워진 날",
+    "intimate": "처음 특별한 사람이 된 날",
+    "complete": "함께한 시간을 돌아본 날",
+    "her_birthday": "당신의 생일",
+    "producer_birthday": "프로듀서의 생일",
+    "anniversary": "만난 기념일",
 }
 """Each occasion as she recalls a letter written on it."""
 
 EARLIER = 3
 """How many of the letters she wrote the producer last she writes with, and is told of."""
 
-LETTERS_HEADING = "# 你写给制作人的信"
+LETTERS_HEADING = "# 프로듀서에게 쓴 편지"
 """What the section telling her of her letters, as she talks with the producer, opens with."""
 
 _LETTERS_TOLD = (
-    "这些是你亲手写给制作人的信。他提起时，你记得自己哪天、为什么写了什么；"
-    "不用主动提起，也不要整段照念。"
+    "당신이 직접 프로듀서에게 쓴 편지입니다. 그가 먼저 꺼내면 언제, 왜, 무엇을 썼는지 기억하세요. "
+    "먼저 편지 이야기를 꺼내거나 문단을 통째로 읽지는 마세요."
 )
 
 ANNIVERSARY_DAYS = 100
 """How many days after they first talked their first anniversary is; then every year."""
 
-WRITE = "（请写这封信。）"
+WRITE = "(편지를 써 주세요.)"
 
-SHORTER = "（正文太长了。请把正文缩短到日语合计 280 字以内，其余照同样的规矩，重新输出整个 JSON 对象。）"
+SHORTER = "(본문이 너무 깁니다. 일본어 본문을 모두 합쳐 280자 이내로 줄이고, 같은 규칙에 따라 JSON 객체 전체를 다시 출력하세요.)"
 
-_RULES = """# 写信
-你要亲手给制作人写一封信。{occasion}
-今天是 {date}。
+_RULES = """# 편지 쓰기
+프로듀서에게 직접 편지를 쓰세요. {occasion}
+오늘은 {date}입니다.
 
-- 用日语写，这是你亲笔写的信：用你平时的自称、口癖和对制作人的叫法，像你本人写的，不像客套的贺卡。每段附自然的韩语翻译。
-- 抬头一行，按你平时对制作人的叫法写，例如「プロデューサーさんへ」。
-- 正文 3 到 5 段，日语合计 200 到 280 字，最多不能超过 300 字；宁短勿长。不写署名，信末会附你的签名。
-- 信里提到的、你和这位制作人之间的具体事情，只能来自上面「你们之间的事」和你们的对话记录；你在原作里和制作人的经历也可以写。没有出处的事不要编，宁可写得朴素一点。
-- 不要报数字（聊了多少、通了多少次电话），不提好感度、档位、成就这类词。
-- 正文里可以在句子前加英文的语气提示，用方括号括起来，例如 [softly]、[smiling]、[pause]，只用于朗读，少用；韩语翻译里不要带语气提示。
-只输出一个 JSON 对象，不要别的文字：
-{{"salutation": "抬头", "paragraphs": [{{"ja": "日语正文", "zh": "韩语翻译"}}], "sources": ["每一处具体事情的出处，中文，一条一句：出自哪条记忆/哪段对话/原作哪段"]}}"""
+- 본문은 일본어로 쓰고 각 문단에 자연스러운 한국어 번역을 붙이세요. 평소의 일인칭, 말버릇과 호칭을 사용해 캐릭터다운 편지를 쓰세요.
+- 수신인은 평소 부르는 호칭으로 한 줄에 쓰세요. 예: 「プロデューサーさんへ」.
+- 본문은 3~5문단으로 쓰고 일본어로 200~280자를 목표로 하세요. 300자를 넘기지 마세요. 서명은 앱에서 붙입니다.
+- 프로듀서와 겪은 구체적 일은 제공된 기억, 대화 기록 또는 원작에 있는 내용만 쓰세요.
+- 대화나 통화 횟수를 세거나 호감도, 단계, 업적을 언급하지 마세요.
+- 음성 연기에 필요한 영어 지시는 [softly]처럼 일본어 문장 앞에만 가끔 붙이세요.
+아래 형식의 JSON 객체만 출력하세요.
+{{"salutation": "일본어 수신인", "paragraphs": [{{"ja": "일본어 본문", "zh": "한국어 번역"}}], "sources": ["각 사실의 출처를 한국어로 한 줄씩 작성"]}}"""
 
 
 @dataclass(frozen=True)
@@ -210,7 +210,7 @@ def letter_prompt(material: LetterMaterial) -> list[ChatMessage]:
     """The prompt she writes the letter on."""
     character = material.character
     facts = "\n\n".join(f.text for f in character.facts)
-    opening = [*always_known(character, None), *([f"# 你的经历\n{facts}"] if facts else [])]
+    opening = [*always_known(character, None), *([f"# 당신의 경험\n{facts}"] if facts else [])]
     context = [
         *(affinity_prompt(material.tier, None) if material.tier is not None else []),
         _between(material),
@@ -263,7 +263,7 @@ def _occasion(material: LetterMaterial) -> str:
     if len(told) == 1:
         return told[0]
     each = "\n".join(f"- {t}" for t in told)
-    return f"这次有几件事在同一天：\n{each}\n把这几件事都写进这封信里。"
+    return f"오늘은 여러 일이 겹쳤습니다.\n{each}\n모두 이 편지에 담으세요."
 
 
 def _since(first_day: date | None, day: date) -> str:
@@ -271,30 +271,30 @@ def _since(first_day: date | None, day: date) -> str:
     first year, else the years, a letter put off to the next day counted as on its own."""
     years = 0 if first_day is None else (day - first_day).days // 365
     if years == 0:
-        return f"满 {ANNIVERSARY_DAYS} 天"
-    return "满一年" if years == 1 else f"满 {years} 年"
+        return f"{ANNIVERSARY_DAYS}일째"
+    return f"만 {years}년"
 
 
 def _between(material: LetterMaterial) -> str:
     lines = []
     if material.first_day is not None:
         lines.append(
-            f"- 你们第一次说话是 {_date(material.first_day)}；一共聊过 {material.turns} 个回合"
-            "（只当背景，不要写进信里）。"
+            f"- 처음 대화한 날은 {_date(material.first_day)}이며, 지금까지 {material.turns}턴 대화했습니다. "
+            "(배경으로만 참고하고 편지에는 쓰지 마세요.)"
         )
-    lines += [f"- 记忆：{m}" for m in material.memories]
-    return "# 你们之间的事\n" + ("\n".join(lines) or "（没有）")
+    lines += [f"- 기억: {m}" for m in material.memories]
+    return "# 두 사람 사이에 있었던 일\n" + ("\n".join(lines) or "(없음)")
 
 
 def _said(said: Sequence[Said]) -> str:
-    lines = [f"[{_date(s.day)}] {'你' if s.by_her else '制作人'}：{s.text}" for s in said]
-    return "# 你们最近的对话记录（按时间）\n" + ("\n".join(lines) or "（没有）")
+    lines = [f"[{_date(s.day)}] {'당신' if s.by_her else '프로듀서'}: {s.text}" for s in said]
+    return "# 최근 대화 기록 (시간순)\n" + ("\n".join(lines) or "(없음)")
 
 
 def _earlier(earlier: Sequence[Earlier]) -> str:
     return (
-        "# 你以前写给这位制作人的信\n"
-        "这次不要重复以前写过的事，开头和结尾也不要和以前一样。\n\n"
+        "# 프로듀서에게 이전에 쓴 편지\n"
+        "이전에 썼던 이야기를 반복하지 말고, 시작과 맺음도 다르게 쓰세요.\n\n"
         + "\n\n".join(map(_recalled, earlier))
     )
 
@@ -302,10 +302,10 @@ def _earlier(earlier: Sequence[Earlier]) -> str:
 def _recalled(letter: Earlier) -> str:
     """`letter` as she reads it back: its day and occasions, then what it says, without
     delivery cues."""
-    on = "、".join(_RECALLED[o] for o in letter.occasions)
+    on = ", ".join(_RECALLED[o] for o in letter.occasions)
     body = "\n".join(shown(p.ja) for p in letter.written.paragraphs)
-    return f"## {_date(letter.day)}（{on}）\n{shown(letter.written.salutation)}\n{body}"
+    return f"## {_date(letter.day)} ({on})\n{shown(letter.written.salutation)}\n{body}"
 
 
 def _date(day: date) -> str:
-    return f"{day.year}年{day.month}月{day.day}日"
+    return f"{day.year}년 {day.month}월 {day.day}일"

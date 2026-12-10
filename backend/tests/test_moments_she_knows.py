@@ -114,7 +114,7 @@ async def test_typing_she_knows_her_moment_his_like_his_comment_and_her_reply(
     await send_turn(client, conversation, "昨天发了什么？")
 
     line = (
-        f"昨天 06:00　{JA}　制作人赞了；他评论「{COMMENT}」，你回了「ピーちゃんも喜んでます！」"
+        f"어제 06:00　{JA}　프로듀서가 좋아요를 누름. 댓글 「{COMMENT}」. 당신의 답글 「ピーちゃんも喜んでます！」"
     )
     told_after_now(llm.prompts[-1], f"{HEADING}\n{line}\n{BRING_UP}")
 
@@ -124,7 +124,7 @@ def told_after_now(prompt: list[ChatMessage], section: str) -> None:
     turn to turn is, and nowhere else."""
     context = context_of(prompt)
     assert section in context
-    assert context.index("# 此刻") < context.index(HEADING)
+    assert context.index("# 현재 상황") < context.index(HEADING)
     assert all(HEADING not in m.content for m in prompt if m.content != context)
 
 
@@ -147,7 +147,7 @@ async def test_reaching_out_she_knows_her_moments_and_may_reach_out_about_them(
     assert len(llm.prompts) == 2
     told_after_now(
         llm.prompts[-1],
-        f"{HEADING}\n昨天 06:00　{JA}　制作人赞了，没评论\n{BRING_UP}{LOOKING_FORWARD}",
+        f"{HEADING}\n어제 06:00　{JA}　프로듀서가 좋아요를 누름. 댓글은 없음\n{BRING_UP} {LOOKING_FORWARD}",
     )
     assert REACH_OUT_RULES_WITH_MOMENTS in context_of(llm.prompts[-1])
 
@@ -185,9 +185,9 @@ async def test_she_knows_the_latest_three_of_those_shown_within_three_days_her_o
 
     assert section is not None
     assert section.splitlines()[1:-1] == [
-        "昨天 00:00　30時間前　他还没赞也没评论",
-        "昨天 10:00　20時間前　他还没赞也没评论",
-        "今天 05:00　1時間前　他还没赞也没评论",
+        "어제 00:00　30時間前　프로듀서가 아직 좋아요도 댓글도 남기지 않음",
+        "어제 10:00　20時間前　프로듀서가 아직 좋아요도 댓글도 남기지 않음",
+        "오늘 05:00　1時間前　프로듀서가 아직 좋아요도 댓글도 남기지 않음",
     ]
 
 
@@ -207,9 +207,9 @@ async def test_each_line_says_what_he_made_of_it_and_she_of_his_comment(
 
     assert section is not None
     assert section.splitlines()[1:-1] == [
-        "10月17日 07:00　写真つき（配图：公园长椅上的鸽子）　他还没赞也没评论",
-        "10月17日 08:00　まだ返事なし　制作人赞了；他评论「早点睡 明天见」",
-        "10月17日 09:00　返事あり　制作人没赞，评论「好看」，你回了「ありがとう」",
+        "10월 17일 07:00　写真つき (첨부 사진: 公园长椅上的鸽子)　프로듀서가 아직 좋아요도 댓글도 남기지 않음",
+        "10월 17일 08:00　まだ返事なし　프로듀서가 좋아요를 누름. 댓글 「早点睡 明天见」",
+        "10월 17일 09:00　返事あり　프로듀서가 좋아요를 누르지 않음. 댓글 「好看」. 당신의 답글 「ありがとう」",
     ]
 
 
@@ -223,7 +223,7 @@ async def test_only_close_or_intimate_she_may_look_forward_to_his_seeing_them(
     section = await told(client, tier=tier)
 
     assert section is not None
-    assert section.splitlines()[-1] == BRING_UP + (LOOKING_FORWARD if looking_forward else "")
+    assert section.splitlines()[-1] == BRING_UP + (f" {LOOKING_FORWARD}" if looking_forward else "")
 
 
 @pytest.mark.parametrize("by", ["deployer", "user"])

@@ -407,8 +407,12 @@ def is_done(
 def done_at(week: date, day: int, slot: int, length: int, timezone: str) -> datetime:
     """When a job `length` slots long, starting at the slot of `week`'s day, is done: as its
     last slot ends, where the producer is (`timezone`)."""
-    start = datetime.combine(week + timedelta(days=day), time(), ZoneInfo(timezone))
-    return start + timedelta(hours=SLOT_HOURS * (slot + length + 1))
+    return starts_at(week, day, slot + length, ZoneInfo(timezone))
+
+
+def starts_at(week: date, day: int, slot: int, zone: ZoneInfo) -> datetime:
+    midnight = datetime.combine(week + timedelta(days=day), time(), zone)
+    return midnight + timedelta(hours=SLOT_HOURS * (slot + 1))
 
 
 def why_not(

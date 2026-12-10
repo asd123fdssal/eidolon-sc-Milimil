@@ -463,6 +463,7 @@ class Settings:
     """A TURN server the browser gets short-lived credentials for, besides `ice_servers`."""
     stt_provider: SttProvider = "soniox"
     """Which service hears users who brought no key of their own for it (ADR-0010)."""
+    local_stt_model: str | None = None
     soniox_api_key: str | None = None
     dashscope_api_key: str | None = None
     """Alibaba Cloud Model Studio's (阿里云百炼), for speech recognition."""
@@ -490,6 +491,8 @@ class Settings:
     usage_limits: "UsageLimits" = field(default_factory=lambda: UsageLimits())
     history_turns: int | None = DEFAULT_HISTORY_TURNS
     """How many of the conversation's latest turns each prompt carries; None is all of them."""
+    local_memory: bool = False
+    """Use the background model and local text matching when vector retrieval is off."""
     exempting_keys: frozenset[Service] = frozenset(EXEMPTING_SERVICES)
     """The services a call must bring the user's own keys for, all of them, to count
     towards no limit (GLOSSARY.md「免限额密钥」), at least one; all three unless `.env`
@@ -610,6 +613,7 @@ class Settings:
             ice_servers=_ice_servers(os.environ.get("EIDOLON_ICE_SERVERS")),
             turn=TurnSettings.from_env(),
             stt_provider=_stt_provider(),
+            local_stt_model=(os.environ.get("LOCAL_STT_MODEL") or "").strip() or None,
             soniox_api_key=os.environ.get("SONIOX_API_KEY") or None,
             dashscope_api_key=os.environ.get("DASHSCOPE_API_KEY") or None,
             bailian_stt_model=_bailian_stt_model(),
@@ -626,6 +630,7 @@ class Settings:
             emotion=EmotionSettings.from_env(),
             usage_limits=UsageLimits.from_env(),
             history_turns=history_turns_from_env(),
+            local_memory=_switch("EIDOLON_LOCAL_MEMORY"),
             exempting_keys=exempting_keys_from_env(),
             affinity_and_gifts=_switch("EIDOLON_AFFINITY_AND_GIFTS", default=True),
             reach_outs=_switch("EIDOLON_REACH_OUTS"),
@@ -839,14 +844,14 @@ class OAuthSettings:
         return cls(_required(f"{provider}_CLIENT_ID"), _required(f"{provider}_CLIENT_SECRET"))
 
 
-EmbeddingProvider = Literal["siliconflow", "gemini"]
+EmbeddingProvider = Literal["siliconflow", "gemini", "embeddinggemma"]
 EMBEDDING_PROVIDERS: tuple[EmbeddingProvider, ...] = get_args(EmbeddingProvider)
 
 
 @dataclass(frozen=True)
 class EmbeddingSettings:
     """The service that builds and searches the vector index, chosen at deploy time
-    (ADR-0005): SiliconFlow's Qwen3-Embedding or Google's Gemini Embedding."""
+    (ADR-0005), including a local OpenAI-compatible EmbeddingGemma server."""
 
     provider: EmbeddingProvider
     api_key: str
@@ -859,6 +864,8 @@ class EmbeddingSettings:
     def from_env(cls) -> "EmbeddingSettings | None":
         """None if the chosen service's key is not set; a bad choice raises all the same."""
         provider = _embedding_provider()
+        if provider == "embeddinggemma":
+            return cls.required_from_env()
         if not os.environ.get(_EMBEDDING_KEYS[provider]):
             return None
         return cls.required_from_env()
@@ -867,8 +874,15 @@ class EmbeddingSettings:
     def required_from_env(cls) -> "EmbeddingSettings":
         """For the commands that cannot do without embedding: a missing key raises."""
         provider = _embedding_provider()
-        api_key = _required(_EMBEDDING_KEYS[provider])
         model = os.environ.get("EMBEDDING_MODEL") or None
+        if provider == "embeddinggemma":
+            return cls(
+                provider,
+                os.environ.get("EMBEDDING_API_KEY", ""),
+                model or "embeddinggemma-300m-q8_0",
+                os.environ.get("EMBEDDING_BASE_URL") or "http://127.0.0.1:19742/v1",
+            )
+        api_key = _required(_EMBEDDING_KEYS[provider])
         if provider == "siliconflow":
             return cls(
                 provider,
@@ -1220,8 +1234,8 @@ def judge_from_env(provider: str | None = None) -> JudgeSettings | None:
     if provider == "local":
         return JevSettings(
             os.environ.get("CHAT_LLM_API_KEY", ""),
-            _required("CHAT_LLM_MODEL"),
-            _required("CHAT_LLM_BASE_URL"),
+            os.environ.get("LOCAL_JUDGE_MODEL") or _required("CHAT_LLM_MODEL"),
+            os.environ.get("LOCAL_JUDGE_BASE_URL") or _required("CHAT_LLM_BASE_URL"),
             local=True,
         )
     return _jev_from_env()

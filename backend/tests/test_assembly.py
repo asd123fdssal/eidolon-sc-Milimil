@@ -168,7 +168,7 @@ async def test_the_judge_model_made_judges_both_on_the_thresholds_in_effect(
     services = Services()
     clients = FakeServiceClients(FakeLLM(REPLY, REPLY))
     clients.judge.retrieval = {"needs_retrieval": 0.1, "recall": 0.6, "about_producer": 0.1}
-    clients.judge.emotion = {"开心": 0.6, "平静": 0.4}
+    clients.judge.emotion = {"기쁨": 0.6, "평온": 0.4}
     backend = build_faked(
         replace(settings, judge=JevSettings("jev-key")), clients=clients,
         embedder=services.embedder, reranker=services.reranker, clock=lambda: NOW,

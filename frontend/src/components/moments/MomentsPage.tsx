@@ -63,6 +63,7 @@ export function MomentsPage() {
   const { characters, failure: directoryFailure, momentsRead, rereadOnPoll } = useDirectory();
   const [timeline, setTimeline] = useState<{ moments: Moment[]; readAt: Date } | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
+  const lastNotification = useRef("");
   // 在本地改过几次：读出去之后又改过的，读回来的已经落后了。
   const changes = useRef(0);
 
@@ -93,6 +94,20 @@ export function MomentsPage() {
       stop();
     };
   }, [router, momentsRead, rereadOnPoll]);
+
+  useEffect(() => {
+    function scrollToPost() {
+      const hash = window.location.hash;
+      if (!/^#moment-\d+$/.test(hash) || lastNotification.current === hash) return;
+      const post = document.getElementById(hash.slice(1));
+      if (!post) return;
+      lastNotification.current = hash;
+      post.scrollIntoView({ block: "start" });
+    }
+    scrollToPost();
+    window.addEventListener("hashchange", scrollToPost);
+    return () => window.removeEventListener("hashchange", scrollToPost);
+  }, [timeline, characters, directoryFailure]);
 
   const byId = new Map((characters ?? []).map((character) => [character.id, character]));
   const change = (id: number, patch: Partial<Moment>) => {
@@ -187,7 +202,7 @@ function MomentRow({
   };
 
   return (
-    <article className="flex gap-3 py-4">
+    <article id={`moment-${moment.id}`} className="flex gap-3 py-4">
       <MarkedAvatar name={name} src={character?.avatar_url} size="lg" />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-row-name">{name}</span>

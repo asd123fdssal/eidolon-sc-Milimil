@@ -68,7 +68,7 @@ from tests.test_stats import stats
 from tests.test_text_turn import send_turn, start_conversation
 from tests.test_user_limits import set_limits
 
-REPLY = ["<ja>はい</ja><zh>好的</zh>"]
+REPLY = ["<ja>はい</ja><zh>네</zh>"]
 REACH_OUT = ["<ja>[happily] プロデューサーさん！</ja><zh>制作人！</zh><ja>レッスン終わったよ</ja><zh>练习结束了哦</zh>"]
 REACH_OUTS = "/api/admin/config/reach_outs"
 MIDDLE = 500
@@ -331,13 +331,14 @@ async def test_she_is_asked_as_in_a_text_turn_but_told_they_are_not_talking(
     turn, reaching_out = llm.prompts[-2], llm.prompts[-1]
     assert system_of(reaching_out) == system_of(turn)
     assert [(m.role, m.content) for m in reaching_out if m.role != "system"] == [
-        ("user", "我去练习了"), ("assistant", "<ja>はい</ja><zh>好的</zh>"),
-        ("user", "今天好累"), ("assistant", "<ja>はい</ja><zh>好的</zh>"),
-        ("user", f"（制作人送给你一份蛋糕。）\n{WANTS_TO_REACH_OUT}"),
+        ("user", "我去练习了"), ("assistant", "<ja>はい</ja><zh>네</zh>"),
+        ("user", "今天好累"), ("assistant", "<ja>はい</ja><zh>네</zh>"),
+        ("user", f"(프로듀서에게 받은 선물: 케이크.)\n{WANTS_TO_REACH_OUT}"),
     ]
     told = context_of(reaching_out)
-    assert "你们这会儿没在说话" in told and "正在用文字和你聊天" not in told
-    assert "现在是" in told and "非常信赖" in told and FONDNESS["intimate"] in told
+    assert "지금은 서로 대화하고 있지 않습니다." in told
+    assert "프로듀서와 지금 문자로 대화하고 있습니다" not in told
+    assert "지금은" in told and "깊이 믿습니다" in told and FONDNESS["intimate"] in told
     assert REACH_OUT_RULES in told
     assert (llm.tools[-1], llm.forbidden[-1]) == ([], False)
 
@@ -356,7 +357,7 @@ async def test_she_knows_when_they_last_talked_and_how_long_ago(
     await backend_of(client).reach_outs.run_due()
 
     assert len(reach_outs(await record(client, conversation))) == 1
-    assert "上次和制作人说话是 10月18日 21:00，隔了 23 小时。" in context_of(llm.prompts[-1])
+    assert "프로듀서와 마지막으로 대화한 시각은 10월 18일 21:00입니다. 그때부터 23시간 지났습니다." in context_of(llm.prompts[-1])
 
 
 async def test_on_his_birthday_she_wishes_him_happy_birthday_once(
@@ -374,9 +375,9 @@ async def test_on_his_birthday_she_wishes_him_happy_birthday_once(
     await backend_of(client).reach_outs.run_due()
 
     [birthday] = [
-        line for line in context_of(llm.prompts[-1]).splitlines() if "今天是制作人的生日" in line
+        line for line in context_of(llm.prompts[-1]).splitlines() if "오늘은 프로듀서의 생일" in line
     ]
-    assert "祝福一次" in birthday and "回应制作人说的话" not in birthday
+    assert "한 번 축하해 주세요" in birthday and "프로듀서의 말에 먼저 답한 뒤" not in birthday
 
 
 def remember(
@@ -400,7 +401,7 @@ async def test_she_finds_what_he_told_her_of_their_last_turn_and_his_last_two_we
     as a turn finds it, and what he told her lately, each once."""
     embedder, reranker = FakeEmbedder(), FakeReranker("猫", others=0.0)
     client, llm, clock, conversation = await talked(
-        make_client, ["<ja>猫ちゃん？</ja><zh>小猫怎么了？</zh>"], REACH_OUT,
+        make_client, ["<ja>猫ちゃん？</ja><zh>고양이가 왜요?</zh>"], REACH_OUT,
         retrieval_judge=FakeJudge(answer="nothing"), embedder=embedder, reranker=reranker,
         random=FakeRandom(0),
     )
@@ -420,14 +421,14 @@ async def test_she_finds_what_he_told_her_of_their_last_turn_and_his_last_two_we
     assert len(reach_outs(await record(client, conversation))) == 1
     told = context_of(llm.prompts[-1])
     found = [line for line in told.splitlines() if line.startswith("- 制作人")]
-    assert sorted(line.split("（")[0] for line in found) == sorted([
+    assert sorted(line.split(" (")[0] for line in found) == sorted([
         "- 制作人家里养了一只叫小白的猫",
         "- 制作人的猫这两天感冒了",
         "- 制作人10月25日要考资格证",
     ])
-    assert all(line.endswith("制作人对你说的）") for line in found)
-    assert told.index("# 关于制作人的记忆") < told.index(REACH_OUT_RULES)
-    assert reranker.calls[-1][0] == "我家的猫又捣乱了\n小猫怎么了？"
+    assert all(line.endswith("프로듀서가 당신에게 직접 말함)") for line in found)
+    assert told.index("# 프로듀서에 관한 기억") < told.index(REACH_OUT_RULES)
+    assert reranker.calls[-1][0] == "我家的猫又捣乱了\n고양이가 왜요?"
 
 
 async def test_she_reaches_out_on_the_deployers_chat_model_whatever_the_user_brings(
@@ -552,7 +553,7 @@ async def test_she_sends_no_photo_her_tag_dropped_and_her_words_recorded(
     await backend_of(client).reach_outs.run_due()
 
     [said] = reach_outs(await record(client, conversation))
-    assert (said["ja"], said["zh"]) == ("はい、どうぞ", "给，你看")
+    assert (said["ja"], said["zh"]) == ("はい、どうぞ", "네, 여기요")
     assert "photo" not in said
     assert image.requests == []
 
@@ -650,7 +651,7 @@ async def until(done) -> None:
             await asyncio.sleep(0.01)
 
 
-async def test_at_night_she_does_not_come_but_in_the_morning_after_between_8_and_10(
+async def test_at_night_she_does_not_come_but_in_the_morning_after_between_7_and_9(
     make_client: ClientFactory, settings: Settings
 ):
     client, _, clock, conversation = await talked(
@@ -658,11 +659,11 @@ async def test_at_night_she_does_not_come_but_in_the_morning_after_between_8_and
         at=datetime(2026, 10, 19, 12, tzinfo=UTC),  # 20:00 in Shanghai
         random=FakeRandom(0, MIDDLE),
     )
-    # 22:00 in Shanghai, 20 hours on; to 9:00, halfway through the morning
-    last_contact(settings.database_path, conversation, clock.now - timedelta(hours=18))
+    # Due at 01:00 in Shanghai, 20 hours after contact, then deferred to 08:00.
+    last_contact(settings.database_path, conversation, clock.now - timedelta(hours=15))
     reach_out = backend_of(client).reach_outs
     came = []
-    for to in (timedelta(hours=2), timedelta(hours=10, minutes=59), timedelta(minutes=1)):
+    for to in (timedelta(hours=5), timedelta(hours=6, minutes=59), timedelta(minutes=1)):
         clock.advance(seconds=to.total_seconds())
         await reach_out.run_due()
         came.append(len(reach_outs(await record(client, conversation))))
@@ -674,7 +675,7 @@ async def test_a_day_the_earliest_come_first_the_rest_the_next_morning_by_his_ti
     make_client: ClientFactory, settings: Settings, github: FakeIdentityProvider
 ):
     """The day goes by the producer's time zone, New York's: Mano, put off from 21:00 there,
-    comes at 9:00 the next morning, though it is the same day still in UTC."""
+    comes at 08:00 the next morning, though it is the same day still in UTC."""
     client, _, clock, mano = await talked(
         make_client, REPLY, REACH_OUT, REACH_OUT,
         settings=replace(settings, admins=frozenset({ADMIN})),
@@ -692,7 +693,7 @@ async def test_a_day_the_earliest_come_first_the_rest_the_next_morning_by_his_ti
     reach_out = backend_of(client).reach_outs
 
     came = []
-    for to in (timedelta(hours=1), timedelta(hours=11, minutes=59), timedelta(minutes=1)):
+    for to in (timedelta(hours=1), timedelta(hours=10, minutes=59), timedelta(minutes=1)):
         clock.advance(seconds=to.total_seconds())
         await reach_out.run_due()
         came.append((

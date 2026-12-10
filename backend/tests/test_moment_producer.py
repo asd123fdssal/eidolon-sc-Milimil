@@ -48,10 +48,10 @@ NOWHERE = [*POST, "<place>none</place>"]
 
 COMMENT = "这只鸽子好可爱"
 
-REPLIED = ["<ja>[happily] ピーちゃんも喜んでます！</ja>", "<zh>[happily] 小哔也很开心！</zh>"]
+REPLIED = ["<ja>[happily] ピーちゃんも喜んでます！</ja>", "<zh>[happily] 삐짱도 기뻐해요!</zh>"]
 """Her reply, as she writes it."""
 
-SHOWN = {"ja": "ピーちゃんも喜んでます！", "zh": "小哔也很开心！"}
+SHOWN = {"ja": "ピーちゃんも喜んでます！", "zh": "삐짱도 기뻐해요!"}
 """Her reply, as it shows."""
 
 MOMENTS = "/api/admin/config/moments"
@@ -238,7 +238,7 @@ async def test_she_replies_the_sooner_the_closer_she_is_and_nothing_of_it_shows_
     assert (before, then) == (None, SHOWN)
     assert reply_records(settings.database_path) == [("moment_reply", "mano", "success", 0)]
     told = context_of(llm.prompts[-1])
-    assert "制作人没有赞这条。" in told and "还没有别人赞或评论。" in told
+    assert "프로듀서가 이 게시물에 좋아요를 누르지 않았습니다." in told and "아직 다른 사람의 좋아요나 댓글이 없습니다." in told
 
 
 @pytest.mark.parametrize("affinity", ["distant", "cooldown"])
@@ -407,11 +407,11 @@ async def test_she_is_asked_with_her_moment_her_circle_so_far_his_like_their_las
     he told her herself."""
     circle = [
         *NOWHERE, "<likes>kogane</likes>",
-        '<comment from="kogane"><ja>うちも行きたか～！</ja><zh>咱也想去～！</zh></comment>',
-        '<comment from="kogane"><ja>ピーちゃん元気？</ja><zh>小哔还好吗？</zh></comment>',
+        '<comment from="kogane"><ja>うちも行きたか～！</ja><zh>나도 가고 싶어~!</zh></comment>',
+        '<comment from="kogane"><ja>ピーちゃん元気？</ja><zh>삐짱은 잘 지내?</zh></comment>',
     ]
     client, llm, clock, conversation = await talked(
-        make_client, ["<ja>猫ちゃん？</ja><zh>小猫怎么了？</zh>"], circle, REPLIED,
+        make_client, ["<ja>猫ちゃん？</ja><zh>고양이가 왜요?</zh>"], circle, REPLIED,
         retrieval_judge=FakeJudge(answer="nothing"), embedder=FakeEmbedder(),
         reranker=FakeReranker("猫", others=0.0),
     )
@@ -438,18 +438,18 @@ async def test_she_is_asked_with_her_moment_her_circle_so_far_his_like_their_las
     asking = llm.prompts[-1]
     assert MANO_SHEET in asking[0].content and asking[0].cache_breakpoint
     assert "# 回复格式" not in asking[0].content
-    assert asking[1].content.startswith("# 制作人")
+    assert asking[1].content.startswith("# 프로듀서")
     assert [(m.role, m.content) for m in asking[2:6]] == [
-        ("user", "我去练习了"), ("assistant", "<ja>はい</ja><zh>好的</zh>"),
-        ("user", "我家的猫又捣乱了"), ("assistant", "<ja>猫ちゃん？</ja><zh>小猫怎么了？</zh>"),
+        ("user", "我去练习了"), ("assistant", "<ja>はい</ja><zh>네</zh>"),
+        ("user", "我家的猫又捣乱了"), ("assistant", "<ja>猫ちゃん？</ja><zh>고양이가 왜요?</zh>"),
     ]
     assert asking[-1].content == COMMENTED + COMMENT
     told = context_of(asking)
-    assert "（东京时间）" in told and "你这会儿在看自己朋友圈下面的评论" in told
-    assert "# 你这条朋友圈\n今日は公園でピーちゃんと日向ぼっこ(^^)（配图：公园长椅上的小哔）" in told
-    assert "赞：月岡恋鐘" in told and "- 月岡恋鐘：うちも行きたか～！" in told
+    assert "(도쿄 시간)" in told and "지금 당신의 피드 게시물에 달린 댓글을 보고 있습니다" in told
+    assert "# 당신의 게시물\n今日は公園でピーちゃんと日向ぼっこ(^^) (첨부 사진: 公园长椅上的小哔)" in told
+    assert "좋아요: 月岡恋鐘" in told and "- 月岡恋鐘：うちも行きたか～！" in told
     assert "ピーちゃん元気" not in told
-    assert "制作人赞了这条。" in told
+    assert "프로듀서가 이 게시물에 좋아요를 눌렀습니다." in told
     assert "制作人家里养了一只叫小白的猫" in told and "怕打雷" not in told
     assert told.endswith(REPLY_RULES)
     assert (llm.tools[-1], llm.keys[-1]) == ([], DEPLOYER_KEY)
@@ -460,7 +460,7 @@ async def test_she_replies_on_the_deployers_chat_model_changing_nothing_else_of_
 ):
     """Neither her affinity, his memories, nor when they were last in touch."""
     llm = FakeLLM(NOWHERE, REPLIED)
-    own_llm.llm = FakeLLM(["<ja>はい</ja><zh>好的</zh>"])
+    own_llm.llm = FakeLLM(["<ja>はい</ja><ko>네</ko>"])
     clock = FakeClock(START)
     client = make_client(
         llm, clock=clock, random=SteadyRandom(0), settings=replace(settings, judge=FAKE_JUDGE)

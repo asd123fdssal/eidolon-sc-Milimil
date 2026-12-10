@@ -36,7 +36,7 @@ PROFILE = {
 
 
 def reply(n: int) -> list[str]:
-    return [f"<ja>返事{n}</ja><zh>回复{n}</zh>"]
+    return [f"<ja>返事{n}</ja><zh>대답 {n}</zh>"]
 
 
 def shape(prompt: list[ChatMessage]) -> list[tuple[str, str]]:
@@ -54,13 +54,46 @@ async def test_what_changes_each_turn_comes_after_the_history(make_client: Clien
     await send_turn(client, conversation, "第2句")
 
     shared, producer, *rest = llm.prompts[-1]
-    assert shared.cache_breakpoint and shared.content.endswith(FORMAT_INSTRUCTIONS)
+    assert shared.cache_breakpoint and shared.content.endswith(FORMAT_INSTRUCTIONS.replace("<zh>", "<ko>").replace("</zh>", "</ko>"))
     assert producer.role == "system"
-    assert "小林" in producer.content and "5月3日" in producer.content
-    assert "现在是" not in producer.content
+    assert "小林" in producer.content and "5월 3일" in producer.content
+    assert "지금은" not in producer.content
     assert [m.role for m in rest] == ["user", "assistant", "system", "user"]
-    assert rest[-2].content.startswith("# 此刻\n现在是 ")
-    assert "现在是" not in "".join(m.content for m in rest if m.role != "system")
+    assert rest[-2].content.startswith("# 현재 상황\n지금은 ")
+    assert "지금은" not in "".join(m.content for m in rest if m.role != "system")
+
+
+async def test_previous_pauses_are_normalized_only_in_the_chat_prompt(make_client: ClientFactory):
+    llm = FakeLLM(
+        ["<ja>……明日は……駅で会おう……！</ja><zh>……내일은…… 역에서 만나자……!</zh>"],
+        reply(2),
+    )
+    client = make_client(llm)
+    conversation = await start_conversation(client)
+
+    await send_turn(client, conversation, "내일…… 어디서 만날까?")
+    await send_turn(client, conversation, "응, 좋아.")
+
+    previous = llm.prompts[-1][3]
+    assert previous.content == "<ja>明日は、駅で会おう！</ja><zh>내일은, 역에서 만나자!</zh>"
+    assert llm.prompts[-1][2].content == "내일…… 어디서 만날까?"
+    messages = (await client.get(f"/api/conversations/{conversation}/messages")).json()
+    assert messages[1]["segments"][0]["ja"] == "……明日は……駅で会おう……！"
+
+
+async def test_neutral_input_keeps_the_recent_subtitle_language(make_client: ClientFactory):
+    llm = FakeLLM(reply(1), reply(2), reply(3))
+    client = make_client(llm)
+    conversation = await start_conversation(client)
+
+    await send_turn(client, conversation, "안녕!")
+    await send_turn(client, conversation, "😊")
+    await send_turn(client, conversation, "明日も来る？")
+
+    korean = llm.prompts[1]
+    assert "<ko>에는 자연스러운 한국어 자막" in korean[-2].content
+    assert "<ko>좋은 아침이에요" in korean[-2].content
+    assert "<ko>에는 자연스러운 한국어 자막" in llm.prompts[2][-2].content
 
 
 async def test_a_turn_opens_as_the_turn_before_it_did(make_client: ClientFactory):
@@ -136,8 +169,8 @@ async def test_without_a_limit_the_whole_history_is_carried(
 
 
 
-TYPING = "制作人正在用文字和你聊天"
-IN_A_CALL = "制作人正在和你打电话"
+TYPING = "프로듀서와 지금 문자로 대화하고 있습니다"
+IN_A_CALL = "프로듀서와 지금 통화하고 있습니다"
 
 
 async def test_she_is_told_whether_the_turn_is_typed_or_in_a_call_after_what_is_cached(
@@ -185,12 +218,12 @@ async def test_each_typed_turn_is_told_when_they_last_talked_and_how_long_ago(
     await send_turn(client, await start_conversation(client), "第4句")
 
     told = [
-        [line for line in context_of(p).splitlines() if line.startswith(LAST_TALKED)]
+        [line for line in context_of(p).splitlines() if LAST_TALKED in line]
         for p in llm.prompts
     ]
     assert told == [
         [],
-        ["上次和制作人说话是 10月17日 10:00，隔了 2 天。"],
-        ["上次和制作人说话是 10月19日 19:30，隔了 1 小时。"],
-        ["上次和制作人说话是 2025年12月31日 20:55，隔了 292 天。"],
+        ["프로듀서와 마지막으로 대화한 시각은 10월 17일 10:00입니다. 그때부터 2일 지났습니다."],
+        ["프로듀서와 마지막으로 대화한 시각은 10월 19일 19:30입니다. 그때부터 1시간 지났습니다."],
+        ["프로듀서와 마지막으로 대화한 시각은 2025년 12월 31일 20:55입니다. 그때부터 292일 지났습니다."],
     ]

@@ -32,8 +32,8 @@ MAX_FORM_OF_ADDRESS_LENGTH = 20
 MAX_CITY_PART_LENGTH = 40
 """How long each part of a city's name may be, in characters."""
 
-_GENDER_NAMES: dict[Gender, str] = {"male": "男性", "female": "女性"}
-_WEEKDAYS = "一二三四五六日"
+_GENDER_NAMES: dict[Gender, str] = {"male": "남성", "female": "여성"}
+_WEEKDAYS = "월화수목금토일"
 
 
 @dataclass(frozen=True)
@@ -138,52 +138,52 @@ def local_date(now: datetime, timezone: str) -> date:
 
 def producer_prompt(profile: ProducerProfile) -> str:
     """The prompt section about the user: who they are, the same from turn to turn."""
-    lines = ["# 制作人", "和你对话的是你的制作人，也就是 283 事务所的制作人。"]
+    lines = ["# 프로듀서", "대화 상대는 당신을 담당하는 283 프로덕션의 프로듀서입니다."]
     if profile.form_of_address:
         lines.append(
-            f"制作人希望你称呼对方为「{profile.form_of_address}」。这只是叫法，"
-            "对方仍然是你的制作人；请按你自己的性格和习惯，在合适的时候这样称呼。"
+            f"프로듀서는 「{profile.form_of_address}」라고 불러 주기를 원합니다. "
+            "상대는 여전히 당신의 프로듀서입니다. 캐릭터의 성격과 습관에 맞춰 적절할 때 이 호칭을 쓰세요."
         )
     if profile.gender:
         lines.append(
-            f"制作人是{_GENDER_NAMES[profile.gender]}。这只影响你现在怎么对待对方；"
-            "回忆原作剧情时，剧情中发生过的事保持原样，不要改写。"
+            f"프로듀서는 {_GENDER_NAMES[profile.gender]}입니다. 지금 상대를 대하는 방식에만 반영하세요. "
+            "원작을 회상할 때에는 원작에서 일어난 일을 그대로 유지하세요."
         )
     else:
-        lines.append("制作人是男性，和原作一致。")
+        lines.append("프로듀서는 원작과 같이 남성입니다.")
     if profile.birthday:
         lines.append(
-            f"制作人的生日是{profile.birthday.month}月{profile.birthday.day}日，"
-            "这是制作人自己在档案里填的；记忆里如果有不一样的说法，以这里为准。"
-            "被问起时可以回答，平时不要主动提起。"
+            f"프로듀서의 생일은 {profile.birthday.month}월 {profile.birthday.day}일입니다. "
+            "프로듀서가 직접 입력한 정보이므로 기억에 다른 날짜가 있어도 이 날짜를 기준으로 삼으세요. "
+            "질문을 받으면 답하고 평소에는 먼저 꺼내지 마세요."
         )
     return "\n".join(lines)
 
 
-_TYPING = "制作人正在用文字和你聊天，你们没有在打电话；不想聊的时候就说不想聊，不要说挂电话或挂断。"
-_IN_A_CALL = "制作人正在和你打电话。"
-_APART = "你们这会儿没在说话。"
+_TYPING = "프로듀서와 지금 문자로 대화하고 있습니다. 대화를 그만하고 싶으면 그렇게 말하세요. 전화를 끊는다는 말은 하지 마세요."
+_IN_A_CALL = "프로듀서와 지금 통화하고 있습니다."
+_APART = "지금은 서로 대화하고 있지 않습니다."
 _TALKING: dict[Talking, str] = {"typing": _TYPING, "in_call": _IN_A_CALL, "apart": _APART}
 _BIRTHDAY = (
-    "今天是制作人的生日。请在合适的时候用你自己的方式祝福一次：先回应制作人说的话，不要每句都提。"
+    "오늘은 프로듀서의 생일입니다. 프로듀서의 말에 먼저 답한 뒤 알맞은 때에 당신다운 방식으로 한 번 축하해 주세요."
 )
-_BIRTHDAY_APART = "今天是制作人的生日。今天还没祝福过的话，用你自己的方式祝福一次。"
-_POSTING = "你这会儿在发朋友圈，制作人没在和你说话。"
-_BIRTHDAY_POSTING = "今天是制作人的生日（按他那边的日期）。想的话，这条可以祝他生日快乐。"
-_REPLYING = "你这会儿在看自己朋友圈下面的评论，制作人没在和你说话。"
-_BIRTHDAY_REPLYING = "今天是制作人的生日（按他那边的日期）。"
+_BIRTHDAY_APART = "오늘은 프로듀서의 생일입니다. 오늘 아직 축하하지 않았다면 당신다운 방식으로 한 번 축하해 주세요."
+_POSTING = "지금 피드에 게시물을 쓰고 있습니다. 프로듀서와 대화 중인 상황은 아닙니다."
+_BIRTHDAY_POSTING = "프로듀서의 현지 날짜로 오늘은 프로듀서의 생일입니다. 원하면 이 게시물에서 생일을 축하해도 됩니다."
+_REPLYING = "지금 당신의 피드 게시물에 달린 댓글을 보고 있습니다. 프로듀서와 대화 중인 상황은 아닙니다."
+_BIRTHDAY_REPLYING = "프로듀서의 현지 날짜로 오늘은 프로듀서의 생일입니다."
 
 
 def _how_long(gap: timedelta) -> str:
     """`gap` as she is told it: in minutes under an hour, in hours under two days, else days."""
     minutes = int(gap.total_seconds() // 60)
     if minutes < 1:
-        return "不到 1 分钟"
+        return "1분 미만"
     if minutes < 60:
-        return f"{minutes} 分钟"
+        return f"{minutes}분"
     if minutes < 48 * 60:
-        return f"{minutes // 60} 小时"
-    return f"{gap.days} 天"
+        return f"{minutes // 60}시간"
+    return f"{gap.days}일"
 
 
 def now_prompt(
@@ -201,17 +201,17 @@ def now_prompt(
     zone = ZoneInfo(timezone)
     local = now.astimezone(zone)
     lines = [
-        "# 此刻",
-        f"现在是 {local.year}年{local.month}月{local.day}日"
-        f"（星期{_WEEKDAYS[local.weekday()]}）{local:%H:%M}（制作人所在时区 {timezone}）。",
+        "# 현재 상황",
+        f"지금은 {local.year}년 {local.month}월 {local.day}일 "
+        f"{_WEEKDAYS[local.weekday()]}요일 {local:%H:%M}입니다 (프로듀서의 시간대 {timezone}).",
         _TALKING[talking],
     ]
     if last_contact is not None:
         then = last_contact.astimezone(zone)
-        year = f"{then.year}年" if then.year != local.year else ""
+        year = f"{then.year}년 " if then.year != local.year else ""
         lines.append(
-            f"上次和制作人说话是 {year}{then.month}月{then.day}日 {then:%H:%M}，"
-            f"隔了 {_how_long(now - last_contact)}。"
+            f"프로듀서와 마지막으로 대화한 시각은 {year}{then.month}월 {then.day}일 {then:%H:%M}입니다. "
+            f"그때부터 {_how_long(now - last_contact)} 지났습니다."
         )
     if profile.birthday and is_birthday(profile.birthday, local.date()):
         lines.append(_BIRTHDAY_APART if talking == "apart" else _BIRTHDAY)
@@ -233,9 +233,9 @@ def posting_now_prompt(
     producer's birthday, in their own `timezone`; then `affinity_lines`."""
     local = now.astimezone(_TOKYO)
     lines = [
-        "# 此刻",
-        f"现在是 {local.year}年{local.month}月{local.day}日"
-        f"（星期{_WEEKDAYS[local.weekday()]}）{local:%H:%M}（东京时间）。",
+        "# 현재 상황",
+        f"지금은 {local.year}년 {local.month}월 {local.day}일 "
+        f"{_WEEKDAYS[local.weekday()]}요일 {local:%H:%M}입니다 (도쿄 시간).",
         _REPLYING if replying else _POSTING,
     ]
     if weather is not None:

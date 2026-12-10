@@ -10,7 +10,7 @@ she is to know as she posts (`PostMaterial`); and where the user's words would b
 wants to post (`WANTS_TO_POST`).
 
 She writes the whole of it before it is read, not streamed: her post, in Japanese with its
-Chinese subtitle, `<post><ja>…</ja><zh>…</zh></post>`. Either missing, it fails. Delivery
+Korean subtitle, `<post><ja>…</ja><zh>…</zh></post>`. Either missing, it fails. Delivery
 cues are left out of both, but for what else is in brackets: her kaomoji are hers to post.
 Then where she is, `<place>…</place>`: one of the places she was given (`PostMaterial.places`)
 by its identifier, or none. One she was not given, or none written where she was given any,
@@ -30,7 +30,7 @@ is left out (`OUTSIDE_LIKER`), as is a comment by one, or without its Japanese o
 
 Where her moment may have a picture (GLOSSARY.md「配图」), she is told last in what compositions
 (`PostMaterial.compositions`, `COMPOSITIONS_OPENING`), and writes it as a photo tag is written,
-`<image>…</image>`, its composition among its fields, and a note in Chinese of what is in it,
+`<image>…</image>`, its composition among its fields, and a note in Korean of what is in it,
 never sent to NovelAI (GPT Image is sent it, `gpt_image_prompt`): kept with the moment, what her latest moments are recalled by (`recalled`). One
 not written, in a composition she was not given, of an object with nothing in it, or that
 cannot be read, is made do without: the moment is posted without a picture, and it is told
@@ -64,121 +64,127 @@ from eidolon.place_pool import Place
 from eidolon.producer import ProducerProfile, producer_prompt
 from eidolon.today import always_known
 
-POST_RULES = """# 发朋友圈
-你在发一条朋友圈动态，事务所的同伴、朋友和制作人都看得到。
-- 用日语写一到三句、最多一百字左右，像随手发的一条近况，再附上韩语字幕。
-- 表情和颜文字按你自己的性格：平时爱用就用，不爱用就不用。
-- 不用 # 话题标签，不用 @，不加语气提示。
-- 有「今天做完的工作」时，把这几项串成一条写；「日常的素材」可用可不用。
-- 换个话题，别和「你最近发的朋友圈」重复。
-- 关于制作人的记忆只能隐约呼应，不要复述；他私下告诉你的事不要点明。
-- 可以提到「プロデューサーさん」，但关系再亲近也不写成情侣的口吻。
-- 「此刻」里没写天气时，正文别提天气和冷热。
-- 地点只能从「地点候选」里挑一个，写它的 id；在家、在宿舍，或者候选里没有合适的，写 none。
-- 正文里提不提地名随你，要提就用日语自然地写。
-- 标了「你的卡面在这里拍过」的候选，只借那里的景，不说「这是我那张卡拍的地方」。
-- 「圈子成员」里的人会来赞、来评论，人数照那一节说的；名单里只写她们的 id。
-- 每条评论用评论的人自己的口吻（照她的自称、称呼和口癖），一两句、最多四十字左右，日语加韩语字幕。
-- 评论只回应正文和配图里写出来的东西（配图看你写的 note），以及她和你之间的关系；没写的事不提，不对制作人说话。
-- 评论按出现的先后写，后面的可以顺着前面的接一句。
-- 有「这次允许的构图」时带一张配图。正文不依赖配图，配图没发出来也读得通。
-- 工作那条从做完的几项里挑一项来配图。
-- 写街景时写站在地面能看到的东西（sidewalk、power lines、vending machine、storefront、crosswalk 一类），只写 street, dusk 会画成从高处俯瞰。
-- 风景、食物、物品的 action 写景物、食物或物品，不是动作；outfit、framing 不用写。
-- 摆拍和抓拍可以选 wide shot：人小景大，适合在名胜、街景前。
-- 合照想拍成自拍，就在 action 里写 selfie；不写就是别人帮你们拍。
-- 只输出下面的格式，不写别的：
-<post><ja>日语正文</ja><zh>韩语字幕</zh></post>
-<image>配图标签</image>（只在有「这次允许的构图」时写）
-<place>候选的 id 或 none</place>
-<likes>来赞的人的 id，用逗号隔开</likes>
-<comment from="评论的人的 id"><ja>日语</ja><zh>韩语字幕</zh></comment>（一条评论一个，没人评论就不写）"""
+POST_RULES = """# 피드 게시물 쓰기
+사무소 동료와 친구, 프로듀서가 볼 수 있는 피드에 글을 올립니다.
+- 일상을 가볍게 알리듯 일본어 한두 문장이나 세 문장으로 쓰되 약 100자 이내로 쓰고 한국어 자막을 붙이세요.
+- 이모지와 이모티콘은 평소 캐릭터가 쓰는 방식대로 사용하세요.
+- 해시태그, 멘션(@), 음성 연기 지시는 쓰지 마세요.
+- 「오늘 마친 일」이 있으면 여러 일을 게시물 하나에 엮으세요. 「일상 소재」는 필요할 때만 쓰세요.
+- 「최근 올린 게시물」과 다른 이야기를 쓰세요.
+- 프로듀서에 관한 기억은 은근히 드러내는 정도로만 쓰세요. 그가 사적으로 말해 준 일은 공개하지 마세요.
+- 「プロデューサーさん」을 언급해도 되지만 사이가 아무리 가까워도 연인처럼 쓰지 마세요.
+- 현재 상황에 날씨 정보가 없으면 본문에서 날씨나 기온을 언급하지 마세요.
+- 「장소 후보」에서 한 곳만 골라 ID를 쓰세요. 집이나 기숙사에 있거나 적절한 후보가 없으면 none을 쓰세요.
+- 본문의 지명은 생략할 수 있습니다. 쓴다면 자연스러운 일본어로 쓰세요.
+- 「당신의 카드 일러스트 배경」으로 표시된 장소는 풍경만 참고하고, 카드 촬영지라고 언급하지 마세요.
+- 좋아요와 댓글은 「피드 참여자」에서 정해진 인원수만 고르세요. 목록에는 ID만 쓰세요.
+- 댓글마다 작성자의 일인칭, 호칭, 말버릇을 살려 일본어 한두 문장, 약 40자 이내로 쓰고 한국어 자막을 붙이세요.
+- 본문과 댓글의 <zh>에는 자연스러운 한국어 자막을 쓰세요. 한자와 가나는 쓰지 마세요.
+- 댓글은 본문, 사진의 note, 게시자와 댓글 작성자의 관계만 바탕으로 쓰세요. 프로듀서에게 직접 말을 걸지 마세요.
+- 댓글은 게시 순서대로 쓰세요. 뒤의 댓글이 앞의 댓글을 이어받아도 됩니다.
+- 「이번에 허용된 구도」가 있으면 사진 한 장을 첨부하세요. 사진 없이도 본문이 자연스러워야 합니다.
+- 일에 관한 게시물의 사진은 마친 일 중 한 가지를 골라 구성하세요.
+- 거리 풍경은 지상에서 볼 수 있는 sidewalk, power lines, vending machine, storefront, crosswalk 등을 쓰세요. street, dusk만 쓰면 높은 곳에서 내려다보는 구도가 됩니다.
+- 풍경, 음식, 사물 구도의 action에는 보이는 대상을 쓰고 outfit과 framing은 생략하세요.
+- 포즈 사진과 스냅 사진은 wide shot 구도를 골라도 됩니다. 인물은 작고 배경은 넓게 담겨 명소나 거리 풍경에 어울립니다.
+- 단체 사진을 셀카로 찍으려면 action에 selfie를 쓰세요. 생략하면 다른 사람이 찍는 사진입니다.
+- 아래 형식으로만 출력하세요.
+<post><ja>일본어 본문</ja><zh>한국어 자막</zh></post>
+<image>첨부 이미지 태그</image> (「이번에 허용된 구도」가 있을 때만)
+<place>후보 ID 또는 none</place>
+<likes>좋아요를 누른 사람의 ID를 쉼표로 구분</likes>
+<comment from="댓글 작성자 ID"><ja>일본어</ja><zh>한국어 자막</zh></comment> (댓글 하나당 한 쌍. 댓글이 없으면 생략)"""
 """How she is to post, in place of the turn's format."""
 
-WANTS_TO_POST = "（你想发一条朋友圈。）"
+WANTS_TO_POST = "(피드에 게시물을 하나 올리고 싶습니다.)"
 """Where the user's words would be as she posts."""
 
-REPLY_RULES = """# 回评论
-制作人在你这条朋友圈下面评论了，你在评论区回他一句。
-- 用日语写一两句，评论区里随手回的口吻，再附上韩语字幕。
-- 别重复别人评论里已经说过的话。
-- 评论区大家都看得到：关系再亲近也不写成情侣的口吻，他私下告诉你的事不要点明。
-- 不发照片，也不说要给他发照片。
-- 不加语气提示。
-- 只输出下面的格式，不写别的：
-<ja>日语</ja><zh>韩语字幕</zh>"""
+REPLY_RULES = """# 댓글에 답하기
+프로듀서가 당신의 피드 게시물에 댓글을 달았습니다. 댓글로 답하세요.
+- 댓글에 가볍게 답하듯 일본어로 한두 문장을 쓰고 한국어 자막을 붙이세요.
+- <zh> 태그 안에는 자연스러운 한국어 자막을 쓰세요. 한자와 가나는 쓰지 마세요.
+- 다른 사람이 이미 댓글에서 한 말을 반복하지 마세요.
+- 댓글은 누구나 볼 수 있습니다. 아무리 가까워도 연인처럼 말하거나 그가 사적으로 알려 준 일을 공개하지 마세요.
+- 사진을 보내거나 보내겠다고 말하지 마세요.
+- 음성 연기 지시는 쓰지 마세요.
+- 아래 형식으로만 출력하세요.
+<ja>일본어</ja><zh>한국어 자막</zh>"""
 """How she is to reply to the producer's comment on her moment, told her last."""
 
-COMMENTED = "（制作人在你这条动态下面评论：）"
+COMMENTED = "(프로듀서가 이 게시물에 남긴 댓글)\n"
 """Where the user's words would be as she replies to his comment, before them."""
 
-REPLIED_MOMENT = "# 你这条朋友圈"
-REPLIED_CIRCLE = "# 大家的赞和评论"
-NO_ONE_YET = "还没有别人赞或评论。"
-LIKED_BY = "赞："
-PRODUCER_LIKED = "制作人赞了这条。"
-PRODUCER_NOT_LIKED = "制作人没有赞这条。"
+REPLIED_MOMENT = "# 당신의 게시물"
+REPLIED_CIRCLE = "# 좋아요와 댓글"
+NO_ONE_YET = "아직 다른 사람의 좋아요나 댓글이 없습니다."
+LIKED_BY = "좋아요: "
+PRODUCER_LIKED = "프로듀서가 이 게시물에 좋아요를 눌렀습니다."
+PRODUCER_NOT_LIKED = "프로듀서가 이 게시물에 좋아요를 누르지 않았습니다."
 
-HER_BIRTHDAY = "今天是你的生日，这条围绕你的生日写。"
+HER_BIRTHDAY = "오늘은 당신의 생일입니다. 이 게시물은 생일에 관한 내용으로 쓰세요."
 """What she is told on her birthday, in Tokyo, beside what the day tells her."""
 
-JOBS_OPENING = "# 今天做完的工作\n制作人今天给你排的、你都做完了："
-SEEDS_OPENING = "# 日常的素材\n下面是你资料里的几条，可以拿来当由头，也可以不用："
-RECENT_OPENING = "# 你最近发的朋友圈\n最新的在前："
-CIRCLE_OPENING = "# 圈子成员\n下面这几位会看到这条动态。挑 1 到 {likes} 位来赞，0 到 {comments} 位来评论："
-NO_CIRCLE = "# 圈子成员\n这次没有人会来，<likes> 留空，不写 <comment>。"
-PLACES_OPENING = "# 地点候选\n你这会儿可能在下面某一处，也可能哪儿都没去："
-NO_PLACES = "# 地点候选\n这次没有候选，写 none。"
+JOBS_OPENING = "# 오늘 마친 일\n프로듀서가 오늘 잡아 준 다음 일정을 모두 마쳤습니다."
+SEEDS_OPENING = "# 일상 소재\n당신의 설정에서 가져온 소재입니다. 필요할 때만 참고하세요."
+RECENT_OPENING = "# 최근 올린 게시물\n최신 글부터 나열했습니다."
+CIRCLE_OPENING = "# 피드 참여자\n이 게시물을 볼 사람들입니다. 좋아요를 누를 사람은 1~{likes}명, 댓글을 달 사람은 0~{comments}명을 고르세요."
+NO_CIRCLE = "# 피드 참여자\n이번에는 해당하는 사람이 없습니다. <likes>는 비워 두고 <comment>는 생략하세요."
+PLACES_OPENING = "# 장소 후보\n지금 아래 장소 중 한 곳에 있을 수도, 어디에도 가지 않았을 수도 있습니다."
+NO_PLACES = "# 장소 후보\n이번에는 후보가 없습니다. none을 쓰세요."
 COMPOSITIONS_OPENING = """\
-# 这次允许的构图
-这条动态带一张配图，写在 <post> 后面，一行一栏，比如：
+# 이번에 허용된 구도
+사진 한 장을 첨부하세요. <post> 뒤에 예시처럼 한 줄에 한 항목씩 씁니다.
 <image>
 composition: posed
 framing: upper body
 place: park, autumn leaves, outdoors, day
 outfit: coat, scarf
 action: peace sign, smile
-note: 在公园的银杏树下请人帮我拍的
+note: 공원 은행나무 아래에서 찍은 사진
 </image>
-- composition 只能从下面选一个："""
-_FRAMING = "- framing：只在有你的构图里写。selfie 选 portrait 或 upper body；posed、candid 选 portrait、upper body、cowboy shot、full body、wide shot{group}。"
+- composition: 아래 구도 중 하나를 고르세요."""
+_FRAMING = "- framing: 인물이 있는 구도에서만 씁니다. selfie는 portrait 또는 upper body, posed와 candid는 portrait, upper body, cowboy shot, full body, wide shot 중에서 고르세요{group}."
 _FIELDS = """\
-- place：1–4 个英文 tag，写地点、室内还是室外、时段或天气、光线。
-- outfit：1–4 个英文 tag，写一套衣服，只写这个景别里看得见的{group}。
-- action：有你的构图写 2–4 个英文 tag，一个动作、一两个表情，抓拍写正在做的事；没有人的构图写 1–3 个景物、食物或物品。"""
+- place: 장소, 실내외, 시간대나 날씨, 빛을 영어 태그 1~4개로 쓰세요.
+- outfit: 한 벌의 옷차림에서 화면에 보이는 부분을 영어 태그 1~4개로 쓰세요{group}.
+- action: 인물이 있으면 동작 하나와 표정 한두 가지를 영어 태그 2~4개로 쓰세요. 스냅 사진은 하고 있던 일을, 인물이 없는 구도는 풍경·음식·사물 1~3개를 쓰세요."""
 _LAST = """\
-- note：用一句自然的韩语概括图片内容，供图片说明使用。
-- 画面里只有你一个人，或者没有人{group}；不写发色、瞳色、发型、身材，也不写画风或画师。全年龄，和发照片的规矩一样。"""
+- note: 사진 내용을 자연스러운 한국어 한 문장으로 요약하세요. 사진 설명에 사용됩니다.
+- 화면에 당신 혼자 나오거나 아무도 나오지 않게 하세요{group}. 머리색, 눈 색, 머리 모양, 체형, 그림체, 작가는 쓰지 마세요. 사진은 전체 이용가 기준을 따릅니다."""
 COMPOSITIONS_CLOSING = "\n".join(
     (_FRAMING.format(group=""), _FIELDS.format(group=""), _LAST.format(group=""))
 )
 GROUP_CLOSING = "\n".join((
-    _FRAMING.format(group="；group 自拍选 portrait 或 upper body，别人帮你们拍选 upper body 或 cowboy shot"),
-    _FIELDS.format(group="；group 里大家穿这一套"),
-    "- with：只在 group 里写，「圈子成员」里标了「能一起合照」的 1–2 位的 id，用逗号隔开。",
-    _LAST.format(group="；group 里是你和 with 里的人"),
+    _FRAMING.format(group=". group에서 셀카는 portrait 또는 upper body, 다른 사람이 찍으면 upper body 또는 cowboy shot을 고르세요"),
+    _FIELDS.format(group=". group에서는 모두 같은 옷차림입니다"),
+    '- with: group에서만 씁니다. 「피드 참여자」 중 「함께 사진 가능」으로 표시된 1~2명의 ID를 쉼표로 구분하세요.',
+    _LAST.format(group=". group에는 당신과 with에 지정된 사람이 나옵니다"),
 ))
 """What she is told of the picture her moment may have, after its compositions: without a
 group photo among them, and with one."""
 
 COMPOSITION_NAMES: dict[Composition, str] = {
-    "scenery": "风景，没有人",
-    "food": "食物，没有人",
-    "object": "物品，没有人",
-    "selfie": "你的自拍",
-    "posed": "别人帮你拍，你看着镜头",
-    "candid": "别人趁你不注意抓拍，你不看镜头",
-    "group": "和圈子里的一两位合照，自拍或者别人帮你们拍",
+    "scenery": "사람 없는 풍경",
+    "food": "사람 없이 담은 음식",
+    "object": "사람 없이 담은 사물",
+    "selfie": "당신이 직접 찍은 셀카",
+    "posed": "다른 사람이 찍으며 당신은 카메라를 봄",
+    "candid": "다른 사람이 몰래 찍으며 당신은 카메라를 보지 않음",
+    "group": "다른 참여자 한두 명과 찍은 단체 사진. 직접 찍거나 다른 사람이 찍어 줌",
 }
 """What each composition is, as she is told."""
 
-GROUP_MARK = "（能一起合照）"
+GROUP_MARK = " (함께 사진 가능)"
 """What marks one of her circle she may be in a group photo with."""
 
-RELATION = "你资料里关于她的："
+RELATION = "당신의 설정에 적힌 이 인물과의 관계:"
 """What opens what her facts say of one of her circle."""
 
-SPEAKS = (("自称", "她的自称："), ("对他人的称呼", "她对他人的称呼："), ("口癖", "她的口癖："))
+SPEAKS = (
+    (("일인칭", "자칭", "自称"), "일인칭:"),
+    (("다른 인물을 부르는 호칭", "타인을 부르는 호칭", "对他人的称呼"), "다른 인물을 부르는 호칭:"),
+    (("말버릇", "口癖"), "말버릇:"),
+)
 """The sections of the sheet of one of her circle she is told, by heading, and what opens
 each."""
 
@@ -188,7 +194,7 @@ LIKES, COMMENTS = 6, 3
 BIRTHDAY_LIKES, BIRTHDAY_COMMENTS = 10, 6
 """How many likes and comments are kept at most on her birthday."""
 
-HOLY_SITE = "（你的卡面在这里拍过）"
+HOLY_SITE = " (당신의 카드 일러스트 배경)"
 """What marks a place she is given that is her holy site."""
 
 NONE = "none"
@@ -316,7 +322,7 @@ class Post:
 def recalled(ja: str, note: str | None) -> str:
     """One of her latest moments, as she recalls it: her Japanese, and what its picture is,
     if it had one with a note."""
-    return f"{ja}（配图：{note}）" if note else ja
+    return f"{ja} (첨부 사진: {note})" if note else ja
 
 
 def post_prompt(material: PostMaterial) -> list[ChatMessage]:
@@ -407,9 +413,10 @@ def _circle(circle: Sequence[Member], birthday: bool, group: bool) -> str:
         if member.relation:
             lines += [RELATION, member.relation]
         sections = sheet_sections(member.character.sheet)
-        for heading, opening in SPEAKS:
-            if heading in sections:
-                lines += [opening, sections[heading]]
+        for headings, opening in SPEAKS:
+            body = next((sections[heading] for heading in headings if heading in sections), None)
+            if body:
+                lines += [opening, body]
     return "\n".join(lines)
 
 

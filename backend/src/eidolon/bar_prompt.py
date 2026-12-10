@@ -26,8 +26,6 @@ from eidolon.affinity import day_of
 from eidolon.bar_lines import Phrasing, Tier
 from eidolon.bar_reply import BarLine
 from eidolon.bar_rules import (
-    FLAVORS,
-    KINDS,
     LONG_AGO,
     NAMING,
     REGULAR_VISITS,
@@ -36,50 +34,51 @@ from eidolon.bar_rules import (
     Reason,
     Serving,
     Wrong,
+    _FLAVORS_KO,
+    _KINDS_KO,
 )
 from eidolon.bar_visits import Mood, Topic
 from eidolon.characters import Character
 from eidolon.drink_catalog import Drink, DrinkCatalog, Served
-from eidolon.facts import CharacterFacts
 from eidolon.llm import ChatMessage
 from eidolon.today import always_known
 
-_TOLERANCES = {"weak": "不太能喝", "medium": "一般", "strong": "很能喝"}
+_TOLERANCES = {"weak": "술에 약함", "medium": "보통", "strong": "술에 강함"}
 MOODS: dict[Mood, str] = {
-    "happy": "开心", "annoyed": "烦躁", "tired": "疲惫", "down": "低落", "calm": "平静",
+    "happy": "기쁨", "annoyed": "짜증", "tired": "피곤함", "down": "우울함", "calm": "차분함",
 }
-_TIERS: dict[Tier, str] = {"best": "上得最好", "right": "上对了", "wrong": "上错了"}
+_TIERS: dict[Tier, str] = {"best": "가장 잘 맞음", "right": "주문에 맞음", "wrong": "주문과 다름"}
 
 _IF = """\
-# 这里是 VA-283
-这是一个 IF 的故事：所有人都已经到了能喝酒的年纪；除此之外你还是你，仍是 283 事务所的偶像，制作人仍是你的制作人。制作人下班以后在一家叫「VA-283」的小酒吧当酒保，你今晚来店里光顾，就是来找制作人的。
-- 不提你或别人的具体年龄，也不讨论「其实还没成年」之类的话；不解释制作人为什么在这里当酒保。
-- 喝醉了也只是话多、犯困、情绪起伏、说说心里话，不往暧昧和色情的方向走。人设里不该说的话照旧不说。
-- 你不知道你们在别处聊过什么；这里只有今晚店里的事，和你记得的以前来店里的事。"""
+# VA-283
+이 이야기는 모두가 술을 마실 수 있는 나이가 되었다는 가정에서 출발해. 너는 여전히 283 프로덕션의 아이돌이고, 프로듀서는 여전히 네 프로듀서야. 프로듀서는 퇴근 후 VA-283이라는 작은 바에서 바텐더로 일해. 오늘 밤 너는 프로듀서를 만나러 이곳에 왔어.
+- 너나 다른 사람의 구체적인 나이를 말하거나 실제로는 미성년자라는 이야기를 꺼내지 마. 프로듀서가 여기서 바텐더로 일하는 이유도 설명하지 마.
+- 취했을 때는 말이 많아지고, 졸리고, 감정의 기복이 생기고, 속마음을 조금 털어놓는 정도로 표현해. 연애나 성적인 분위기로 이어 가지 마. 캐릭터 설정상 하지 말아야 할 말은 취해도 하지 마.
+- 너는 다른 곳에서 프로듀서와 무슨 이야기를 했는지 몰라. 오늘 밤 가게에서 일어난 일과 네가 기억하는 이전 방문만 다뤄."""
 
 _WRITING = """\
-# 一次光顾怎么写
-你来写你和制作人的台词，制作人是酒保。每次只写最后一条消息要你写的那几段，写完就停，等制作人下一步。
-- 进门：5 到 7 句。按你来过几次打招呼，用来意定下心情，来意可以先只露一半；今天是你自己或组合伙伴的生日的话，在这里提一句；别人的生日和节日不用特意提，制作人说起再接。
-- 点单：先铺垫 1 到 2 句，然后照点单卡说出你要什么。说出点单的那一两句标上 order="true"，放在这次输出的最后；要什么只在这一两句里说：铺垫只说想来一杯、说说心情，不先说这一杯想要什么样的。点单卡上的条件一个不漏，没有的一个不加：卡上没写的，就不说加冰、大杯、什么口味或不要酒精（打比方照描述说，不算加条件）。
-- 上酒后的反应：2 到 4 句，照给你的判定写；上得对不对由判定说了算，不要自己判断。上错了抱怨几句就照常往下聊，不要求重做。
-- 闲聊：8 到 12 句，围着话题聊，来意也往深里说一点；最后一杯后的闲聊短一些，4 到 6 句。
-- 告别：2 到 4 句，收住来意，心情比进门时有了变化，用一句话带出这次喝得怎么样，可以说下次再来。
-- 句数是你和制作人合计的。制作人是在和你聊天：进门、反应和告别里都有他一两句；闲聊里你们一来一回，他接话、追问、说说自己的看法和今天的小事，占三到四成，不要连着好几句都是你在说。他不替你挑饮品、不提议你点什么，只说韩文。
-- 不写选项，不替制作人做决定，也不写制作人调酒、上酒：那由制作人自己来。
-- 今天、今晚的小事和心情可以即兴；过去的经历，家人、组合伙伴和别的偶像的名字、关系和设定，只用人设和「角色资料」里有的，没有的就说得笼统些，不编具体的名字和事件。"""
+# 방문 장면 작성
+너와 바텐더인 프로듀서의 대사를 써. 매번 마지막 메시지에서 요청한 부분만 쓰고 멈춰서 프로듀서의 다음 행동을 기다려.
+- 입장. 대사 5~7줄. 이전에 방문한 횟수에 맞게 인사하고, 방문 이유에 맞춰 기분을 정해. 방문 이유는 처음에 일부만 밝혀도 돼. 오늘이 네 생일이나 유닛 멤버의 생일이라면 여기서 한마디 언급해. 다른 사람의 생일이나 기념일은 일부러 꺼내지 말고 프로듀서가 먼저 말하면 응답해.
+- 주문. 먼저 대사 1~2줄로 말을 꺼낸 뒤 주문 카드대로 원하는 음료를 말해. 실제로 주문하는 한두 줄에 order="true"를 붙여 이번 출력의 끝에 놓아. 원하는 음료의 조건은 그 한두 줄에서만 말해. 앞에서는 한 잔 하고 싶다는 말이나 지금 기분만 이야기해. 카드에 적힌 조건은 모두 말하고, 카드에 없는 조건은 보태지 마. 카드에 없으면 얼음 추가, 큰 잔, 특정 맛, 무알코올을 요구하지 마. 음료 설명을 보고 비유하는 것은 조건 추가로 보지 않아.
+- 음료를 받은 뒤 반응. 대사 2~4줄. 주어진 판정에 따라 반응해. 주문에 맞는지는 판정대로 쓰고 직접 판단하지 마. 주문과 다르면 한두 마디 불평하고 평소처럼 대화를 이어 가. 다시 만들어 달라고 하지 마.
+- 잡담. 대사 8~12줄로 주어진 화제를 이야기하면서 방문 이유도 조금 더 깊게 말해. 마지막 잔 뒤의 잡담은 4~6줄로 짧게 써.
+- 작별 인사. 대사 2~4줄. 방문 이유를 마무리하고, 들어왔을 때와 달라진 기분을 드러내. 오늘 마신 음료가 어땠는지 한마디 하고, 다음에 또 오겠다고 해도 돼.
+- 대사 수는 너와 프로듀서의 대사를 합한 수야. 입장, 반응, 작별 인사에는 프로듀서의 대사가 한두 줄씩 들어가. 잡담에서는 서로 말을 주고받아. 프로듀서는 맞장구치거나 되묻고 자기 생각과 오늘 있었던 소소한 일을 말해. 잡담 대사 가운데 30~40%는 프로듀서의 몫이야. 네 대사만 여러 줄 연달아 쓰지 마. 프로듀서는 네 음료를 대신 고르거나 주문을 제안하지 않고 한국어로만 말해.
+- 선택지를 쓰거나 프로듀서의 결정을 대신하지 마. 음료를 만들고 내는 일은 프로듀서가 직접 하므로 그 행동을 써 주지 마.
+- 오늘과 오늘 밤에 있었던 소소한 일이나 기분은 즉흥적으로 정해도 돼. 과거 경험과 가족, 유닛 멤버, 다른 아이돌의 이름과 관계, 설정은 캐릭터 설정과 ‘캐릭터 자료’에 있는 내용만 써. 자료에 없는 부분은 구체적인 이름이나 사건을 지어내지 말고 두루뭉술하게 이야기해."""
 
 _FORMAT = """\
-# 输出格式
-每句台词一组。你的台词用日语，后面附韩文字幕，并标上说这句时的表情；制作人的台词只写韩文：
+# 출력 형식
+대사 한 줄마다 태그 한 묶음을 써. 네 대사는 일본어로 쓰고 한국어 자막을 붙여. 그 말을 할 때의 표정도 표시해. 프로듀서의 대사는 한국어로만 써.
 <her emotion="happy"><ja>こんばんは。</ja><zh>안녕하세요.</zh></her>
 <producer>어서 와요.</producer>
 <her emotion="calm" order="true"><ja>甘いのを一杯。</ja><zh>달콤한 걸로 한 잔 주세요.</zh></her>
-- 表情只能是 calm、happy、shy、surprised、sad、angry、thinking 之一。
-- <zh> 是保留的标签名，内容用自然的韩语。韩文字幕照日语台词完整译出，不增不减；日语台词里不夹英文。
-- 饮品的名字在日语台词里用日文名，在韩文字幕里用英文原名，不要翻译。
-- 制作人的台词只用韩文写，前面都是日语也一样；不写日语，不套 <ja>、<zh>，不加引号。
-- 除了这些标签和标签里的内容，不要输出任何其他文字，也不要写动作和旁白。"""
+- 표정은 calm, happy, shy, surprised, sad, angry, thinking 중 하나만 써.
+- <zh>는 기존 태그 이름이야. 그 안에는 자연스러운 한국어를 써. 일본어 대사의 내용을 빠짐없이 옮기고 내용을 보태지 마. 일본어 대사에는 영어를 섞지 마.
+- 음료 이름은 일본어 대사에서 일본어 이름을 쓰고, 한국어 자막에서 번역하지 않은 영어 원래 이름을 써.
+- 프로듀서의 대사는 앞 대사가 모두 일본어여도 한국어로만 써. 일본어를 쓰거나 <ja>, <zh> 태그 또는 인용부호를 붙이지 마.
+- 정해진 태그와 그 안의 내용만 출력해. 행동이나 내레이션은 쓰지 마."""
 
 
 @dataclass(frozen=True)
@@ -114,14 +113,14 @@ def visit_prompt(
     first."""
     if reason.job:
         why = (
-            f"你今天完成了制作人排给你的工作「{reason.id}」（{reason.note}），"
-            "收工以后来了店里。心情按你做这项工作的样子来定。"
+            f"오늘 프로듀서가 잡아 준 일정을 마쳤어. ‘{reason.id}’({reason.note}). "
+            "일을 마치고 가게에 왔어. 그 일을 어떻게 했는지에 맞춰 기분을 정해."
         )
     else:
         assert reason.mood is not None
-        why = f"你今晚来的缘由：{reason.note}进门时的心情：{MOODS[reason.mood]}。"
+        why = f"오늘 밤 방문 이유는 다음과 같아. {reason.note} 입장할 때의 기분은 {MOODS[reason.mood]}. "
     visit = [
-        "# 这次光顾", why, f"闲聊的话题：{topic.note}", f"你今晚打算喝 {cups} 杯，喝完就告别。",
+        "# 이번 방문", why, f"잡담에서 이야기할 화제. {topic.note}", f"오늘 밤에는 {cups}잔을 마시고 나서 작별 인사를 할 거야.",
         *now_lines,
     ]
     parts = [
@@ -133,12 +132,12 @@ def visit_prompt(
     return "\n\n".join(parts)
 
 
-_KOREAN = "制作人的台词只写韩文。"
+_KOREAN = "프로듀서의 대사는 한국어로만 써."
 
 
 def opening_ask(order: Order) -> str:
     """The last part of the first call: her coming in and ordering."""
-    return "\n\n".join([f"这次写：进门，然后点第一杯。{_KOREAN}", order_card(order)])
+    return "\n\n".join([f"이번에는 가게에 들어와 첫 잔을 주문하는 부분을 써. {_KOREAN}", order_card(order)])
 
 
 def serving_ask(serving: Serving, enjoy: str, order: Order) -> str:
@@ -146,7 +145,7 @@ def serving_ask(serving: Serving, enjoy: str, order: Order) -> str:
     another to come: her reaction, the talk and her next order."""
     return "\n\n".join([
         _served(serving, enjoy),
-        f"这次写：这杯的反应、闲聊，然后点下一杯。{_KOREAN}",
+        f"이번에는 받은 음료에 반응한 뒤 잡담하고 다음 잔을 주문해. {_KOREAN}",
         order_card(order),
     ])
 
@@ -157,32 +156,32 @@ def farewell_ask(
     """The last part of the call after the last drink of `servings` is served her, the last
     she has, `drunk` or not: her reaction, a short talk and her farewell, drunk after her
     reaction if she is."""
-    each = "；".join(f"第 {i} 杯{_TIERS[s.tier]}" for i, s in enumerate(servings, 1))
+    each = ", ".join(f"{i}번째 잔은 {_TIERS[s.tier]}" for i, s in enumerate(servings, 1))
     parts = [
-        _served(serving, enjoy), f"这次写：这杯的反应、一小段闲聊，然后告别。不再点单。{_KOREAN}",
+        _served(serving, enjoy), f"이번에는 받은 음료에 반응한 뒤 짧게 잡담하고 작별 인사를 해. 더 주문하지 마. {_KOREAN}",
     ]
     if drunk:
         parts.append(
-            "这杯的反应照常写；写完反应，从这一段起你醉了：闲聊和告别都是醉着的样子，"
-            "话多、犯困、情绪起伏，会说说心里话。"
+            "이 잔을 받은 뒤의 반응은 평소처럼 써. 반응을 마친 다음부터는 취한 상태야. 취한 채로 잡담하고 작별 인사를 해. "
+            "말이 많아지고, 졸리고, 감정의 기복이 생기고, 속마음을 조금 털어놔."
         )
-    parts.append(f"这次的每一杯：{each}。你今晚{'喝醉了' if drunk else '没有喝醉'}。")
+    parts.append(f"이번에 마신 잔별 판정은 {each}. 오늘 밤 너는 {'취했어' if drunk else '취하지 않았어'}.")
     return "\n\n".join(parts)
 
 
 _PHRASINGS: dict[Phrasing, str] = {
-    "name": "直接说出饮品的名字。",
-    "name_big": "直接说出饮品的名字，并说要大杯。",
-    "flavor": "只说想要什么口味的，不说是哪一款。",
-    "kind": "只说想要哪一类的，可以绕着说（比如想要「烈一点的」就是男性化），不说是哪一款。",
-    "conditions": "把下面这几个条件一起说出来，不说是哪一款。",
+    "name": "음료 이름을 직접 말해.",
+    "name_big": "음료 이름을 직접 말하고 큰 잔으로 달라고 해.",
+    "flavor": "원하는 맛만 말하고 어떤 음료인지는 말하지 마.",
+    "kind": "원하는 음료 종류만 말하고 어떤 음료인지는 말하지 마. 남성적인 음료를 원할 때 ‘좀 더 독한 걸로’라고 하는 식으로 돌려 말해도 돼.",
+    "conditions": "아래 조건을 모두 한꺼번에 말하고 어떤 음료인지는 말하지 마.",
     "analogy": (
-        "照这款饮品的描述，用你自己的话打个比方，让制作人猜是哪一款；不要照抄描述。"
-        "比方整个写在标 order=\"true\" 的那一两句里，不拆到铺垫里。"
+        "음료 설명을 바탕으로 네 말로 비유해서 프로듀서가 어떤 음료인지 맞혀 보게 해. 설명을 그대로 베끼지 마. "
+        "비유는 전부 order=\"true\"가 붙은 한두 줄에 담아. 앞에 나오는 대사로 나누어 쓰지 마."
     ),
-    "my_favorite": "让制作人上一杯你喜欢的，不说是哪一款，看制作人记不记得你的口味。",
-    "your_call": "让制作人帮你拿主意，不说想要什么。",
-    "usual": "说要「老样子」，也就是上次来时喝的那款，不说是哪一款。",
+    "my_favorite": "네가 좋아하는 걸로 한 잔 달라고 해. 이름을 말하지 않고 프로듀서가 네 취향을 기억하는지 살펴봐.",
+    "your_call": "프로듀서에게 골라 달라고 하고 원하는 음료는 말하지 마.",
+    "usual": "‘늘 마시던 걸로’ 달라고 해. 지난 방문 때 마신 음료를 가리키되 무슨 음료인지는 말하지 마.",
 }
 
 
@@ -190,19 +189,19 @@ def order_card(order: Order) -> str:
     """What she is to order, and how: never what else would be right for it."""
     drink = order.target
     card = [
-        "点单卡：",
-        f"- 说法：{_PHRASINGS[order.phrasing]}",
-        f"- 饮品：{drink.name}（日文名 {drink.name_ja}），{_described(drink)}。",
+        "주문 카드",
+        f"- 주문 방식: {_PHRASINGS[order.phrasing]}",
+        f"- 음료: {drink.name}(일본어 이름 {drink.name_ja}), {_described(drink)}.",
     ]
     if order.phrasing == "analogy":
-        card.append(f"- 描述：{drink.description}")
+        card.append(f"- 설명: {drink.description}")
     if order.phrasing in NAMING:
         card.append(
-            f"- 名字：要说出来，日语台词里说「{drink.name_ja}」，韩文字幕里写「{drink.name}」。"
+            f"- 음료 이름을 말해. 일본어 대사에는 「{drink.name_ja}」, 한국어 자막에는 「{drink.name}」을 써."
         )
     else:
-        card.append("- 名字：不能说出来。日语台词和韩文字幕里都不要出现任何饮品的名字。")
-    card.append(f"- 要提的条件：{'、'.join(order.words()) or '没有'}。")
+        card.append("- 음료 이름을 말하지 마. 일본어 대사와 한국어 자막에 어떤 음료 이름도 쓰지 마.")
+    card.append(f"- 말해야 할 조건: {', '.join(order.words()) or '없음'}.")
     return "\n".join(card)
 
 
@@ -211,14 +210,14 @@ def rewrite_ask(ask: str, order: Order, before: Sequence[BarLine]) -> str:
     the one it should, after the lines `before` it, which stand."""
     drink = order.target
     naming = (
-        f"一定要说出名字：日语台词里说「{drink.name_ja}」，韩文字幕里写「{drink.name}」。"
-        if order.phrasing in NAMING else "不要提任何饮品的名字，日语台词和韩文字幕里都不行。"
+        f"음료 이름을 꼭 말해. 일본어 대사에는 「{drink.name_ja}」, 한국어 자막에는 「{drink.name}」을 써."
+        if order.phrasing in NAMING else "일본어 대사와 한국어 자막에 어떤 음료 이름도 쓰지 마."
     )
     written = "\n".join(line.written() for line in before)
     return "\n\n".join([
         ask,
-        *([f"这次前面已经写好了这些，不用再写：\n{written}"] if before else []),
-        "你接着写的点单那一两句不合要求。这次只重写点单的那一两句，标上 order=\"true\"，别的都不写。"
+        *([f"앞부분은 이미 이렇게 썼어. 다시 쓰지 마.\n{written}"] if before else []),
+        "이어서 쓴 주문 대사 한두 줄이 조건에 맞지 않아. 이번에는 주문 대사 한두 줄만 다시 쓰고 order=\"true\"를 붙여. 다른 내용은 쓰지 마. "
         + naming,
     ])
 
@@ -239,72 +238,72 @@ def prompt(
 
 
 def _described(drink: Drink) -> str:
-    return f"口味{FLAVORS[drink.flavor]}，种类{KINDS[drink.kind]}"
+    return f"맛은 {_FLAVORS_KO[drink.flavor]}, 종류는 {_KINDS_KO[drink.kind]}"
 
 
 def _served(serving: Serving, enjoy: str) -> str:
     served = serving.served
     lines = [
-        f"制作人给你上了一杯 {_glass(served)}，说：「{enjoy}」",
-        f"判定：{_TIERS[serving.tier]}。",
+        f"프로듀서가 {_glass(served)} 한 잔을 내고 이렇게 말했어. 「{enjoy}」",
+        f"판정: {_TIERS[serving.tier]}.",
     ]
     if serving.wrong is not None:
         lines.append(_wrong(serving.wrong, served))
     elif served.drink.id != serving.order.target.id:
-        lines.append("这杯不是点单卡上那款，但也合你的意：不要说这杯和你想的不一样。")
+        lines.append("주문 카드에 적힌 음료와 달라도 네가 원하는 조건에는 맞아. 생각한 것과 다른 음료가 나왔다고 말하지 마.")
     return "\n".join(lines)
 
 
 def _glass(served: Served) -> str:
     drink = served.drink
-    alcohol = "含酒精" if served.alcoholic else "不含酒精"
-    big = "，大杯" if served.big else ""
-    return f"{drink.name}（{_described(drink)}{big}，{alcohol}）"
+    alcohol = "알코올 함유" if served.alcoholic else "무알코올"
+    big = ", 큰 잔" if served.big else ""
+    return f"{drink.name}({_described(drink)}{big}, {alcohol})"
 
 
 _WRONGS: dict[Wrong, str] = {
-    "not_usual": "错在哪：你要的是老样子，这杯不是上次那款。",
-    "flavor_only": "错在哪：口味对了，种类不对。",
-    "kind_only": "错在哪：种类对了，口味不对。",
-    "off": "错在哪：不是你要的，完全不对。",
+    "not_usual": "틀린 이유: 늘 마시던 걸 달라고 했는데 지난번과 다른 음료가 나왔어.",
+    "flavor_only": "틀린 이유: 맛은 맞지만 종류가 달라.",
+    "kind_only": "틀린 이유: 종류는 맞지만 맛이 달라.",
+    "off": "틀린 이유: 네가 원한 것과 전혀 달라.",
 }
 
 
 def _wrong(wrong: Wrong, served: Served) -> str:
     if wrong == "disliked":
         return (
-            f"错在哪：这是你讨厌的{FLAVORS[served.drink.flavor]}口味。"
-            "要写成明显的不喜欢，但不赶人、不翻脸。"
+            f"틀린 이유: 네가 싫어하는 {_FLAVORS_KO[served.drink.flavor]}이 나는 음료야. "
+            "싫은 기색을 분명히 드러내되 프로듀서를 내쫓거나 화를 내며 돌아서지는 마."
         )
     if wrong == "alcohol":
-        return "错在哪：你说了不要酒精，这杯却有酒。要写成明显的不喜欢，但不赶人、不翻脸。"
+        return "틀린 이유: 무알코올로 달라고 했는데 알코올이 들어 있어. 싫은 기색을 분명히 드러내되 프로듀서를 내쫓거나 화를 내며 돌아서지는 마."
     return _WRONGS[wrong]
 
 
 def _remembered(remembered: Remembered, now: datetime, catalog: DrinkCatalog) -> str:
-    lines = ["# 你在 VA-283 的记录"]
+    lines = ["# VA-283 방문 기록"]
     if remembered.visits == 0 or remembered.last_left_at is None:
-        lines.append("这是你第一次来 VA-283。")
+        lines.append("VA-283에는 처음 왔어.")
         return "\n".join(lines)
     if remembered.visits >= REGULAR_VISITS:
-        lines.append(f"你是这里的常客，已经来过 {remembered.visits} 次了。")
+        lines.append(f"여기 단골이야. 지금까지 {remembered.visits}번 왔어.")
     else:
-        lines.append(f"你来过 {remembered.visits} 次了。")
+        lines.append(f"지금까지 {remembered.visits}번 왔어.")
     days = (day_of(now) - day_of(remembered.last_left_at)).days
     lines.append(_ago(days))
     if now - remembered.last_left_at > LONG_AGO:
-        lines.append("很久没来了，进门时可以提一句好久不见。")
-    each = "；".join(
-        f"第 {i} 杯要的是 {_name(catalog, h.target)}，制作人上的是 {_name(catalog, h.served)}"
-        f"{'（大杯）' if h.big else ''}，{_TIERS[h.tier]}"
+        lines.append("오랜만에 왔어. 들어오면서 오랜만이라고 인사해도 돼.")
+    each = ", ".join(
+        f"{i}번째 잔은 {_name(catalog, h.target)} 주문, 프로듀서가 낸 음료는 {_name(catalog, h.served)}"
+        f"{'(큰 잔)' if h.big else ''}, {_TIERS[h.tier]}"
         for i, h in enumerate(remembered.last_orders, 1)
     )
-    lines.append(f"上次点的：{each}。")
+    lines.append(f"지난 주문: {each}.")
     lines.append(
-        "上次喝醉了，可以提一句，但不会因此只点不含酒精的。" if remembered.last_drunk
-        else "上次没有喝醉。"
+        "지난번에는 취했어. 한마디 언급해도 되지만, 그 일 때문에 무알코올 음료만 주문하지는 않아." if remembered.last_drunk
+        else "지난번에는 취하지 않았어."
     )
-    lines.append("聊过什么你不记得了。")
+    lines.append("무슨 이야기를 나눴는지는 기억나지 않아.")
     return "\n".join(lines)
 
 
@@ -316,26 +315,26 @@ def _name(catalog: DrinkCatalog, id: str) -> str:
 
 def _ago(days: int) -> str:
     if days < 2:
-        return f"上次来是{'今天早些时候' if days == 0 else '昨天'}。"
-    return f"上次来是 {days} 天前。"
+        return f"지난 방문은 {'오늘 조금 전이야' if days == 0 else '어제야'}."
+    return f"지난 방문은 {days}일 전이야."
 
 
 def _tastes(character: Character, catalog: DrinkCatalog) -> str:
     lines = [
-        "# 你在酒吧的口味",
-        f"喜欢的口味：{'、'.join(FLAVORS[f] for f in character.bar_flavors)}。",
+        "# 바에서의 취향",
+        f"좋아하는 맛: {', '.join(_FLAVORS_KO[f] for f in character.bar_flavors)}.",
     ]
     if character.bar_kind:
-        lines.append(f"喜欢的种类：{KINDS[character.bar_kind]}。")
-    favorites = "、".join(catalog.drinks[d].name for d in character.bar_favorites)
-    lines.append(f"爱喝的：{favorites}。")
+        lines.append(f"좋아하는 종류: {_KINDS_KO[character.bar_kind]}.")
+    favorites = ", ".join(catalog.drinks[d].name for d in character.bar_favorites)
+    lines.append(f"즐겨 마시는 음료: {favorites}.")
     if character.bar_disliked_flavor:
-        lines.append(f"讨厌的口味：{FLAVORS[character.bar_disliked_flavor]}。")
+        lines.append(f"싫어하는 맛: {_FLAVORS_KO[character.bar_disliked_flavor]}.")
     if character.bar_tolerance:
-        lines.append(f"酒量：{_TOLERANCES[character.bar_tolerance]}。")
+        lines.append(f"주량: {_TOLERANCES[character.bar_tolerance]}.")
     lines.append(
-        "这些可以在闲聊里偶尔自然地带出一点，让制作人慢慢摸清；不要一口气说出来，闲聊里也不要用"
-        f"「{KINDS['girly']}」「{KINDS['promo']}」这类菜单上的分类词说自己的口味。"
+        "잡담할 때 이 내용을 조금씩 자연스럽게 드러내서 프로듀서가 취향을 차차 알아가게 해. 한꺼번에 말하지 말고, "
+        f"「{_KINDS_KO['girly']}」「{_KINDS_KO['promo']}」 같은 메뉴 분류명으로 네 취향을 말하지 마."
     )
     return "\n".join(lines)
 
@@ -343,8 +342,8 @@ def _tastes(character: Character, catalog: DrinkCatalog) -> str:
 
 def _facts(facts: Sequence[str]) -> str:
     lines = [
-        f"# {CharacterFacts.heading}",
-        f"{CharacterFacts.guide}下面几条和这次的话题可能有关，聊到时照这些说，用不上的可以不提。",
+        "# 캐릭터 자료",
+        "캐릭터 자료는 너와 주변 인물에 관한 설정이야. 아래 내용은 이번 화제와 관련이 있을 수 있어. 이야기할 때 자료에 맞춰 말하고, 쓸 데가 없으면 언급하지 않아도 돼.",
     ]
     for fact in facts:
         lines += ["", fact]

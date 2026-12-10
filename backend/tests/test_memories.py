@@ -138,11 +138,13 @@ async def test_what_the_user_told_mano_reaches_kogane_as_hearsay(
     memories = make_memories(memorized(CAT))
 
     await tell(memories, world, await world.conversation("mano"), "我家的猫叫小白哦")
+    [cat] = await memories.entries(world.producer)
+    assert await memories.set_audience(world.producer, cat.id, None)
     section = await find(memories, world, await world.conversation("kogane"), "你知道我家的猫吗？")
 
     line = line_of(section, CAT)
-    assert "櫻木真乃" in line and "转述" in line
-    assert "（2026年9月25日，制作人对櫻木真乃说的" in line
+    assert "櫻木真乃" in line and "전해 들었음을 드러내세요" in line
+    assert "(2026년 9월 25일, 프로듀서가 櫻木真乃에게 말했고" in line
 
 
 async def test_a_memory_told_to_the_character_herself_is_not_hearsay(
@@ -154,8 +156,8 @@ async def test_a_memory_told_to_the_character_herself_is_not_hearsay(
     section = await find(memories, world, await world.conversation("mano"), "你还记得我家的猫吗？")
 
     line = line_of(section, CAT)
-    assert "对你说的" in line
-    assert "转述" not in line
+    assert "당신에게 직접 말함" in line
+    assert "전해 들었음을 드러내세요" not in line
 
 
 async def test_a_memory_told_to_a_character_since_removed_is_hearsay_from_another_idol(
@@ -163,7 +165,8 @@ async def test_a_memory_told_to_a_character_since_removed_is_hearsay_from_anothe
 ):
     earlier = make_memories(memorized(CAT))
     await tell(earlier, world, await world.conversation("mano"), "我家的猫叫小白哦")
-    await earlier.entries(world.producer)  # written down
+    [cat] = await earlier.entries(world.producer)
+    assert await earlier.set_audience(world.producer, cat.id, None)
     without_mano = {"kogane": world.characters["kogane"]}
     memories = Memories(
         world.db, without_mano, lambda: NOW,
@@ -174,7 +177,7 @@ async def test_a_memory_told_to_a_character_since_removed_is_hearsay_from_anothe
     [cat] = await memories.entries(world.producer)
     await memories.aclose()
 
-    assert "听事务所的另一位偶像说" in line_of(section, CAT)
+    assert "같은 사무소의 다른 아이돌에게 들었는데" in line_of(section, CAT)
     assert (cat.source_character_id, cat.source_character_name) == ("mano", None)
 
 
@@ -190,7 +193,7 @@ async def test_one_users_memories_never_reach_another_user(
     # in order, the cat to whichever user asks first.
     await memories.entries(world.producer)
     await tell(memories, world, await world.conversation("mano", friend), "我喜欢狗")
-    section = await find(memories, world, await world.conversation("kogane", friend), "你知道我家的猫吗？")
+    section = await find(memories, world, await world.conversation("mano", friend), "你知道我家的猫吗？")
 
     assert CAT not in section and "制作人喜欢狗" in section
     assert not any(CAT in doc for _, docs in reranker.calls for doc in docs)
@@ -212,7 +215,7 @@ async def test_the_background_model_reads_the_exchange_and_what_is_already_remem
     assert "我家的猫叫小白哦" in first and "櫻木真乃" in first
     assert "2026年9月25日" in first  # so relative dates can be written down as dates
     assert "我家的猫叫小白哦" in second and "下周六我要去北海道出差" in second
-    assert CAT in second.split("# 制作人和")[0]  # already remembered, not written down again
+    assert CAT in second.split("# 프로듀서와 ")[0]  # already remembered, not written down again
     # Written down twice, remembered once, newest first.
     assert [m.text for m in listed] == [TRIP, CAT]
 
@@ -276,10 +279,10 @@ async def test_a_memory_is_found_once_it_can_be_embedded(
     await tell(memories, world, await world.conversation("mano"), "我家的猫叫小白哦")
     assert [m.text for m in await memories.entries(world.producer)] == [CAT]
 
-    assert await find(memories, world, await world.conversation("kogane"), "你知道我家的猫吗？") == ""
+    assert await find(memories, world, await world.conversation("mano"), "你知道我家的猫吗？") == ""
 
     embedder.down = False
-    assert CAT in await find(memories, world, await world.conversation("kogane"), "你知道我家的猫吗？")
+    assert CAT in await find(memories, world, await world.conversation("mano"), "你知道我家的猫吗？")
 
 
 async def test_a_deleted_memory_is_found_no_more(world: World, make_memories: MemoriesFactory):
@@ -291,11 +294,11 @@ async def test_a_deleted_memory_is_found_no_more(world: World, make_memories: Me
     assert await memories.delete(world.producer, cat.id)
 
     assert [m.text for m in await memories.entries(world.producer)] == [TRIP]
-    kogane = await world.conversation("kogane")
-    section = await find(memories, world, kogane, "你知道我家的猫吗？")
+    mano = await world.conversation("mano")
+    section = await find(memories, world, mano, "你知道我家的猫吗？")
     assert TRIP in section and CAT not in section
     # Nor is the background model told it is still remembered.
-    await tell(memories, world, kogane, "对了")
+    await tell(memories, world, mano, "对了")
     await memories.entries(world.producer)
     assert CAT not in "\n".join(m.content for m in background.prompts[-1])
 
@@ -413,7 +416,7 @@ DOG = "制作人养了一只狗"
 
 def known(prompt: str) -> dict[str, int]:
     """The number of each memory the background model was shown as already remembered."""
-    section = prompt.split("# 已经记住的事")[1].split("# 制作人和")[0]
+    section = prompt.split("# 이미 기록한 기억")[1].split("# 프로듀서와 ")[0]
     numbered = (line.partition(". ") for line in section.splitlines())
     return {text: int(number) for number, _, text in numbered if number.isdigit()}
 
@@ -492,19 +495,16 @@ async def test_while_the_embedder_is_down_the_background_model_is_shown_the_late
     assert set(shown) == set(others[-memory.SHOWN_MEMORIES:])
 
 
-async def test_a_new_memory_supersedes_what_it_updates_whoever_it_was_told_to(
+async def test_a_new_memory_only_supersedes_memories_for_the_same_character(
     world: World, make_memories: MemoriesFactory
 ):
-    """Told to Mano they live in Osaka and to Kogane they moved to Tokyo, Mano hears of
-    Tokyo, not Osaka; Osaka is still listed, as superseded."""
-    memories = make_memories(memorized(OSAKA, DOG), superseding(TOKYO, OSAKA))
+    memories = make_memories(memorized(OSAKA, DOG), memorized(TOKYO))
     await tell(memories, world, await world.conversation("mano"), "我住在大阪，养了一只狗")
     await tell(memories, world, await world.conversation("kogane"), "我搬到东京了")
 
-    assert await listed(memories, world) == {TOKYO: None, DOG: None, OSAKA: TOKYO}
+    assert await listed(memories, world) == {TOKYO: None, DOG: None, OSAKA: None}
     section = await find(memories, world, await world.conversation("mano"), "你知道我住在哪吗？")
-    assert TOKYO in section and "听月岡恋鐘说" in line_of(section, TOKYO)
-    assert OSAKA not in section and DOG in section
+    assert TOKYO not in section and OSAKA in section and DOG in section
 
 
 async def test_one_memory_may_supersede_several(world: World, make_memories: MemoriesFactory):
@@ -560,7 +560,7 @@ async def test_a_superseded_memory_comes_back_when_what_superseded_it_is_deleted
 ):
     memories = make_memories(memorized(OSAKA), superseding(TOKYO, OSAKA))
     await tell(memories, world, await world.conversation("mano"), "我住在大阪")
-    await tell(memories, world, await world.conversation("kogane"), "我搬到东京了")
+    await tell(memories, world, await world.conversation("mano"), "我搬到东京了")
     tokyo = next(m for m in await memories.entries(world.producer) if m.text == TOKYO)
 
     assert await memories.delete(world.producer, tokyo.id)
@@ -650,5 +650,5 @@ async def test_memories_kept_before_superseding_all_hold(tmp_path: Path, world: 
     section = await find(memories, world, await world.conversation("kogane"), "你知道我家的猫吗？")
     await memories.aclose()
 
-    assert (cat.text, cat.superseded_by) == (CAT, None)
-    assert CAT in section
+    assert (cat.text, cat.superseded_by, cat.audience) == (CAT, None, "mano")
+    assert CAT not in section

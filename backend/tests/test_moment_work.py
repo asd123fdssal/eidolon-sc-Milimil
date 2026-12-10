@@ -44,7 +44,7 @@ SAVED = datetime(2026, 10, 19, 4, tzinfo=UTC)
 TUESDAY = datetime(2026, 10, 19, 15, 30, tzinfo=UTC)
 """00:30 on Tuesday, October 20, in Tokyo: the first tick of the day."""
 
-WORK = "# 今天做完的工作"
+WORK = "# 오늘 마친 일"
 
 
 @pytest.fixture
@@ -100,8 +100,8 @@ async def test_on_a_day_of_her_jobs_she_posts_of_them_all_after_the_last_is_done
     assert moment["posted_at"] == "2026-10-20T10:30:00+00:00"  # 19:30 in Tokyo
     told = context_of(llm.prompts[-1])
     assert f"{WORK}\n" in told
-    assert "- 晨跑：沿着河边慢跑一圈，顺便练呼吸。\n- 去咖啡馆：找一家安静的咖啡馆坐一坐。" in told
-    assert "# 日常的素材" not in told
+    assert "- 아침 조깅：강변을 가볍게 한 바퀴 달리며 호흡을 가다듬는다.\n- 카페 가기：조용한 카페를 찾아 잠시 쉬어 간다." in told
+    assert "# 일상 소재" not in told
     assert "- inokashira：" in told and "- kissa：" in told and "enoshima" not in told
 
 
@@ -125,7 +125,7 @@ async def test_the_places_she_is_given_are_of_the_kinds_her_jobs_take_her_to(
     assert WORK in told
     named = [id for id in ("inokashira", "kissa", "enoshima") if f"- {id}：" in told]
     assert named == given
-    assert ("这次没有候选，写 none。" in told) == (not given)
+    assert ("이번에는 후보가 없습니다. none을 쓰세요." in told) == (not given)
 
 
 async def test_at_work_still_as_her_time_comes_she_posts_after_it_past_midnight_of_her_day(
@@ -153,7 +153,7 @@ async def test_at_work_still_as_her_time_comes_she_posts_after_it_past_midnight_
     assert at_twelve == []
     assert [m["posted_at"] for m in at_midnight] == ["2026-10-20T15:00:00+00:00"]
     assert len(await timeline(client)) == 2
-    assert "- 去咖啡馆：" in context_of(llm.prompts[-2])
+    assert "- 카페 가기：" in context_of(llm.prompts[-2])
     assert WORK not in context_of(llm.prompts[-1])
 
 
@@ -171,4 +171,4 @@ async def test_with_schedules_off_she_posts_of_her_everyday(
 
     [moment] = await timeline(client)
     told = context_of(llm.prompts[-1])
-    assert WORK not in told and "# 日常的素材" in told
+    assert WORK not in told and "# 일상 소재" in told

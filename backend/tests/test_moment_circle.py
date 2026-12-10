@@ -55,7 +55,7 @@ HIORI_SHEET = """# 人设：風野灯織
 
 FACTS = """\
 # 人物关系
-## 制作人
+## 프로듀서
 真乃信赖制作人。
 ## 風野灯織
 同组合的伙伴，真乃叫她「灯織ちゃん」。
@@ -72,8 +72,8 @@ NOWHERE = [*POST, "<place>none</place>"]
 LIKED_AND_COMMENTED = [
     *NOWHERE,
     "<likes>hiori, 月岡恋鐘</likes>",
-    '<comment from="灯織"><ja>[softly] 真乃、気持ちよさそう</ja><zh>真乃，看起来好舒服</zh></comment>',
-    '<comment from="kogane"><ja>うちも行きたか～！</ja><zh>咱也想去～！</zh></comment>',
+    '<comment from="灯織"><ja>[softly] 真乃、気持ちよさそう</ja><zh>마노, 기분 좋아 보여</zh></comment>',
+    '<comment from="kogane"><ja>うちも行きたか～！</ja><zh>나도 가고 싶어~!</zh></comment>',
 ]
 
 
@@ -115,9 +115,9 @@ async def test_she_is_told_of_her_circle_what_her_facts_say_of_each_and_how_each
 
     posting = llm.prompts[-1]
     told = context_of(posting)
-    circle = section(told, "# 圈子成员")
-    assert told.index("# 圈子成员") < told.index("# 地点候选")
-    assert "挑 1 到 6 位来赞，0 到 3 位来评论" in circle
+    circle = section(told, "# 피드 참여자")
+    assert told.index("# 피드 참여자") < told.index("# 장소 후보")
+    assert "좋아요를 누를 사람은 1~6명, 댓글을 달 사람은 0~3명" in circle
     assert "## kogane：月岡恋鐘" in circle and "## hiori：風野灯織" in circle
     hiori = circle[circle.index("## hiori") :]
     assert "同组合的伙伴，真乃叫她「灯織ちゃん」。" in hiori
@@ -144,13 +144,13 @@ async def test_likes_and_comments_show_on_the_timeline_as_their_times_come(
 
     assert shown[:4] == [([], []), ([], []), (["hiori", "kogane"], []), (["hiori", "kogane"], [])]
     assert shown[4] == (["hiori", "kogane"], [
-        ("hiori", "真乃、気持ちよさそう", "真乃，看起来好舒服"),
-        ("kogane", "うちも行きたか～！", "咱也想去～！"),
+        ("hiori", "真乃、気持ちよさそう", "마노, 기분 좋아 보여"),
+        ("kogane", "うちも行きたか～！", "나도 가고 싶어~!"),
     ])
     assert degraded(settings.database_path) == [None]
 
 
-def comment(by: str, ja: str = "いいね", zh: str | None = "不错") -> str:
+def comment(by: str, ja: str = "いいね", zh: str | None = "좋네") -> str:
     subtitle = f"<zh>{zh}</zh>" if zh is not None else ""
     return f'<comment from="{by}"><ja>{ja}</ja>{subtitle}</comment>'
 
@@ -213,8 +213,8 @@ async def test_on_her_birthday_more_are_in_her_circle_and_may_comment(
     clock.now = seven + timedelta(minutes=15)
     [moment] = await timeline(client)
 
-    circle = section(context_of(llm.prompts[-1]), "# 圈子成员")
-    assert "挑 1 到 10 位来赞，0 到 6 位来评论" in circle
+    circle = section(context_of(llm.prompts[-1]), "# 피드 참여자")
+    assert "좋아요를 누를 사람은 1~10명, 댓글을 달 사람은 0~6명" in circle
     assert sorted(moment["likes"]) == sorted(everyone)
     assert len(moment["comments"]) == 6
     assert degraded(settings.database_path) == [{"comments_over": 1}]

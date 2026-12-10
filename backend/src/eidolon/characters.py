@@ -176,6 +176,8 @@ class Character:
     sheet_path: Path | None = None
     idol_id: int | None = None
     """Who she is in the original's Spine mirror (`idolId` in `spine_manifest.json`)."""
+    voicevox_speaker: int | None = None
+    """Local VOICEVOX style ID. None uses the server's default speaker."""
     default_outfit: str | None = None
     """The outfit her stand wears unless the user picks another, as `<category>/<enzaId>`:
     `stand/1030010010` is her everyday clothes on that card, `stand_costume/...` its stage
@@ -334,6 +336,9 @@ def _parse_character(
             f"角色 {label} 的 idol_id 应为原作的偶像编号（spine_manifest.json 的 idolId，正整数），"
             f"现在是 {idol_id!r}"
         )
+    voicevox_speaker = entry.get("voicevox_speaker")
+    if voicevox_speaker is not None and (type(voicevox_speaker) is not int or voicevox_speaker < 0):
+        raise CharacterConfigError(f"角色 {label} 的 voicevox_speaker 应为非负整数")
     default_outfit = entry.get("default_outfit")
     if default_outfit is not None and not (
         isinstance(default_outfit, str) and _OUTFIT.fullmatch(default_outfit)
@@ -348,6 +353,7 @@ def _parse_character(
         name=entry["name"],
         intro=entry["intro"],
         voice_id=entry["voice_id"],
+        voicevox_speaker=voicevox_speaker,
         sheet=sheet,
         avatar=avatar,
         color=entry["color"].lower(),

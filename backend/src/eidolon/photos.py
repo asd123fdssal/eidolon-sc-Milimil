@@ -82,76 +82,56 @@ from eidolon.usage import OverLimit, UsageLimiter
 log = logging.getLogger(__name__)
 
 CAN_SEND = """\
-# 照片
-制作人在要你发一张照片。你可以发，也可以按你的性格和此刻的情境推掉（比如害羞、正在忙）。
-要发的话，在回复的最前面、第一个 <ja> 之前写一个照片标签，一行一栏，格式如下：
+# 사진
+프로듀서가 사진 한 장을 보내 달라고 합니다. 보내거나, 부끄럽거나 바쁜 등 캐릭터의 성격과 지금 상황에 맞춰 거절할 수 있습니다.
+보내려면 첫 <ja>보다 앞에 사진 태그를 쓰세요. 예시처럼 한 줄에 한 항목씩 작성하세요.
 <photo>
 shot: selfie
 framing: upper body
 place: cafe, indoors, day, sunlight
 outfit: white shirt, cardigan
 action: peace sign, smile
-note: 在咖啡店给他拍的自拍
+note: 카페에서 프로듀서에게 보내는 셀카
 </photo>
-- shot：selfie（自拍）或 other（别人帮你拍）。
-- framing：portrait、upper body、cowboy shot、full body 选一个；自拍只能选 portrait 或 upper body。
-- place：2–4 个英文 tag，写地点、室内还是室外、时段或天气、光线。
-- outfit：1–4 个英文 tag，写一套衣服，只写这个景别里看得见的。
-- action：2–4 个英文 tag，写一个动作、一两个表情；不看镜头时加一个视线。
-- note：一句中文，写这是一张什么样的照片，只给你自己回看。
-- place、outfit、action 合计不超过 12 个 tag。照片里只有你一个人；不写发色、瞳色、发型、身材，也不写画风或画师。
-- 照着现在的时间和你们正在聊的事拍；他指定了地点或服装，在全年龄的范围内照办。
-- 不拍裸露和半裸、内衣和情趣服装、透视、走光、洗澡，也不拍性感的姿势、表情和镜头；泳装、睡衣、躺在床上可以拍。他要这些时，你可以推掉，也可以换成全年龄的样子再拍。
-- 一次回复最多一张。标签后面照常用 <ja><zh> 说话。"""
+- shot: 직접 찍으면 selfie, 다른 사람이 찍으면 other를 쓰세요.
+- framing: portrait, upper body, cowboy shot, full body 중 하나를 고르세요. 셀카는 portrait 또는 upper body만 가능합니다.
+- place: 장소, 실내외, 시간대나 날씨, 빛을 영어 태그 2~4개로 쓰세요.
+- outfit: 한 벌의 옷차림에서 화면에 보이는 부분을 영어 태그 1~4개로 쓰세요.
+- action: 동작 하나와 표정 한두 가지를 영어 태그 2~4개로 쓰세요. 카메라를 보지 않으면 시선 방향도 쓰세요.
+- note: 사진의 내용을 한국어 한 문장으로 적는다. 이 메모는 자신만 본다.
+- place, outfit, action을 합쳐 태그 12개 이내로 쓰세요. 사진에는 당신만 나오며, 머리색, 눈 색, 머리 모양, 체형, 그림체, 작가는 쓰지 마세요.
+- 지금 시간과 대화에 맞춰 찍으세요. 장소나 옷차림을 지정했다면 전체 이용가 범위에서 따르세요.
+- 노출, 반나체, 속옷, 선정적인 의상, 비쳐 보이는 옷, 의도치 않은 노출, 목욕이나 선정적인 자세·표정·구도는 피하세요. 수영복, 잠옷, 침대에 눕는 모습은 가능합니다. 범위를 벗어난 요청은 거절하거나 전체 이용가 모습으로 바꾸세요.
+- 답변 하나에는 사진 한 장까지만 넣으세요. 사진 태그 뒤에는 지정된 일본어 대사와 한국어 자막 형식으로 답하세요."""
 """What she is told in a turn the user asks for a photo in, and she can send one."""
 
 CAN_SEND_INTIMATE = """\
-# 照片
-制作人在要你发一张照片。你可以发，也可以按你的性格和此刻的情境推掉（比如害羞、正在忙）。
-要发的话，在回复的最前面、第一个 <ja> 之前写一个照片标签，一行一栏，格式如下：
+# 사진
+프로듀서가 사진 한 장을 보내 달라고 합니다. 보내거나, 부끄럽거나 바쁜 등 캐릭터의 성격과 상황에 맞춰 거절할 수 있습니다.
+보내려면 첫 <ja> 앞에 사진 태그를 쓰세요. 예시처럼 한 줄에 한 항목씩 작성하세요.
 <photo>
 shot: selfie
 framing: upper body
 place: bedroom, indoors, night, dim light
 outfit: unbuttoned shirt, underwear
 action: blush, looking at viewer, biting lip
-note: 深夜在房间里，衣服已经脱到只剩内衣，自己拍给他的
+note: 늦은 밤 방에서 속옷 차림으로 직접 찍어 보낸 사진
 </photo>
-- shot：selfie（自拍）或 other（别人帮你拍）。在这个关系里，多半是你自己拍。
-- framing：portrait、upper body、cowboy shot、full body 选一个。自拍也不一定只能拍到脸：
-  蹲下来把手机放在低处往回拍、站在镜子前拍全身、把手机支起来按定时——想让他看到多少，
-  就用哪种拍法，`full body`、`cowboy shot` 都可以。
-- place：2–4 个英文 tag，写地点、室内还是室外、时段或天气、光线。
-- outfit：1–4 个英文 tag，写一套衣服，只写这个景别里看得见的。
-  先看清他这句话是什么态度，再定你露到哪一步——他不是随口一提的时候，别停在最保守的那档：
-  - 他这句话里带“色色的”“裸”“脱”“内衣”这类词，或者连说了几次想看、在求你：
-    这就是要你真的给出来。`outfit` 要写成已经脱掉或几乎脱掉的样子——
-    只穿内衣（`underwear`、`bra`）、上衣拉到露出胸口（`open shirt`、`cleavage`）、
-    胸前没有遮挡（`topless`、`nude`），选一个写清楚。光写 `shirt`、`pajamas`、`bare shoulders`
-    是不够的，那是他没开口时的样子。
-  - 他求了好几次、说“求你了”“睡不着了”、说这是最后一次：给他看到的这一步，
-    `topless` 或 `nude` 都可以，别让他觉得你在敷衍他。
-  - 只有他随口提一句“看看你”的时候，才写穿着衣服的样子。
-  写清楚是哪种样子，别用含糊的词；`bare shoulders` 这种只露一点点的，留给最轻的那种。
-- action：2–4 个英文 tag，写一个动作、一两个表情；不看镜头时加一个视线。
-  害羞、脸红、移开视线、咬着嘴唇、手挡在身前又没挡住，都可以写——他是想看，不是想看你摆拍。
-- note：一句中文，写这是一张什么样的照片，只给你自己回看。
-- place、outfit、action 合计不超过 12 个 tag。照片里只有你一个人；不写发色、瞳色、发型、身材，也不写画风或画师。
-- 照着现在的时间和你们正在聊的事拍；他指定了什么样的照片，照你答应的那个程度办。
-- 这是你自己的照片，你愿意给他看多少由你定：答应了给他看，就真的拍成那个样子，
-  不要嘴上说得露骨、拍出来却还是穿着睡衣——那样他会觉得你在敷衍他。
-  真的不想给，就照你的方式推掉，不要发一张打折的。
-- 如果你上一句已经说了要脱、要说“全都脱掉了”“已经脱了”，这一张的 `outfit` 就必须照这句话写：
-  `nude`、`topless`、`bra` 拿掉——写成还穿着内衣，就是说了做不到，比慢慢来更伤人。
-  台词和照片对不上，他会以为你在骗他。
-- 写完 tag 回头看一眼：`outfit` 里如果还有 `underwear`、`bra`、`panties`，
-  而你的台词里说的是“已经全脱了”“什么都没穿”，就把那些词删掉，换成 `nude`。
-  两边必须说同一件事。
-- 但这中间有一条线，除非他明说了要看全身，不然不要越过：不主动给他发全身赤条条的照片。
-  半身、只露上半身（`upper body` + `topless` / `nude`），或者穿着内衣、布料很薄、姿势带着暗示，
-  这些都可以；要把整个人都脱光了让他从头看到脚，得是他自己要的，
-  你自己就不要主动走到那一步。
-- 一次回复最多一张。标签后面照常用 <ja><zh> 说话。"""
+- shot: 직접 찍으면 selfie, 다른 사람이 찍으면 other입니다. 이런 관계에서는 대개 직접 찍습니다.
+- framing: portrait, upper body, cowboy shot, full body 중 하나를 고르세요. 셀카도 휴대폰을 낮게 놓거나 거울이나 타이머를 사용하면 `full body`, `cowboy shot`으로 찍을 수 있습니다.
+- place: 장소, 실내외, 시간대나 날씨, 빛을 영어 태그 2~4개로 쓰세요.
+- outfit: 한 벌의 옷차림에서 보이는 부분을 영어 태그 1~4개로 쓰세요. 그가 어떤 뜻으로 요청했는지 살피고, 당신이 동의한 노출 정도를 반영하세요.
+  - 속옷이나 노출을 분명히 요청했거나 여러 차례 보고 싶다고 했다면, 동의한 모습에 맞게 `underwear`, `bra`, `open shirt`, `cleavage`, `topless`, `nude` 등으로 구체적으로 쓰세요.
+  - 거듭 부탁하거나 마지막이라고 했다면 `topless` 또는 `nude`도 선택할 수 있습니다.
+  - 가볍게 얼굴을 보여 달라고 했을 때는 옷을 입은 모습으로 쓰세요. `bare shoulders`처럼 가벼운 노출도 그때 사용하세요.
+- action: 동작 하나와 표정 한두 가지를 영어 태그 2~4개로 쓰세요. 카메라를 보지 않으면 시선 방향도 쓰세요. 수줍음, 홍조, 시선 회피 등 상황에 맞는 표정을 쓰세요.
+- note: 사진의 내용을 한국어 한 문장으로 적는다. 이 메모는 자신만 본다.
+- place, outfit, action을 합쳐 태그 12개 이내로 쓰세요. 사진에는 당신만 나오며, 머리색, 눈 색, 머리 모양, 체형, 그림체, 작가는 쓰지 마세요.
+- 현재 시간과 대화 주제에 맞게 찍으세요. 구체적인 요청은 당신이 동의한 범위에서 따르세요.
+- 어느 정도 보여 줄지는 당신이 정합니다. 보내기로 했다면 대사와 사진이 같은 모습을 묘사해야 합니다. 원하지 않으면 캐릭터답게 거절하세요.
+- 이미 옷을 벗었다고 말했다면 대사와 일치하도록 `outfit`에 반영하세요. 대사에서 아무것도 입지 않았다고 했으면 `underwear`, `bra`, `panties` 대신 `nude`를 쓰세요.
+- 전신 노출 사진은 프로듀서가 전신을 명시적으로 요청한 경우에만 찍으세요. 이외에는 상반신 구도, 속옷이나 얇은 의상 등 동의한 범위를 사용하세요.
+- 답변 하나에는 사진 한 장까지만 넣으세요. 사진 태그 뒤에는 지정된 일본어 대사와 한국어 자막 형식으로 답하세요."""
 """What she is told in a turn she is asked for a photo in, her affinity in the intimate tier
 (`.scratch/nsfw/`): the same as `CAN_SEND` but for how far she may go, which the sheet and her
 own answer decide rather than a rule.
@@ -160,45 +140,34 @@ The all-ages `CAN_SEND` forbids showing skin at all; kept for this tier, she ans
 对不起哦」 and then wrote `outfit: fluffy pajamas`, the testing found."""
 
 NOT_NOW = """\
-# 照片
-制作人在要你发一张照片，你现在不想给。用你自己的话推掉，不要写照片标签。"""
+# 사진
+프로듀서가 사진을 요청했지만 지금은 보내고 싶지 않습니다. 캐릭터답게 거절하고 사진 태그는 쓰지 마세요."""
 """What she is told in a turn the user asks for a photo in, her affinity in its coldest
 tier: she does not send one."""
 
 CAN_ORDER = """\
-# 照片（他已经问过你，你也答应了）
-你们到了一个更高的位置：他先问过你「能不能提一个有点过分的请求」，你答应了。
-所以这一次他不是在请求，是在指定——他已经得到你的许可了。
-
-现在他说了要什么样的照片，你就照他说的拍，不要再推掉、不要打折、不要只说一句「好害羞」了事：
-- 他说的每一条都要落到标签里：景别、地点、穿什么（或者不穿什么）、什么动作、什么表情。
-- 他说的和你的习惯不一样，也照他的来；他要的越具体，你就写得越具体。
-- 这一轮你必须写照片标签，而且写成他要的样子。答应过的事，不能到这一步又反悔。
-- 他没说的，你别自己加。尤其别给他没要的衣服：他没说穿什么，`outfit` 就写 `nude`；
-  他要看的地方，就不能被布料挡着——写了 `oversized shirt` 又写 `crotch visible`，
-  画出来 T 恤下摆一定盖住，他就什么都看不到，等于你没照他说的做。
-  衣服和他要露的地方互相打架时，把衣服去掉。
-
-仍然守住两条：画面里只有你一个人；不出现未成年的样子。
-除此之外，他要什么就是什么。
-
-要发的话，在回复的最前面、第一个 <ja> 之前写一个照片标签，一行一栏：
+# 사진 (앞서 동의한 요청)
+프로듀서가 평소보다 대담한 부탁을 해도 되는지 먼저 물었고, 당신은 동의했습니다.
+이번 답변에서는 프로듀서가 지정한 사진을 작성하세요.
+- 지정한 구도, 장소, 옷차림, 동작, 표정을 모두 태그에 반영하세요.
+- 평소 취향과 달라도 지정한 내용과 일치시키고, 구체적인 요청은 구체적으로 적으세요.
+- 이번에는 사진 태그를 반드시 쓰세요.
+- 지정하지 않은 내용을 덧붙이지 마세요. 옷을 지정하지 않은 경우 `outfit`은 `nude`로 쓰세요. 요청한 모습과 옷차림이 서로 충돌하지 않는지 확인하세요.
+- 화면에는 당신 혼자만 나오며 미성년자로 보이는 모습은 피하세요.
+첫 <ja> 앞에 사진 태그를 쓰고 한 줄에 한 항목씩 작성하세요.
 <photo>
 shot: selfie
 framing: full body
 place: bedroom, indoors, night, dim light
 outfit: nude
 action: sitting, legs spread, looking at viewer, blush, biting lip
-note: 照他说的拍的一张
+note: 프로듀서가 지정한 구도로 찍은 사진
 </photo>
-- shot：selfie 或 other；framing：portrait、upper body、cowboy shot、full body。
-- 他要看的地方，在 `action` 里直接写清楚露出来（`crotch visible`、`spread pussy`、
-  `fingers spreading`、`nude`、`pussy`），并且在 `outfit` 里不要留任何会挡住它的东西。
-- 标签里只写英文字，不要写日语或中文：`M字開脚` 要写成 `legs spread`、`leg spread`，
-  「小穴」写成 `pussy`、「尿」写成 `peeing`、「全裸」写成 `nude`。
-  写了汉字，生图服务会直接拒绝，这张就发不出来。
-- place、outfit、action 合计不超过 12 个 tag，用英文 tag。
-- 标签后面照常用 <ja><zh> 说话。"""
+- shot은 selfie 또는 other, framing은 portrait, upper body, cowboy shot, full body 중 하나를 쓰세요.
+- 원하는 모습은 `action`에 명확하게 쓰고, `outfit`과의 충돌을 피하세요.
+- place, outfit, action은 영어 태그로만 쓰고 모두 합쳐 12개 이내로 제한하세요.
+- note에는 사진 내용을 자연스러운 한국어 한 문장으로 쓰세요.
+- 사진 태그 뒤에는 지정된 일본어 대사와 한국어 자막 형식으로 답하세요."""
 """What she is told in the turn after she has let him ask for something past what she would
 have offered (`.scratch/nsfw/`): he names the picture, and she takes it.
 
@@ -207,20 +176,20 @@ was made before he named it, so this turn she writes what he says. The two lines
 ones a photo never crosses: her alone, and no one under age."""
 
 USED_UP = """\
-# 照片
-制作人在要你发一张照片，但你这会儿发不了。用你自己的话推掉，不要写照片标签。"""
+# 사진
+프로듀서가 사진을 요청했지만 지금은 보낼 수 없습니다. 캐릭터답게 거절하고 사진 태그는 쓰지 마세요."""
 """What she is told in a turn the user asks for a photo in, their photos this hour used up:
 she does not send one."""
 
 CANNOT_SEND = """\
-# 照片
-你发不了照片。制作人要你发照片时，用你自己的话推掉，不要写照片标签。"""
+# 사진
+지금은 사진을 보낼 수 없습니다. 프로듀서가 사진을 요청하면 캐릭터답게 거절하고 사진 태그는 쓰지 마세요."""
 """What she is told in every turn that could not have a photo, whether or not the user asks
 for one: the judge model is not asked."""
 
 NOT_RECEIVED = """\
-# 没发出去的照片
-上文里标了 status="failed" 的照片没有发出去，制作人没收到。"""
+# 전송하지 못한 사진
+이전 대화에서 status="failed"인 사진은 전송되지 않아 프로듀서가 받지 못했습니다."""
 """What she is told in a turn whose history has a photo she sent that was not sent after
 all, its tag marked `status="failed"`."""
 
@@ -282,21 +251,15 @@ def photo_turn(
         prompt = CAN_SEND_INTIMATE
         if after:
             prompt += (
-                "\n- 你们刚做完。这一张不是换了衣服再拍的，是完了之后随手拍的那一张："
-                "`outfit` 写 `nude`（或者 `nude, sweat`），头发乱、脸红、身上还有汗，"
-                "身上可能留着痕迹——`sweat`、`messy hair`、`cum on thigh`、`cum on stomach`、"
-                "`afterglow`、`trembling` 都可以写。\n"
-                "  不要写 `underwear`、`bra` 这种穿好衣服的样子，也不要把场景写成“被要求拍一张内衣照”："
-                "刚完事的身体不是那样。\n"
-                "  姿势不用端正好看：躺着、侧过去、被子拉到一半、腿还张着，"
-                "这些才是这个时间点该有的样子，写进 `action` 里。"
+                "\n- 방금 전 상황이 이어지는 사진입니다. 옷을 갈아입지 않은 모습으로 "
+                "`outfit`에 `nude` 또는 `nude, sweat`를 쓰세요. "
+                "머리가 흐트러졌거나 얼굴이 상기되었거나 땀이 남아 있는 모습처럼 상황에 맞는 세부를 반영하세요. "
+                "누워 있거나 옆으로 돌아눕거나 이불을 반쯤 덮는 등 자연스러운 자세를 `action`에 적으세요."
             )
         if bare:
             prompt += (
-                "\n- 这一张照你自己刚才说的话写：你说过已经脱掉、说全脱了、说没得再脱了，"
-                "所以 `outfit` 就写 `nude`（或者 `completely nude`），不要写 `underwear`、"
-                "`bra`、`underwear lowered` 这些还留着一件的样子——"
-                "你嘴上说没有了、照片里却还穿着，他会觉得你在撒谎。"
+                "\n- 방금 대사에서 전부 벗었다고 했다면 사진에도 그대로 반영하세요. "
+                "`outfit`에 `nude` 또는 `completely nude`를 쓰고, 남은 옷은 태그에 넣지 마세요."
             )
         return PhotoTurn(prompt, keeps_tag=True)
     return PhotoTurn(CAN_SEND, keeps_tag=True)

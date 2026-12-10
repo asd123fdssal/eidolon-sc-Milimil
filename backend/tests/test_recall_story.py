@@ -19,12 +19,11 @@ from tests.stories import corpus_in
 from tests.test_text_turn import send_turn, start_conversation
 
 PARK_LINE = "公園で鳩と一緒に歌っていました"
-ANSWER = ["<ja>公園でピーちゃんたちと歌ってたんです</ja><zh>我在公园和小皮它们唱歌</zh>"]
-# Copied, not imported: the wording was verified against the real chat model (ticket 16),
-# so an unverified rewording should fail here.
+ANSWER = ["<ja>公園でピーちゃんたちと歌ってたんです</ja><zh>공원에서 삐짱과 친구들과 노래했어요</zh>"]
+# Keep the wording explicit to check what the model sees at the last tool round.
 LAST_ROUND_NOTE = (
-    "（这一轮不能再调用任何工具了，请现在就回答制作人。上面想起来的内容如果答不上他的问题，"
-    "就像一时记不清那样自然地说，不要提到查找、工具、记录或剧情库。）"
+    "(이번 턴에는 도구를 더 쓰지 말고 프로듀서에게 답하세요. 위 내용으로 답하기 어렵다면 "
+    "기억이 잘 나지 않는다고 자연스럽게 말하세요. 검색, 도구, 기록이나 에피소드 자료는 언급하지 마세요.)"
 )
 
 
@@ -101,7 +100,7 @@ async def test_what_the_model_thought_goes_back_with_its_calls_within_the_turn_a
     make_client: ClientFactory, embedder: FakeEmbedder
 ):
     thought = Reasoning({"reasoning_content": "制作人问的是公园那次"})
-    llm = FakeLLM([thought, "<ja>えっと</ja><zh>嗯</zh>", recall("公園")], ANSWER, ANSWER)
+    llm = FakeLLM([thought, "<ja>えっと</ja><zh>음</zh>", recall("公園")], ANSWER, ANSWER)
     client = make_client(
         llm, retrieval_judge=FakeJudge(answer="nothing"), embedder=embedder, reranker=FakeReranker(PARK_LINE)
     )
@@ -112,9 +111,9 @@ async def test_what_the_model_thought_goes_back_with_its_calls_within_the_turn_a
 
     call = llm.prompts[1][-2]
     assert (call.content, call.tool_calls, call.reasoning) == (
-        "<ja>えっと</ja><zh>嗯</zh>", (recall("公園"),), (thought,)
+        "<ja>えっと</ja><zh>음</zh>", (recall("公園"),), (thought,)
     )
-    assert events[-1]["message"]["segments"][0] == {"ja": "えっと", "zh": "嗯"}
+    assert events[-1]["message"]["segments"][0] == {"ja": "えっと", "zh": "음"}
     # The next turn reads the conversation as recorded, which has her words alone.
     assert not any(m.reasoning for m in llm.prompts[-1])
     messages = (await client.get(f"/api/conversations/{conversation_id}/messages")).text
@@ -134,7 +133,7 @@ async def test_a_character_only_recalls_episodes_she_is_cast_in(
     assert not any(PARK_LINE in doc for _, docs in reranker.calls for doc in docs)
     [result] = tool_results(llm.prompts[-1])
     assert PARK_LINE not in result
-    assert "没有想起" in result
+    assert "찾지 못했습니다" in result
 
 
 async def test_the_tool_is_not_offered_without_retrieval(make_client: ClientFactory):
@@ -150,7 +149,7 @@ async def test_the_tool_is_not_offered_without_retrieval(make_client: ClientFact
 async def test_what_she_says_before_calling_the_tool_is_part_of_the_reply(
     make_client: ClientFactory, embedder: FakeEmbedder
 ):
-    llm = FakeLLM(["<ja>えっと……</ja><zh>嗯……</zh>", recall("公園")], ANSWER)
+    llm = FakeLLM(["<ja>えっと……</ja><zh>음…</zh>", recall("公園")], ANSWER)
     client = make_client(
         llm, retrieval_judge=FakeJudge(answer="nothing"), embedder=embedder, reranker=FakeReranker(PARK_LINE)
     )
@@ -158,10 +157,10 @@ async def test_what_she_says_before_calling_the_tool_is_part_of_the_reply(
 
     events = await send_turn(client, conversation_id, "公园那次呢？")
 
-    assert llm.prompts[1][-2].content == "<ja>えっと……</ja><zh>嗯……</zh>"
+    assert llm.prompts[1][-2].content == "<ja>えっと……</ja><zh>음…</zh>"
     assert events[-1]["message"]["segments"] == [
-        {"ja": "えっと……", "zh": "嗯……"},
-        {"ja": "公園でピーちゃんたちと歌ってたんです", "zh": "我在公园和小皮它们唱歌"},
+        {"ja": "えっと……", "zh": "음…"},
+        {"ja": "公園でピーちゃんたちと歌ってたんです", "zh": "공원에서 삐짱과 친구들과 노래했어요"},
     ]
 
 
@@ -210,7 +209,7 @@ async def test_a_failed_or_malformed_call_is_answered_and_the_turn_goes_on(
     malformed, unknown, failed = tool_results(llm.prompts[-1])
     assert "query" in malformed
     assert "take_selfie" in unknown
-    assert "暂时想不起来" in failed
+    assert "지금은 관련 에피소드를 찾을 수 없습니다" in failed
     assert events[-1]["type"] == "done"
     # Every result of the last round says no more tools are coming, the failed ones too.
     assert all(r.endswith(LAST_ROUND_NOTE) for r in (malformed, unknown, failed))
@@ -229,13 +228,13 @@ async def test_the_note_is_never_recorded_or_seen_again_in_later_turns(
     await send_turn(client, conversation_id, "后来呢？")
 
     assert events[-1]["message"]["segments"] == [
-        {"ja": "公園でピーちゃんたちと歌ってたんです", "zh": "我在公园和小皮它们唱歌"}
+        {"ja": "公園でピーちゃんたちと歌ってたんです", "zh": "공원에서 삐짱과 친구들과 노래했어요"}
     ]
     # The later turn, without tool calls, asks the model once, with no note.
     assert len(llm.prompts) == 3
     assert not any(LAST_ROUND_NOTE in m.content for m in llm.prompts[-1])
     messages = (await client.get(f"/api/conversations/{conversation_id}/messages")).text
-    assert "不能再调用任何工具" not in messages
+    assert "도구를 더 쓰지 말고" not in messages
 
 
 async def test_with_more_tool_rounds_only_the_last_results_carry_the_note(
@@ -272,13 +271,13 @@ async def test_when_jev_sees_a_recall_question_the_episode_is_recalled_before_th
     assert llm.tools == [[RECALL_STORY_TOOL]]
     assert llm.forbidden == [True]
     system = system_of(prompt)
-    assert "# 回顾剧情：那次在公园唱歌是怎么回事？" in system
+    assert "# 에피소드 회상: 那次在公园唱歌是怎么回事？" in system
     assert "培育剧情 / W.I.N.G.編 /「公園の歌声」" in system
     assert f"真乃：{PARK_LINE}" in system
     # Recalling takes the place of the turn's general retrieval.
-    assert "# 回忆与资料" not in system
+    assert "# 회상과 자료" not in system
     assert [query for query, _ in reranker.calls] == ["那次在公园唱歌是怎么回事？"]
-    assert "（W.I.N.G.編中你出场的剧情依次是：" in system and "「決勝後コミュ」" in system
+    assert "(W.I.N.G.編에서 당신이 등장하는 에피소드 순서: " in system and "「決勝後コミュ」" in system
     # Embedded once, as the turn began, for recalling and writing down alike.
     assert embedder.queries == ["那次在公园唱歌是怎么回事？"]
     assert events[-1]["type"] == "done"
@@ -304,15 +303,15 @@ async def test_with_the_reranker_down_the_nearest_episode_is_recalled(
 
     assert events[-1]["type"] == "done"
     assert len(reranker.calls) == 2  # each asked, each failing
-    for recalled in [judged[judged.index("# 回顾剧情") :], called]:
+    for recalled in [judged[judged.index("# 에피소드 회상") :], called]:
         assert recalled.count("\n## ") == 1  # the nearest episode alone
         assert "培育剧情 / W.I.N.G.編 /「公園の歌声」" in recalled
-        assert "（W.I.N.G.編中你出场的剧情依次是：" in recalled and "「決勝後コミュ」" in recalled
+        assert "(W.I.N.G.編에서 당신이 등장하는 에피소드 순서: " in recalled and "「決勝後コミュ」" in recalled
         assert f"真乃：{PARK_LINE}" in recalled
 
 
-PARK_REPLY = ["<ja>[happy] 公園で鳩さんと歌った日ですね</ja><zh>[happily] 是和鸽子一起在公园唱歌的那天吧</zh>"]
-AFTER_PARK = "是和鸽子一起在公园唱歌的那天吧\n那次后来怎么样了？"
+PARK_REPLY = ["<ja>[happy] 公園で鳩さんと歌った日ですね</ja><zh>[happily] 공원에서 비둘기들과 노래한 날이군요</zh>"]
+AFTER_PARK = "공원에서 비둘기들과 노래한 날이군요\n那次后来怎么样了？"
 
 
 async def test_a_recall_question_after_her_reply_is_recalled_with_both(
@@ -333,7 +332,7 @@ async def test_a_recall_question_after_her_reply_is_recalled_with_both(
     assert "那次后来怎么样了？" not in embedder.queries
     system = context_of(llm.prompts[-1])
     # She is reminded of what the user asked; her reply is right there in the conversation.
-    assert "# 回顾剧情：那次后来怎么样了？\n" in system
+    assert "# 에피소드 회상: 那次后来怎么样了？\n" in system
     assert f"真乃：{PARK_LINE}" in system
 
 
@@ -370,4 +369,4 @@ async def test_a_recall_question_about_someone_elses_episode_recalls_nothing(
 
     system = system_of(llm.prompts[0])
     assert PARK_LINE not in system
-    assert "没有想起" in system
+    assert "찾지 못했습니다" in system

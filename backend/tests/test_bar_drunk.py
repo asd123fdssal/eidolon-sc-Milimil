@@ -32,7 +32,7 @@ from tests.test_bar_visit import (
     serve,
 )
 
-DRUNK_FROM_HERE = "从这一段起你醉了"
+DRUNK_FROM_HERE = "반응을 마친 다음부터는 취한 상태야"
 """What a call is told where she is drunk after her reaction."""
 
 
@@ -88,10 +88,10 @@ async def test_she_is_drunk_once_she_has_had_as_much_as_she_holds(
     assert kinds(served[1])[-1] == "done"  # a drink before the three planned
     assert len(llm.prompts) == 3
     last = asked(llm)
-    assert DRUNK_FROM_HERE in last and "告别" in last
-    assert "判定：上对了" in last  # as much Karmotrine as she likes in it, it is what she asked
-    assert "点单卡" not in last
-    assert "你今晚没有喝醉" not in last
+    assert DRUNK_FROM_HERE in last and "작별 인사" in last
+    assert "판정: 주문에 맞음" in last  # as much Karmotrine as she likes in it, it is what she asked
+    assert "주문 카드" not in last
+    assert "오늘 밤 너는 취하지 않았어" not in last
     for evented in (came, *served):
         assert all("drunk" not in json.dumps(e) and "醉" not in json.dumps(e) for e in evented), evented
     [row] = visit_rows(settings.database_path)
@@ -147,8 +147,8 @@ async def test_each_glass_counts_as_served_and_she_remembers_being_drunk(
     assert DRUNK_FROM_HERE not in asked_after_mulan_tea
     assert kinds(beer)[-1] == "done"
     assert DRUNK_FROM_HERE in asked_after_beer  # the last she was to have, and drunk on it
-    assert "你今晚喝醉了" in asked_after_beer
+    assert "오늘 밤 너는 취했어" in asked_after_beer
     [row] = visit_rows(settings.database_path)
     assert row["drunk"] == 1
-    assert "上次喝醉了" in remembered(llm.prompts[-1])
-    assert "不会因此只点不含酒精的" in remembered(llm.prompts[-1])
+    assert "지난번에는 취했어" in remembered(llm.prompts[-1])
+    assert "그 일 때문에 무알코올 음료만 주문하지는 않아" in remembered(llm.prompts[-1])

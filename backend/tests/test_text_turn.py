@@ -98,8 +98,8 @@ async def leave_turn(
     return events
 
 
-async def test_reply_streams_japanese_and_chinese_subtitle(make_client: ClientFactory):
-    llm = FakeLLM(["<ja>こんにちは、プロデューサーさん！</ja><zh>你好，制作人！</zh>"])
+async def test_reply_streams_japanese_and_korean_subtitle(make_client: ClientFactory):
+    llm = FakeLLM(["<ja>こんにちは、プロデューサーさん！</ja><ko>안녕하세요, 프로듀서님!</ko>"])
     client = make_client(llm)
     conversation_id = await start_conversation(client)
 
@@ -109,7 +109,7 @@ async def test_reply_streams_japanese_and_chinese_subtitle(make_client: ClientFa
     done = events[-1]
     assert done["type"] == "done"
     assert done["message"]["ja"] == "こんにちは、プロデューサーさん！"
-    assert done["message"]["zh"] == "你好，制作人！"
+    assert done["message"]["zh"] == "안녕하세요, 프로듀서님!"
 
 
 def deltas(events: list[dict], lang: str) -> list[tuple[int, str]]:
@@ -120,8 +120,8 @@ async def test_reply_is_streamed_segment_by_segment_even_when_tags_are_split(
     make_client: ClientFactory,
 ):
     llm = FakeLLM(
-        ["<j", "a>ほわっ、", "プロデューサーさん", "！</", "ja><zh>哇，制作人！", "</zh>\n",
-         "<ja>今日は</ja><", "zh>今天</zh>"]
+        ["<j", "a>ほわっ、", "プロデューサーさん", "！</", "ja><ko>와, 프로듀서님!", "</ko>\n",
+         "<ja>今日は</ja><", "ko>오늘은</ko>"]
     )
     client = make_client(llm)
     conversation_id = await start_conversation(client)
@@ -129,9 +129,9 @@ async def test_reply_is_streamed_segment_by_segment_even_when_tags_are_split(
     events = await send_turn(client, conversation_id, "こんにちは")
 
     assert deltas(events, "ja") == [(0, "ほわっ、"), (0, "プロデューサーさん"), (0, "！"), (1, "今日は")]
-    assert deltas(events, "zh") == [(0, "哇，制作人！"), (1, "今天")]
+    assert deltas(events, "zh") == [(0, "와, 프로듀서님!"), (1, "오늘은")]
     assert events[-1]["message"]["ja"] == "ほわっ、プロデューサーさん！今日は"
-    assert events[-1]["message"]["zh"] == "哇，制作人！今天"
+    assert events[-1]["message"]["zh"] == "와, 프로듀서님!오늘은"
 
 
 async def test_reply_that_ignores_the_format_is_kept_as_japanese(make_client: ClientFactory):
@@ -141,14 +141,14 @@ async def test_reply_that_ignores_the_format_is_kept_as_japanese(make_client: Cl
     events = await send_turn(client, conversation_id, "谢谢")
 
     assert events[-1]["message"]["ja"] == "えっと、ありがとうございますっ"
-    assert events[-1]["message"]["zh"] == ""
+    assert events[-1]["message"]["zh"] == "한국어 자막을 표시할 수 없어요."
 
 
 async def test_both_sides_of_a_turn_are_kept_in_the_conversation_record(
     make_client: ClientFactory,
 ):
     client = make_client(
-        FakeLLM(["<ja>おはようございます！</ja><zh>早上好！</zh><ja>ほわっ</ja><zh>哇</zh>"])
+        FakeLLM(["<ja>おはようございます！</ja><ko>좋은 아침이에요!</ko><ja>ほわっ</ja><ko>와</ko>"])
     )
     conversation_id = await start_conversation(client)
     await send_turn(client, conversation_id, "早上好")
@@ -160,11 +160,11 @@ async def test_both_sides_of_a_turn_are_kept_in_the_conversation_record(
     assert [c["id"] for c in listed] == [conversation_id]
     assert [(m["role"], m["text"], m["ja"], m["zh"]) for m in messages] == [
         ("user", "早上好", None, None),
-        ("character", None, "おはようございます！ほわっ", "早上好！哇"),
+        ("character", None, "おはようございます！ほわっ", "좋은 아침이에요!와"),
     ]
     assert messages[1]["segments"] == [
-        {"ja": "おはようございます！", "zh": "早上好！"},
-        {"ja": "ほわっ", "zh": "哇"},
+        {"ja": "おはようございます！", "zh": "좋은 아침이에요!"},
+        {"ja": "ほわっ", "zh": "와"},
     ]
 
 
@@ -172,8 +172,8 @@ async def test_prompt_carries_the_character_sheet_and_the_conversation_so_far(
     make_client: ClientFactory,
 ):
     llm = FakeLLM(
-        ["<ja>ピーちゃんです！</ja><zh>是小皮！</zh>"],
-        ["<ja>はいっ</ja><zh>嗯！</zh>"],
+        ["<ja>ピーちゃんです！</ja><ko>삐짱이에요!</ko>"],
+        ["<ja>はいっ</ja><ko>네!</ko>"],
     )
     client = make_client(llm)
     conversation_id = await start_conversation(client)
@@ -183,22 +183,23 @@ async def test_prompt_carries_the_character_sheet_and_the_conversation_so_far(
 
     # Without a world setting, the part every user's turns with her share is her sheet, her
     # birthday and how she is to format her reply.
+    korean_format = FORMAT_INSTRUCTIONS.replace("<zh>", "<ko>").replace("</zh>", "</ko>")
     assert llm.prompts[1][0] == ChatMessage(
-        "system", f"{MANO_SHEET}\n\n你的生日是4月25日。\n\n{FORMAT_INSTRUCTIONS}",
+        "system", f"{MANO_SHEET}\n\n당신의 생일은 4월 25일입니다.\n\n{korean_format}",
         cache_breakpoint=True,
     )
     system = system_of(llm.prompts[1])
     assert "櫻木真乃" in system
-    assert "<ja>" in system and "<zh>" in system
+    assert "<ja>" in system and "<ko>" in system
     assert [(m.role, m.content) for m in llm.prompts[1] if m.role != "system"] == [
         ("user", "这只鸽子叫什么？"),
-        ("assistant", "<ja>ピーちゃんです！</ja><zh>是小皮！</zh>"),
+        ("assistant", "<ja>ピーちゃんです！</ja><zh>삐짱이에요!</zh>"),
         ("user", "好可爱"),
     ]
 
 
 async def test_conversations_are_kept_apart(make_client: ClientFactory):
-    llm = FakeLLM(["<ja>一</ja><zh>一</zh>"], ["<ja>二</ja><zh>二</zh>"])
+    llm = FakeLLM(["<ja>一</ja><ko>하나</ko>"], ["<ja>二</ja><ko>둘</ko>"])
     client = make_client(llm)
     first = await start_conversation(client)
     second = await start_conversation(client)
@@ -225,9 +226,9 @@ async def test_unknown_character_or_conversation_is_rejected(make_client: Client
 async def test_reply_cut_off_inside_a_closing_tag_keeps_only_the_text(
     make_client: ClientFactory,
 ):
-    client = make_client(FakeLLM(["<ja>はいっ</ja><zh>好的</z"]))
+    client = make_client(FakeLLM(["<ja>はいっ</ja><ko>네</k"]))
     conversation_id = await start_conversation(client)
 
     events = await send_turn(client, conversation_id, "好吗")
 
-    assert events[-1]["message"]["segments"] == [{"ja": "はいっ", "zh": "好的"}]
+    assert events[-1]["message"]["segments"] == [{"ja": "はいっ", "zh": "네"}]

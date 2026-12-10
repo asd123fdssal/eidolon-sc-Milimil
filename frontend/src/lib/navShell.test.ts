@@ -128,6 +128,7 @@ describe("导航栏和 dock 的当前项", () => {
   it.each([
     ["/conversation/mano", "conversations"],
     ["/moments", "moments"],
+    ["/play/promises", "play"],
     ["/settings", "settings"],
     ["/settings/own-keys", "settings"],
     ["/play", "play"],
@@ -143,7 +144,7 @@ describe("导航栏和 dock 的当前项", () => {
 });
 
 describe("导航栏和 dock 上有哪几项", () => {
-  it("朋友圈开着时四项：对话、朋友圈、玩法、设置", () => {
+  it("朋友圈开着时显示对话、朋友圈、玩法、设置", () => {
     expect(navItems(true)).toEqual(["conversations", "moments", "play", "settings"]);
   });
 

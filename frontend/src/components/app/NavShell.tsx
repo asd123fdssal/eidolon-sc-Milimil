@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 
 import { NavDock, NavRail } from "@/components/app/AppNav";
+import { NotificationMenu } from "@/components/app/NotificationMenu";
 import { CallBar } from "@/components/conversations/CallBar";
 import { LiveCallLayer } from "@/components/conversations/CallLayer";
 import { useDirectory, useWide } from "@/components/conversations/ConversationDirectory";
@@ -55,6 +56,11 @@ export function NavShell({ children }: { children: ReactNode }) {
               newPhoto={snapshot.newPhoto}
               onExpand={() => held.expand()}
             />
+          </div>
+        )}
+        {isNavShown && !isLayerOpen && (
+          <div className="flex shrink-0 justify-end border-b bg-background px-4">
+            <NotificationMenu />
           </div>
         )}
         <div className="relative min-h-0 flex-1">

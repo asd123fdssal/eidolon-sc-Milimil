@@ -24,11 +24,11 @@ def answered(requests: list[dict], answers: dict) -> ModelEmotionJudge:
 
 
 # Keys in no fixed order, as Jev sends them.
-EMOTION = {"type": "choice", "choice": "害羞", "confidence": 0.47, "probabilities": {
-    "生气": 0, "难过": 0, "平静": 0, "开心": 0.45, "害羞": 0.54, "惊讶": 0.01, "思考": 0,
+EMOTION = {"type": "choice", "choice": "수줍음", "confidence": 0.47, "probabilities": {
+    "화남": 0, "슬픔": 0, "평온": 0, "기쁨": 0.45, "수줍음": 0.54, "놀람": 0.01, "생각 중": 0,
 }}
-NOD = {"type": "choice", "choice": "都不是", "confidence": 0.8, "probabilities": {
-    "否定": 0.02, "都不是": 0.9, "同意": 0.08,
+NOD = {"type": "choice", "choice": "해당 없음", "confidence": 0.8, "probabilities": {
+    "부정": 0.02, "해당 없음": 0.9, "동의": 0.08,
 }}
 
 
@@ -41,16 +41,16 @@ async def test_jev_is_asked_both_questions_of_the_segment_at_once():
     assert request["url"] == "http://jev.test/api/v1/systemone"
     assert request["auth"] == "Bearer jev-key"
     assert request["state"] == {
-        "角色": "櫻木真乃",
-        "制作人这句话": "你今天很可爱",
-        "这条回复前面几段": ["[shyly]ほわっ……（哇……）"],
-        "这一段台词": "ありがとうございます！",
-        "这一段的中文字幕": "谢谢！",
+        "캐릭터": "櫻木真乃",
+        "프로듀서의 말": "你今天很可爱",
+        "같은 답변의 앞선 대사": ["[shyly]ほわっ…… (哇……)"],
+        "현재 대사": "ありがとうございます！",
+        "현재 한국어 자막": "谢谢！",
     }
     emotion, nod = request["questions"]["emotion"], request["questions"]["nod"]
     assert emotion["type"] == nod["type"] == "choice"
-    assert set(emotion["criteria"]) == {"平静", "开心", "害羞", "惊讶", "难过", "生气", "思考"}
-    assert set(nod["criteria"]) == {"同意", "否定", "都不是"}
+    assert set(emotion["criteria"]) == {"평온", "기쁨", "수줍음", "놀람", "슬픔", "화남", "생각 중"}
+    assert set(nod["criteria"]) == {"동의", "부정", "해당 없음"}
 
 
 async def test_the_first_segment_has_none_before_it():
@@ -59,7 +59,7 @@ async def test_the_first_segment_has_none_before_it():
 
     await answered(requests, {"emotion": EMOTION, "nod": NOD}).judge_emotion(first)
 
-    assert requests[0]["state"]["这条回复前面几段"] == "（这是回复的第一段）"
+    assert requests[0]["state"]["같은 답변의 앞선 대사"] == "(답변의 첫 문단입니다.)"
 
 
 async def test_jevs_answers_are_read_by_option_name():

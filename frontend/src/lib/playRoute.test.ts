@@ -14,6 +14,7 @@ describe("the play page's addresses", () => {
     expect(playSubpage("/play/achievements")).toBe("achievements");
     expect(playSubpage("/play/tasks")).toBeNull();
     expect(playSubpage("/play/calendar")).toBe("calendar");
+    expect(playSubpage("/play/promises")).toBe("promises");
     expect(playSubpage("/play/cycles")).toBe("cycles");
     expect(playSubpage("/play")).toBeNull();
     expect(playSubpage("/play/xxx")).toBeNull();
@@ -36,6 +37,10 @@ describe("old and unknown play addresses", () => {
     expect(playRedirect("/play/tasks?x=1")).toBe("/play/achievements?x=1");
   });
 
+  it("takes old promise links to the play subpage", () => {
+    expect(playRedirect("/promises")).toBe("/play/promises");
+  });
+
   it("sends a subpage we do not know to the first level", () => {
     expect(playRedirect("/play/xxx")).toBe("/play");
     expect(playRedirect("/play/gifts/more")).toBe("/play");
@@ -47,6 +52,7 @@ describe("old and unknown play addresses", () => {
     expect(playRedirect("/play/gifts?to=mano")).toBeNull();
     expect(playRedirect("/play/achievements")).toBeNull();
     expect(playRedirect("/play/calendar")).toBeNull();
+    expect(playRedirect("/play/promises")).toBeNull();
     expect(playRedirect("/play/cycles?who=mano")).toBeNull();
     expect(playRedirect("/gifts/cake")).toBeNull();
     expect(playRedirect("/conversations")).toBeNull();

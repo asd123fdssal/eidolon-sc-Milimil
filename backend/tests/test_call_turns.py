@@ -71,7 +71,7 @@ from tests.test_affinity_turns import value
 from tests.test_text_turn import start_conversation
 
 NOW = datetime(2026, 9, 25, 12, 30, tzinfo=UTC)
-MANO_REPLY = ["<ja>ほわっ、", "おはようございます！</ja><zh>哇，早上好！</zh><ja>今日も</ja><zh>今天也</zh>"]
+MANO_REPLY = ["<ja>ほわっ、", "おはようございます！</ja><zh>와, 좋은 아침이에요!</zh><ja>今日も</ja><zh>오늘도</zh>"]
 
 
 class CallUnderTest:
@@ -412,7 +412,7 @@ async def test_blank_input_is_ignored(mano_call: CallUnderTest):
     assert await mano_call.record() == []
 
 
-INTERRUPTED_REPLY = ["<ja>ほわっ</ja><zh>哇</zh>", "<ja>今日", HANG]
+INTERRUPTED_REPLY = ["<ja>ほわっ</ja><zh>와</zh>", "<ja>今日", HANG]
 """A reply with one complete segment, then half of the next, then nothing, ever."""
 INTERRUPTIBLE = [SleepFrame(0.1), BotStartedSpeakingFrame(), SleepFrame(0.3)]
 """The character starts speaking, and goes on until the second segment is started."""
@@ -433,9 +433,9 @@ async def test_an_interruption_stops_the_reply_which_is_recorded_with_its_comple
 
     assert spoken_text == ["ほわっ", "今日"]
     assert kinds(messages) == ["user", "done", "ended"]  # it counts as a turn
-    assert (messages[-2]["message"]["ja"], messages[-2]["message"]["zh"]) == ("ほわっ", "哇")
+    assert (messages[-2]["message"]["ja"], messages[-2]["message"]["zh"]) == ("ほわっ", "와")
     assert await mano_call.record() == [
-        ("user", "早上好", None, None), ("character", None, "ほわっ", "哇"),
+        ("user", "早上好", None, None), ("character", None, "ほわっ", "와"),
     ]
     assert len(memory.prompts) == 1
 
@@ -462,13 +462,13 @@ async def test_what_is_typed_once_the_reply_can_be_interrupted_interrupts_the_ch
     assert said(messages) == ["早上好", "在吗"]
     assert InterruptionFrame in frame_types(down)
     assert await mano_call.record() == [
-        ("user", "早上好", None, None), ("character", None, "ほわっ", "哇"),
+        ("user", "早上好", None, None), ("character", None, "ほわっ", "와"),
         ("user", "在吗", None, None),
-        ("character", None, "ほわっ、おはようございます！今日も", "哇，早上好！今天也"),
+        ("character", None, "ほわっ、おはようございます！今日も", "와, 좋은 아침이에요!오늘도"),
     ]
 
 
-SLOW_REPLY = ["<ja>ほわっ", "</ja><zh>哇</zh>", "<ja>今日も</ja><zh>今天也</zh>"]
+SLOW_REPLY = ["<ja>ほわっ", "</ja><zh>와</zh>", "<ja>今日も</ja><zh>오늘도</zh>"]
 """A reply slow enough to be followed on: its first segment completes 0.3 s in."""
 
 
@@ -500,7 +500,7 @@ async def test_what_is_said_before_the_character_speaks_joins_the_turn(mano_call
     assert llm.prompts[-1][-1].content == "早上好\n在吗"
     assert await mano_call.record() == [
         ("user", "早上好\n在吗", None, None),
-        ("character", None, "ほわっ、おはようございます！今日も", "哇，早上好！今天也"),
+        ("character", None, "ほわっ、おはようございます！今日も", "와, 좋은 아침이에요!오늘도"),
     ]
     assert len(memory.prompts) == 1  # the reply dropped was not written down
 
@@ -544,9 +544,10 @@ async def test_a_turn_with_a_follow_on_changes_affinity_as_the_whole_of_it_is_ju
     assert FEELINGS[4] in about_now(llm, 1)
     assert FEELINGS[0] not in about_now(llm, 1)
     assert done["message"]["affinity"] == {
-        "up": True, "tier_changed": False, "tier": "trust", "cooldown": False, "thawed": False
+        "up": True, "tier_changed": False, "tier": "trust", "cooldown": False, "thawed": False,
+        "level": 4,
     }
-    assert done["affinity"] == {"tier": "trust", "cooldown_until": None}
+    assert done["affinity"] == {"tier": "trust", "cooldown_until": None, "value": 50.2}
 
 
 async def test_what_is_typed_before_the_character_speaks_joins_the_turn_and_stops_its_voice(

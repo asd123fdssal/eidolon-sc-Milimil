@@ -55,10 +55,10 @@ from tests.test_reach_outs import (
 from tests.test_text_turn import send_turn, start_conversation
 from tests.test_user_limits import set_limits
 
-REPLY = ["<ja>はい</ja><zh>好的</zh>"]
+REPLY = ["<ja>はい</ja><zh>네</zh>"]
 POST = [
     "<post><ja>[happily] 今日は公園でピーちゃんと日向ぼっこ(^^)</ja>",
-    "<zh>今天和小哔在公园晒太阳(^^)</zh></post>",
+    "<zh>오늘은 공원에서 삐짱과 햇볕을 쬐었어요(^^)</zh></post>",
 ]
 MOMENTS = "/api/admin/config/moments"
 START = datetime(2026, 10, 18, 15, 30, tzinfo=UTC)
@@ -145,7 +145,7 @@ async def test_planned_after_midnight_she_posts_at_her_time_asked_as_a_turn_with
     assert before == []
     assert await timeline(client) == [{
         "id": 1, "character_id": "mano",
-        "ja": "今日は公園でピーちゃんと日向ぼっこ(^^)", "zh": "今天和小哔在公园晒太阳(^^)",
+        "ja": "今日は公園でピーちゃんと日向ぼっこ(^^)", "zh": "오늘은 공원에서 삐짱과 햇볕을 쬐었어요(^^)",
         "image": None, "place": None, "weather": None, "posted_at": SEVEN.isoformat(),
         "likes": [], "comments": [],
         "producer_liked": False, "producer_comment": None, "reply": None,
@@ -157,11 +157,11 @@ async def test_planned_after_midnight_she_posts_at_her_time_asked_as_a_turn_with
     assert MANO_SHEET in posting[0].content and POST_RULES in posting[0].content
     assert "# 回复格式" not in posting[0].content
     assert posting[0].cache_breakpoint
-    assert posting[1].content.startswith("# 制作人")
+    assert posting[1].content.startswith("# 프로듀서")
     assert posting[-1].content == WANTS_TO_POST
     told = context_of(posting)
-    assert "2026年10月19日（星期一）07:00（东京时间）" in told
-    assert "你这会儿在发朋友圈" in told and "上次和制作人说话" not in told
+    assert "2026년 10월 19일 월요일 07:00입니다 (도쿄 시간)." in told
+    assert "지금 피드에 게시물을 쓰고 있습니다" in told and "上次和制作人说话" not in told
     assert "- 家人：真乃和父母以及鸽子ピーちゃん住在一起。" in told
     assert "- 小时候：真乃小时候就喜欢偶像。" in told and "- 兴趣：喜欢在公园晒太阳。" in told
     assert "高一学生" not in told and "灯織ちゃん" not in told  # three drawn, none of 人物关系
@@ -169,11 +169,25 @@ async def test_planned_after_midnight_she_posts_at_her_time_asked_as_a_turn_with
     assert (llm.tools[-1], llm.keys[-1]) == ([], DEPLOYER_KEY)
 
 
+async def test_chinese_moment_subtitle_is_translated_before_it_is_saved(make_client: ClientFactory):
+    korean = "오늘은 공원에서 삐짱과 햇볕을 쬐었어요"
+    chinese_post = [
+        "<post><ja>今日は公園でピーちゃんと日向ぼっこ(^^)</ja>",
+        "<zh>今天和小哔在公园晒太阳(^^)</zh></post>",
+    ]
+    client, _, clock, _ = await talked(make_client, chinese_post, [korean])
+
+    await tick(client, clock, START)
+    await tick(client, clock, SEVEN)
+
+    assert (await timeline(client))[0]["zh"] == korean
+
+
 async def test_she_posts_on_the_deployers_chat_model_whatever_the_user_brings(
     make_client: ClientFactory, settings: Settings, own_llm: FakeLLMService
 ):
     llm = FakeLLM(POST)
-    own_llm.llm = FakeLLM(REPLY)
+    own_llm.llm = FakeLLM(["<ja>はい</ja><ko>네</ko>"])
     clients = FakeServiceClients(llm)
     clock = FakeClock(START)
     client = make_client(llm, clock=clock, clients=clients, random=SteadyRandom(0))
@@ -442,7 +456,7 @@ async def test_she_is_told_only_what_he_told_her_herself_found_with_their_last_t
 ):
     embedder, reranker = FakeEmbedder(), FakeReranker("猫", others=0.0)
     client, llm, clock, conversation = await talked(
-        make_client, ["<ja>猫ちゃん？</ja><zh>小猫怎么了？</zh>"], POST,
+        make_client, ["<ja>猫ちゃん？</ja><zh>고양이가 왜요?</zh>"], POST,
         retrieval_judge=FakeJudge(answer="nothing"), embedder=embedder, reranker=reranker,
     )
     await send_turn(client, conversation, "我家的猫又捣乱了")
@@ -456,10 +470,10 @@ async def test_she_is_told_only_what_he_told_her_herself_found_with_their_last_t
     await tick(client, clock, SEVEN)
 
     told = context_of(llm.prompts[-1])
-    found = [line.split("（")[0] for line in told.splitlines() if line.startswith("- 制作人")]
+    found = [line.split(" (")[0] for line in told.splitlines() if line.startswith("- 制作人")]
     assert found == ["- 制作人家里养了一只叫小白的猫"]
-    assert "最多隐约呼应一件" in told
-    assert reranker.calls[-1][0] == "我家的猫又捣乱了\n小猫怎么了？"
+    assert "기억 하나까지만 은근하게 반영" in told
+    assert reranker.calls[-1][0] == "我家的猫又捣乱了\n고양이가 왜요?"
 
 
 async def test_she_is_told_her_latest_five_moments_and_on_her_birthday_that_it_is(
@@ -484,7 +498,7 @@ async def test_she_is_told_her_latest_five_moments_and_on_her_birthday_that_it_i
     await tick(client, clock, birthday + timedelta(hours=6, minutes=30))
 
     told = context_of(llm.prompts[-1])
-    recent = told.split("# 你最近发的朋友圈\n最新的在前：\n")[1].splitlines()[:6]
+    recent = told.split("# 최근 올린 게시물\n최신 글부터 나열했습니다.\n")[1].splitlines()[:6]
     assert recent[:5] == ["- 5日目", "- 4日目", "- 3日目", "- 2日目", "- 1日目"]
     assert "0日目" not in told and "恋鐘の" not in told
-    assert HER_BIRTHDAY in told and "今天是制作人的生日" in told
+    assert HER_BIRTHDAY in told and "오늘은 프로듀서의 생일" in told

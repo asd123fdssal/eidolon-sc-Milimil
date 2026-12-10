@@ -54,7 +54,7 @@ outfit: white shirt, cardigan
 action: peace sign, smile
 note: 在咖啡店给他拍的自拍
 """
-WORDS = "<ja>はい、どうぞ</ja><zh>给，你看</zh>"
+WORDS = "<ja>はい、どうぞ</ja><zh>네, 여기요</zh>"
 REPLY = [f"<photo>{SELFIE}</photo>", WORDS]
 
 
@@ -107,9 +107,9 @@ async def test_asked_she_sends_one_before_her_words_and_it_is_kept_with_her_repl
     assert [e["type"] for e in events][:3] == ["user", "photo", "delta"]
     assert photo == {"type": "photo", "id": photo["id"], "status": "pending"}
     shown = [e["text"] for e in events if e["type"] == "delta"]
-    assert "".join(shown) == "はい、どうぞ给，你看"
+    assert "".join(shown) == "はい、どうぞ네, 여기요"
     done = events[-1]["message"]
-    assert (done["ja"], done["zh"]) == ("はい、どうぞ", "给，你看")
+    assert (done["ja"], done["zh"]) == ("はい、どうぞ", "네, 여기요")
     assert done["photo"] == {"id": photo["id"], "status": "pending", "reason": None}
     assert pending.json() == {"status": "pending", "reason": None}
     assert ready == {"status": "ready", "reason": None}
@@ -123,7 +123,7 @@ async def test_asked_she_sends_one_before_her_words_and_it_is_kept_with_her_repl
     [said, reply] = record
     assert "photo" not in said
     assert reply["photo"] == {"id": photo["id"], "status": "ready", "reason": None}
-    assert (reply["ja"], reply["zh"]) == ("はい、どうぞ", "给，你看")
+    assert (reply["ja"], reply["zh"]) == ("はい、どうぞ", "네, 여기요")
 
 
 async def test_a_photo_out_before_her_reply_is_recorded_is_kept_as_it_is(
@@ -264,7 +264,7 @@ async def test_her_tag_is_dropped_unless_asked_and_willing(
     record = (await client.get(f"/api/conversations/{conversation}/messages")).json()
 
     context = context_of(llm.prompts[0])
-    assert (told in context) if told else ("# 照片" not in context)
+    assert (told in context) if told else ("# 사진" not in context)
     assert photo_events(events) == []
     assert image.requests == []
     assert "photo" not in record[-1]
@@ -324,7 +324,7 @@ async def test_her_tag_is_never_voiced_nor_one_written_in_the_middle_of_her_word
     async with turns_in(settings) as turns:
         events = await turns.take(
             FakeLLM([f"<photo>{SELFIE}</photo><ja>はい<photo>shot: other</photo>、どうぞ</ja>",
-                     "<zh>给，<photo>x</photo>你看</zh>"]),
+                     "<zh>네, <photo>x</photo>여기요</zh>"]),
             "发张自拍给我看看",
             in_house=True,
             clients=asking(),
@@ -337,7 +337,7 @@ async def test_her_tag_is_never_voiced_nor_one_written_in_the_middle_of_her_word
 
     assert said("speech-delta") == "はい、どうぞ"
     assert said("delta", "ja") == "はい、どうぞ"
-    assert said("delta", "zh") == "给，你看"
+    assert said("delta", "zh") == "네, 여기요"
     assert len(photo_events(events)) == 1
     assert record[-1] == ("character", None, "はい、どうぞ")
 
@@ -364,7 +364,7 @@ async def test_only_a_first_tag_at_the_front_is_kept_and_any_other_left_out_of_h
     assert photo_events(behind) == []
     for events in (behind, twice):
         message = events[-1]["message"]
-        assert (message["ja"], message["zh"]) == ("はい、どうぞ", "给，你看")
+        assert (message["ja"], message["zh"]) == ("はい、どうぞ", "네, 여기요")
     assert len(image.requests) == 1
     assert "selfie" in image.requests[0]["body"]["input"]
 

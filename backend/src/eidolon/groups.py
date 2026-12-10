@@ -40,7 +40,7 @@ from eidolon.characters import Character
 from eidolon.clock import Clock
 from eidolon.data_access import Database
 from eidolon.llm import ChatMessage
-from eidolon.memory import Memory, Memories, _INSTRUCTIONS
+from eidolon.memory import Memory, Memories, _AUDIENCE, _INSTRUCTIONS
 from eidolon.own_keys import DeployerLease
 
 log = logging.getLogger(__name__)
@@ -232,7 +232,7 @@ def _open(conn: sqlite3.Connection) -> None:
     ).fetchone():
         conn.execute(
             "INSERT OR IGNORE INTO group_chats (id, user_id, name, is_on, created_at, last_topic_at)"
-            " SELECT user_id, user_id, '群聊', is_on, created_at, last_topic_at FROM groups"
+            " SELECT user_id, user_id, '그룹 채팅', is_on, created_at, last_topic_at FROM groups"
         )
         conn.execute("DROP TABLE groups")
     if "zh" not in _columns(conn, "group_messages"):
@@ -259,7 +259,7 @@ class Member:
     name: str
     intro: str
     sheet: str
-    name_zh: str = ""
+    name_ko: str = ""
 
 
 @dataclass(frozen=True)
@@ -689,7 +689,7 @@ class Groups:
         once a turn: a group writes a line every few seconds, and neither the header nor the
         fallback is worth that many tokens each time."""
         member_ids = {member.id for member in members}
-        lines = ["# 名字怎么译", "韩语字幕里的人名按以下韩文写法使用，保持一致："]
+        lines = ["# 자막의 인물 이름", "한국어 자막에서는 다음 이름 표기를 일관되게 사용하세요."]
         rest = []
         for character in self._characters.values():
             if character.name_ko:
@@ -698,7 +698,7 @@ class Groups:
                 else:
                     rest.append(character.name_ko)
         if rest:
-            lines.append("其余人：" + "、".join(rest))
+            lines.append("그 외 인물: " + ", ".join(rest))
         return "\n".join(lines)
 
     async def _material(self, user_id: str, member: Member) -> str:
@@ -709,15 +709,15 @@ class Groups:
         if self._memories is None:
             return ""
         try:
-            held = await self._memories.kept(user_id)
+            hers = await self._memories.visible(user_id, member.id)
         except Exception:
             log.warning("reading her memories for the group failed", exc_info=True)
             return ""
-        hers = [memory for memory in held if memory.source_character_id == member.id]
-        if not hers:
+        shared = [memory for memory in hers if memory.audience is None]
+        if not shared:
             return ""
-        return "她记得的和制作人的事：\n" + "".join(
-            f"- {memory.text}\n" for memory in hers[-MATERIAL_MEMORIES:]
+        return "당신이 프로듀서에 대해 기억하는 일:\n" + "".join(
+            f"- {memory.text}\n" for memory in shared[-MATERIAL_MEMORIES:]
         )
 
     def _start_conversation(
@@ -840,7 +840,7 @@ class Groups:
                 [
                     ChatMessage(
                         "system",
-                        "你是翻译。把用户给的日语翻成自然的韩语口语，只输出译文，不要解释。",
+                        "사용자가 준 일본어를 자연스러운 한국어 구어체로 번역하세요. 번역문만 출력하세요.",
                     ),
                     ChatMessage("user", line.ja),
                 ]
@@ -860,8 +860,8 @@ class Groups:
                 tier = "\n".join(tier_prompt(status))
             except Exception:
                 log.warning("reading her affinity for the group failed", exc_info=True)
-        label = f"{member.name}（中文名 {member.name_zh}）" if member.name_zh else member.name
-        return f"你叫{label}。{member.sheet}\n你们在群聊里。" + (f"\n{tier}" if tier else "")
+        label = f"{member.name}（한국어 이름 {member.name_ko}）" if member.name_ko else member.name
+        return f"당신은 {label}입니다. {member.sheet}\n지금은 단체 대화 중입니다." + (f"\n{tier}" if tier else "")
 
     async def _relevance(
         self, members: Sequence[Member], topic: str
@@ -979,7 +979,7 @@ class Groups:
                 return
             held = []
             if self._memories is not None:
-                held = (await self._memories.kept(user_id))[-SHOWN_MEMORIES:]
+                held = (await self._memories.visible(user_id, owner.id))[-SHOWN_MEMORIES:]
             answer = await self._ask(_memory_prompt(owner, members, lines, held))
             written = _parse_memories(answer)
             if not written:
@@ -1000,7 +1000,8 @@ class Groups:
         created_at = now.isoformat()
         for text in written:
             kept = db.execute(
-                "SELECT 1 FROM memories WHERE user_id = ? AND text = ?", (user_id, text)
+                f"SELECT 1 FROM memories WHERE user_id = ? AND text = ? AND {_AUDIENCE} = ?",
+                (user_id, text, owner.id),
             ).fetchone()
             if kept is not None:
                 continue
@@ -1016,8 +1017,8 @@ class Groups:
         character = self._characters.get(character_id)
         if character is None:
             return None
-        name_zh = getattr(character, "name_zh", None) or ""
-        return Member(character.id, character.name, character.intro, _sheet(character), name_zh)
+        name_ko = getattr(character, "name_ko", None) or ""
+        return Member(character.id, character.name, character.intro, _sheet(character), name_ko)
 
     async def _lines(self, topic_id: str) -> list[Line]:
         return await self._db.read(self._read_lines, topic_id)
@@ -1117,22 +1118,21 @@ def _topic_prompt(
     others = "、".join(m.name for m in members if m.id != raiser.id)
     tired = "".join(f"- {text}\n" for text in past)
     user = (
-        (f"# 她手边的素材\n{material}\n\n" if material else "")
-        + (f"# 这个群最近开过的话头\n{tired}\n" if tired else "")
-        + (f"# 刚说过的几句\n{context}\n\n" if context else "")
-        + "现在请你主动开一个新话题：像在群里随口说一句，引出你想聊的事。\n"
-        "- 说一件**具体**的事：今天遇到的、看到的、听到的、想到的一个细节。"
-        "不要只是感想、感慨、「今天也要加油」这种空话。\n"
-        "- 上面那些话头都聊过了，别回头再说它们；也别用「说到…」「…话说回来」把上一个"
-        "话题接着往下拖——这次自己另起一件不相干的事。\n"
-        "- 不要问「有人在吗」，不要提「换个话题」，不要解释。\n"
-        "- 一到两句，口语。\n"
+        (f"# 이야기 소재\n{material}\n\n" if material else "")
+        + (f"# 이 단체 대화에서 최근에 나온 화제\n{tired}\n" if tired else "")
+        + (f"# 방금 나눈 대화\n{context}\n\n" if context else "")
+        + "단체 대화에서 말을 툭 꺼내듯, 나누고 싶은 새 화제를 먼저 꺼내세요.\n"
+        "- 오늘 겪거나 보거나 듣거나 떠올린 **구체적인** 일 하나를 말하세요. "
+        "막연한 감상이나 「오늘도 힘내자」 같은 인사말로 끝내지 마세요.\n"
+        "- 위에서 이미 나눈 화제를 반복하거나 「그러고 보니」라며 이어 가지 마세요. 별개의 새 화제를 꺼내세요.\n"
+        "- 「아무도 없나요?」라고 묻거나 화제를 바꾸겠다고 말하지 마세요. 설명도 덧붙이지 마세요.\n"
+        "- 구어체로 한두 문장만 쓰세요.\n"
         + names
-        + "\n用 <ja>日语原文</ja><zh>韩语字幕</zh> 输出；<ja> 里只写日语、不要混入中文；"
-        "<zh> 是这句日语自然的韩语翻译；专有名词和拟声词可以保留原文，其余都要译成韩语、不要夹日语；"
-        "「ちゃん」「さん」这类称呼按韩语习惯处理；不要留孤零零的假名；只输出这一组标签。"
+        + "\n<ja>일본어 원문</ja><zh>한국어 자막</zh> 형식으로 답하세요. <ja>에는 일본어만 쓰세요. "
+        "<zh>에는 자연스러운 한국어 번역을 쓰세요. 고유명사와 의성어는 원문을 유지해도 됩니다. "
+        "「ちゃん」「さん」 같은 호칭은 한국어 문맥에 맞춰 옮기세요. 지정한 태그 한 쌍만 출력하세요."
     )
-    return [ChatMessage("system", f"{system}\n群里的其他人：{others}"), ChatMessage("user", user)]
+    return [ChatMessage("system", f"{system}\n다른 참여자: {others}"), ChatMessage("user", user)]
 
 
 def _say_prompt(
@@ -1141,28 +1141,29 @@ def _say_prompt(
 ) -> list[ChatMessage]:
     spoken = {member.id: member.name for member in members}
     recent = list(said)[-RECENT_LINES:]
-    # Her Japanese, not its subtitle: shown the Chinese, the model drifts into Chinese mid-line.
+    # Keep the transcript in the original spoken language to avoid mixing it with subtitles.
     context = "\n".join(
-        f"{spoken.get(line.speaker, '制作人')}：{line.text}" for line in [*past, *recent]
+        f"{spoken.get(line.speaker, '프로듀서')}: {line.text}" for line in [*past, *recent]
     )
     hint = ""
     if outsiders:
         names_out = "、".join(m.name for m in outsiders)
         if secrets.randbelow(100) / 100 < mention:
-            hint = f"如果话头合适，可以顺带提到{names_out}；不合适就别硬提。"
+            hint = f"화제에 어울리면 {names_out} 이야기를 자연스럽게 꺼내도 됩니다."
         else:
-            hint = f"这次别提到{names_out}，就事论事。"
+            hint = f"이번에는 {names_out} 언급 없이 현재 화제에만 집중하세요."
     user = (
-        f"群聊记录：\n{context}\n\n"
-        "你在群里，接着往下聊。这一句可以是：回应刚才某个人说的（直接用她名字或接话）、"
-        "补一句你自己的看法、或者顺着这个话题聊出一个相关的小话题。"
-        "一到两句，口语，像群里随口说的；不要复述别人刚说过的，不要旁白，不要每句都提问。"
+        f"단체 대화 기록:\n{context}\n\n"
+        "이어서 대화하세요. 방금 한 말에 이름을 부르거나 바로 답해도 되고, "
+        "자기 생각을 덧붙이거나 관련된 작은 화제로 이어 가도 됩니다. "
+        "단체 대화에서 가볍게 한마디 하듯 구어체로 한두 문장만 쓰세요. "
+        "앞서 나온 말을 되풀이하거나 상황을 설명하지 말고, 매번 질문을 던지지도 마세요. "
         + hint
         + "\n"
         + names
-        + "\n用 <ja>日语原文</ja><zh>韩语字幕</zh> 输出；<ja> 里只写日语、不要混入中文；"
-        "<zh> 是这句日语自然的韩语翻译；专有名词和拟声词可以保留原文，其余都要译成韩语、不要夹日语；"
-        "「ちゃん」「さん」这类称呼按韩语习惯处理；不要留孤零零的假名；只输出这一组标签。"
+        + "\n<ja>일본어 원문</ja><zh>한국어 자막</zh> 형식으로 답하세요. <ja>에는 일본어만 쓰세요. "
+        "<zh>에는 자연스러운 한국어 번역을 쓰세요. 고유명사와 의성어는 원문을 유지해도 됩니다. "
+        "「ちゃん」「さん」 같은 호칭은 한국어 문맥에 맞춰 옮기세요. 지정한 태그 한 쌍만 출력하세요."
     )
     return [ChatMessage("system", system), ChatMessage("user", user)]
 
@@ -1170,14 +1171,13 @@ def _say_prompt(
 def _relevance_prompt(members: Sequence[Member], topic: str) -> list[ChatMessage]:
     lines = "\n".join(f"- {m.id}（{m.name}）：{m.intro}" for m in members)
     system = (
-        "你是一个群聊的旁白。你要判断每位成员对当前话题有多感兴趣、多相关，"
-        "只输出 JSON，不要解释。"
+        "단체 대화를 보고 현재 화제가 각 참여자의 관심사와 얼마나 관련 있는지 판단하세요. "
+        "JSON만 출력하세요."
     )
     user = (
-        f"话题：{topic}\n\n成员：\n{lines}\n\n"
-        "给每位成员一个 0 到 1 的分数（1 表示这个话题正好戳中她、她很有话可说）。"
-        "输出形如 {\"mano\": 0.0, \"hiori\": 0.0} 的 JSON，key 只用成员 id，"
-        "不要带名字或括号。"
+        f"화제: {topic}\n\n참여자:\n{lines}\n\n"
+        "각 참여자에게 0부터 1까지 점수를 매기세요. 1은 관심사와 꼭 맞아 할 말이 많은 경우입니다. "
+        "{\"mano\": 0.0, \"hiori\": 0.0} 형식으로 출력하세요. 각 키에는 참여자 ID만 넣으세요."
     )
     return [ChatMessage("system", system), ChatMessage("user", user)]
 
@@ -1190,23 +1190,23 @@ def _shift_prompt(
     names = {m.id: m.name for m in members}
     recent = list(lines)[-RECENT_LINES:]
     context = "\n".join(
-        f"{names.get(line.speaker, '制作人')}：{line.text}" for line in recent
+        f"{names.get(line.speaker, '프로듀서')}: {line.text}" for line in recent
     )
-    roster = "\n".join(f"- {m.id}（{m.name}" + (f" / {m.name_zh}" if m.name_zh else "") + "）" for m in members)
-    system = "你在看一段群聊，判断制作人刚说的话是什么意思，只输出 JSON，不要解释。"
+    roster = "\n".join(f"- {m.id}（{m.name}" + (f" / {m.name_ko}" if m.name_ko else "") + "）" for m in members)
+    system = "단체 대화에서 프로듀서가 방금 한 말의 뜻을 판단하세요. JSON만 출력하세요."
     user = (
-        f"群聊最近的记录：\n{context or '（还没有）'}\n\n"
-        f"成员：\n{roster}\n\n"
-        f"制作人刚说：「{text}」\n\n"
-        "判断三件事：\n"
-        "1. 这句话是不是在**开一个新话题**：只有话题明显换了一个（比如从吃饭聊到学习、天气）才算；"
-        "追问、补充、附和都不算。\n"
-        "2. 这句话里有没有**点名某几位成员**（用名字或昵称叫了她们，比如「めぐる」「巡」）？\n"
-        "3. 这句话是在**对谁说**：问句、请求、接话，一定要给出对象（即使没有点名）："
-        "「那你呢？」「换你你会怎么做」就是对刚才说话的人说的；"
-        "只有纯粹的附和、感叹、自言自语（比如「嗯」「原来是这样」）才写 []。\n"
-        "只输出 JSON：{\"new_topic\": true 或 false, \"mentioned\": [\"<成员 id>\", ...], "
-        "\"addressed\": [\"<成员 id>\", ...]}，没点名、没对象就写 []。"
+        f"최근 단체 대화 기록:\n{context or '(아직 없음)'}\n\n"
+        f"참여자:\n{roster}\n\n"
+        f"프로듀서의 마지막 발화: 「{text}」\n\n"
+        "세 가지를 판단하세요.\n"
+        "1. **새 화제**를 꺼냈나요? 식사에서 공부나 날씨로 넘어가는 등 화제가 뚜렷이 바뀐 경우만 해당합니다. "
+        "추가 질문, 보충, 맞장구는 제외하세요.\n"
+        "2. **참여자의 이름이나 별명**을 불렀나요? 예를 들어 「めぐる」나 「메구루」가 이에 해당합니다.\n"
+        "3. **누구에게 한 말**인가요? 질문, 부탁, 이어받는 말의 대상은 이름을 부르지 않아도 찾으세요. "
+        "「그럼 너는?」, 「너라면 어떻게 할래?」는 바로 전 화자에게 한 말입니다. "
+        "단순히 맞장구를 치거나 감탄하거나 혼잣말을 한 경우에만 []를 쓰세요.\n"
+        "JSON 형식: {\"new_topic\": true, \"mentioned\": [\"<참여자 ID>\"], \"addressed\": [\"<참여자 ID>\"]}. "
+        "새 화제가 아니면 false를, 해당 참여자가 없으면 []를 쓰세요."
     )
     return [ChatMessage("system", system), ChatMessage("user", user)]
 
@@ -1250,15 +1250,16 @@ def _memory_prompt(
     """What the user revealed in the group, as a private turn's extractor reads it: the
     same instructions, the group's lines for the exchange."""
     names = {m.id: m.name for m in members}
-    head = ["# 已经记住的事"]
-    head += [f"{n}. {m.text}" for n, m in enumerate(held, 1)] or ["（还没有）"]
-    head += ["", f"# 群聊记录（{owner.name}也在场）"]
+    head = ["# 이미 기록한 기억"]
+    head += [f"{n}. {m.text}" for n, m in enumerate(held, 1)] or ["(아직 없음)"]
+    head += ["", f"# 단체 대화 기록 ({owner.name} 참여)"]
     for line in lines[-SHOWN_MEMORIES:]:
         if line.speaker == USER_SPEAKER:
-            head.append(f"制作人：{line.text}")
+            head.append(f"프로듀서: {line.text}")
         else:
             head.append(f"{names.get(line.speaker, line.speaker)}：{line.text}")
-    head += ["", "只从制作人说的话里找值得长期记住的、关于他本人的信息；没有就输出 {\"memories\": []}。"]
+    head += ["", "프로듀서가 직접 밝힌 장기적으로 기억할 만한 사실만 한국어로 기록하세요. "
+             "해당하는 내용이 없으면 {\"memories\": []}를 출력하세요."]
     return [ChatMessage("system", _INSTRUCTIONS), ChatMessage("user", "\n".join(head))]
 
 
@@ -1306,7 +1307,7 @@ def _parse_memories(answer: str) -> list[str]:
 def _context(lines: Sequence[dict]) -> str:
     """The recent lines as the model reads them: her Japanese, the user's own Chinese."""
     return "\n".join(
-        f"{line.get('name') or '你'}：{line['text']}" for line in lines
+        f"{line.get('name') or '당신'}: {line['text']}" for line in lines
     )
 
 

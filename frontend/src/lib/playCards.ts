@@ -119,6 +119,14 @@ const CARDS: Definition[] = [
     dotLabel: "",
   },
   {
+    id: "promises",
+    name: copy.promises.title,
+    isShown: () => true,
+    status: () => "",
+    hasDot: () => false,
+    dotLabel: "",
+  },
+  {
     id: "cycles",
     name: t.cards.cycles.name,
     isShown: ({ cycles }) => cycles !== null,

@@ -46,7 +46,7 @@ from tests.test_reach_outs import backend_of, records, remember
 from tests.test_text_turn import send_turn, start_conversation
 from tests.test_user_limits import set_limits
 
-REPLY = ["<ja>はい</ja><zh>好的</zh>"]
+REPLY = ["<ja>はい</ja><ko>네.</ko>"]
 LETTERS = "/api/admin/config/letters"
 LETTER = {
     "salutation": "[softly] プロデューサーさんへ",
@@ -211,22 +211,22 @@ async def test_she_writes_on_the_deployers_model_with_what_there_is_between_them
     assert [m.role for m in prompt] == ["system", "system", "system", "user"]
     assert prompt[-1].content == WRITE
     opening, producer, context = (m.content for m in prompt[:3])
-    assert MANO_SHEET in opening and "4月25日" in opening and "一起去看过鸽子" in opening
+    assert MANO_SHEET in opening and "4월 25일" in opening and "一起去看过鸽子" in opening
     assert "「P君」" in producer
     assert FONDNESS["close"] in context
-    memories = [line for line in context.splitlines() if line.startswith("- 记忆：")]
-    assert memories == [f"- 记忆：制作人说过第{i}件事" for i in range(1, 31)]
+    memories = [line for line in context.splitlines() if line.startswith("- 기억: ")]
+    assert memories == [f"- 기억: 制作人说过第{i}件事" for i in range(1, 31)]
     said = [line for line in context.splitlines() if line.startswith("[")]
     assert len(said) == 60
     assert said[-4:] == [
-        "[2026年9月26日] 制作人：今天也去看鸽子吧",
-        "[2026年9月26日] 你：はい",
-        "[2026年9月26日] 制作人：谢谢你",
-        "[2026年9月26日] 你：はい",
+        "[2026년 9월 26일] 프로듀서: 今天也去看鸽子吧",
+        "[2026년 9월 26일] 당신: はい",
+        "[2026년 9월 26일] 프로듀서: 谢谢你",
+        "[2026년 9월 26일] 당신: はい",
     ]
-    assert said[0] == "[2026年8月26日] 制作人：旧话4"
-    assert "你们第一次说话是 2026年8月26日；一共聊过 62 个回合" in context
-    assert "第一次比平时更近了一步" in context and "今天是 2026年9月26日。" in context
+    assert said[0] == "[2026년 8월 26일] 프로듀서: 旧话4"
+    assert "처음 대화한 날은 2026년 8월 26일이며, 지금까지 62턴 대화했습니다." in context
+    assert "처음으로 한 걸음 더 가까워졌습니다" in context and "오늘은 2026년 9월 26일입니다." in context
 
 
 async def test_her_affinity_falling_back_and_reaching_close_again_is_no_occasion_again(
@@ -270,7 +270,7 @@ async def test_reaching_intimate_at_once_is_one_letter_on_both(
     assert letter["occasions"] == ["intimate", "close"]
     context = llm.prompts[-1][2].content
     assert FONDNESS["intimate"] in context
-    assert "这次有几件事在同一天" in context and "非常特别、可以依靠的人" in context
+    assert "오늘은 여러 일이 겹쳤습니다" in context and "아주 특별하고 의지할 수 있는 사람" in context
 
 
 async def test_she_complete_writes_a_letter(
@@ -290,7 +290,7 @@ async def test_she_complete_writes_a_letter(
     assert gift["rewarded"]["completed"] == [{"character_id": "mano", "reset_cards": 1}]
     [letter] = await letters(client)
     assert letter["occasions"] == ["complete"]
-    assert "回头看看这一路" in llm.prompts[-1][2].content
+    assert "지금까지 함께한 시간을 돌아보며" in llm.prompts[-1][2].content
 
 
 async def test_while_off_she_writes_none_nor_makes_up_for_it_once_on(
@@ -393,9 +393,9 @@ async def test_a_second_occasion_the_day_she_wrote_one_is_put_off_to_the_next_da
         (["intimate"], "2026-09-26"), (["close"], "2026-09-25"),
     ]
     context = llm.prompts[-1][2].content
-    earlier = context[context.index("# 你以前写给这位制作人的信"):context.index("# 写信")]
-    assert "不要重复以前写过的事" in earlier
-    assert "## 2026年9月25日（第一次和他更近了一步）\nプロデューサーさんへ\nいつもありがとうございます。" in earlier
+    earlier = context[context.index("# 프로듀서에게 이전에 쓴 편지"):context.index("# 편지 쓰기")]
+    assert "이전에 썼던 이야기를 반복하지 말고" in earlier
+    assert "## 2026년 9월 25일 (처음 한 걸음 더 가까워진 날)\nプロデューサーさんへ\nいつもありがとうございます。" in earlier
     assert "[smiling]" not in earlier
 
 

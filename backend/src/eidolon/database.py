@@ -22,6 +22,11 @@ import sqlite3
 from pathlib import Path
 
 USER_DATA = [
+    ("promises", "conversation_id IN (SELECT id FROM conversations WHERE user_id = ?)"),
+    ("push_delivery", "endpoint IN (SELECT endpoint FROM push_subscriptions WHERE user_id = ?)"),
+    ("push_subscriptions", "user_id = ?"),
+    ("push_preferences", "session_hash IN (SELECT token_hash FROM sessions WHERE user_id = ?)"),
+    ("push_unread_replies", "conversation_id IN (SELECT id FROM conversations WHERE user_id = ?)"),
     ("memory_vectors", "user_id = ?"),
     ("memories", "user_id = ?"),
     ("photos", "conversation_id IN (SELECT id FROM conversations WHERE user_id = ?)"),
@@ -69,6 +74,7 @@ USER_DATA = [
 what refers to a row before the row."""
 
 CONVERSATION_DATA = [
+    ("promises", "conversation_id = ?"),
     ("photos", "conversation_id = ?"),
     ("messages", "conversation_id = ?"),
     ("conversation_events", "conversation_id = ?"),
@@ -102,7 +108,7 @@ NOT_USER_DATA = frozenset(
         "price_catalog_offers", "price_catalog_state", "banned_identities", "announcements",
         "sponsor", "gifts_opened", "reset_card_grants", "backup_runs", "record_rollups",
         "taken_rollups", "call_rollups", "spread_rollups", "achievements_launched",
-        "weekly_jobs", "invites",
+        "weekly_jobs", "invites", "push_key",
     }
 )
 """Every other table: the story corpus, the embedded text set, the calls to outside

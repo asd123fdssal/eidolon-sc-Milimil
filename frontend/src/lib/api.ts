@@ -1,4 +1,5 @@
 import type { AffinityChange, AffinityStatus } from "@/lib/affinity";
+import { clearAppBadge } from "@/lib/appBadge";
 import type { Provider } from "@/lib/signIn";
 import {
   forgetOwnKeys,
@@ -133,6 +134,8 @@ export type LatestConversation = {
   last_message: LastMessage;
   unseen_reach_out: boolean;
   unread_letter: boolean;
+  replying?: boolean;
+  unread_replies?: number;
 };
 
 /** One of her conversations as the past conversations panel lists it; `title` is its conversation
@@ -266,6 +269,7 @@ export type Memory = {
   id: number;
   text: string;
   source_character_id: string;
+  visible_to: string | null;
   source_character_name: string | null;
   created_at: string;
   /** 已被后来的记忆取代：角色不会再想起，删掉取代它的那条就恢复（ADR-0014）。 */
@@ -706,6 +710,7 @@ export async function deleteAccount(userId: string): Promise<void> {
  * keeps for them (none to forget without `userId`); other devices keep theirs. */
 export async function logoutEverywhere(userId?: string): Promise<void> {
   await expectNoContent(await api("/api/account/logout-everywhere", { method: "POST" }));
+  clearAppBadge();
   if (userId) forgetOwnKeys(userId);
 }
 
@@ -735,6 +740,7 @@ export async function devLogin(name: string): Promise<void> {
  * before the user has agreed to the terms, there are none: keys are only kept after. */
 export async function logout(userId?: string): Promise<void> {
   await expectNoContent(await api("/api/auth/logout", { method: "POST" }));
+  clearAppBadge();
   if (userId) forgetOwnKeys(userId);
 }
 
@@ -1000,6 +1006,14 @@ export async function saveProfile(profile: ProducerProfile): Promise<SavedProfil
 /** Newest first. */
 export async function listMemories(): Promise<Memory[]> {
   return json(await api("/api/memories"));
+}
+
+export async function setMemoryAudience(id: number, visibleTo: string | null): Promise<void> {
+  await expectNoContent(await api(`/api/memories/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ visible_to: visibleTo }),
+  }));
 }
 
 export async function deleteMemory(id: number): Promise<void> {

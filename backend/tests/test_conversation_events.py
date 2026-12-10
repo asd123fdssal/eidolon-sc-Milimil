@@ -25,8 +25,8 @@ from tests.test_conversation_history import history, told
 from tests.test_delete_account import DELETE
 from tests.test_text_turn import send_turn, start_conversation
 
-REPLY = ["<ja>はい</ja><zh>好的</zh>"]
-HUNG_UP = "（你挂断了制作人的电话。）"
+REPLY = ["<ja>はい</ja><zh>네</zh>"]
+HUNG_UP = "(당신이 프로듀서와의 통화를 끊었습니다.)"
 
 
 def hang_up(database: Path, conversation: str, now: datetime | None = None) -> str:
@@ -64,7 +64,7 @@ async def test_the_record_gives_events_among_the_messages_in_the_order_they_happ
 
     entries = await record(client, conversation)
 
-    assert shape(entries) == ["user:第一句", "character:好的", "hung_up", "user:第二句", "character:好的"]
+    assert shape(entries) == ["user:第一句", "character:네", "hung_up", "user:第二句", "character:네"]
     assert entries[2] == {"type": "event", "id": entries[2]["id"], "kind": "hung_up",
                           "created_at": at, "affinity": None}
 
@@ -95,7 +95,7 @@ async def test_an_event_written_while_she_replies_comes_after_that_turn(
     conversation = ""
     llm = WritesWhileReplying(
         lambda: hang_up(settings.database_path, conversation),
-        ["<ja>は", "い</ja><zh>好的</zh>"],
+        ["<ja>は", "い</ja><zh>네</zh>"],
     )
     client = make_client(llm)
     conversation = await start_conversation(client)
@@ -103,7 +103,7 @@ async def test_an_event_written_while_she_replies_comes_after_that_turn(
     await send_turn(client, conversation, "在吗")
 
     kinds = shape(await record(client, conversation))
-    assert kinds[:2] == ["user:在吗", "character:好的"]
+    assert kinds[:2] == ["user:在吗", "character:네"]
     assert set(kinds[2:]) == {"hung_up"}
 
 
@@ -122,7 +122,7 @@ async def test_she_learns_of_it_before_the_users_next_words_which_are_kept_as_sa
 
     await send_turn(client, conversation, "第三句")
     assert history(llm)[-3:] == [
-        ("user", f"{HUNG_UP}\n刚才怎么了"), ("assistant", "<ja>はい</ja><zh>好的</zh>"),
+        ("user", f"{HUNG_UP}\n刚才怎么了"), ("assistant", "<ja>はい</ja><zh>네</zh>"),
         ("user", "第三句"),
     ]
     assert [e["text"] for e in await record(client, conversation) if e.get("role") == "user"] == [
@@ -162,7 +162,7 @@ async def test_the_conversation_lists_last_message_can_be_an_event_until_the_nex
     await send_turn(client, conversation, "第二句")
 
     [latest] = (await client.get("/api/conversations/latest")).json()
-    assert (latest["last_message"]["role"], latest["last_message"]["zh"]) == ("character", "好的")
+    assert (latest["last_message"]["role"], latest["last_message"]["zh"]) == ("character", "네")
 
 
 def events(database: Path) -> int:

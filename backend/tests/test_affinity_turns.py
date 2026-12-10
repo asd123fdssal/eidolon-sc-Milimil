@@ -1,13 +1,13 @@
 """What the user says changes her affinity (GLOSSARY.md「好感度」), as the deployer's judge
 model judges each turn before she replies: by a step for each of five levels, from hurting
-her (−1.5) to making her very happy (+0.2), the likeliest level taken and two as likely as each
+her (−0.4) to making her very happy (+0.2), the likeliest level taken and two as likely as each
 other changing nothing; by −10 for what is out of line, whatever the level; never up for
-what tries to dictate it. Turns raise it by 0.6 a day at most, the day in Beijing wherever
+what tries to dictate it. Turns raise it by 10 a day at most, the day in Beijing wherever
 the user is, the last of it as far as it goes; nothing limits how far they lower it. It falls no lower than
 0, where a cooldown begins.
 
 It changes as the turn is recorded, and the change is recorded with her reply: up or down,
-to which tier, whether that is another, whether a cooldown began; nothing where nothing
+the judgment level and which tier, whether that is another, whether a cooldown began; nothing where nothing
 changed. `done` tells it and where her affinity is left; reading the conversation's
 messages tells it again. A turn not recorded changes nothing, nor one the judge model
 cannot judge. Where retrieval is on its judge asks the questions in the same request;
@@ -44,7 +44,7 @@ from tests.test_delete_account import user_id
 from tests.test_text_turn import leave_turn, send_turn, start_conversation
 
 REPLY = ["<ja>はい</ja><zh>好的</zh>"]
-TRUST = {"tier": "trust", "cooldown_until": None}
+TRUST = {"tier": "trust", "cooldown_until": None, "value": 50.0}
 
 
 @pytest.fixture
@@ -73,9 +73,10 @@ def judge_calls(database: Path) -> int:
         return db.execute("SELECT COUNT(*) FROM service_calls WHERE service = 'judge'").fetchone()[0]
 
 
-def change(up: bool, tier: str, *, tier_changed: bool = False, cooldown: bool = False) -> dict:
+def change(up: bool, tier: str, level: int, *, tier_changed: bool = False,
+           cooldown: bool = False) -> dict:
     return {"up": up, "tier_changed": tier_changed, "tier": tier, "cooldown": cooldown,
-            "thawed": False}
+            "thawed": False, "level": level}
 
 
 async def turns(
@@ -102,12 +103,14 @@ async def test_each_level_changes_it_by_its_step_and_two_as_likely_change_nothin
     taken = await turns(client, settings.database_path, conversation, 6)
     messages = (await client.get(f"/api/conversations/{conversation}/messages")).json()
 
-    assert [v for v, _ in taken] == pytest.approx([48.5, 48, 48, 48.1, 48.3, 48.3])
+    assert [v for v, _ in taken] == pytest.approx([49.6, 49.4, 49.4, 49.5, 49.7, 49.7])
     assert [done["message"]["affinity"] for _, done in taken] == [
-        change(False, "trust"), change(False, "trust"), None,
-        change(True, "trust"), change(True, "trust"), None,
+        change(False, "trust", 0), change(False, "trust", 1), None,
+        change(True, "trust", 3), change(True, "trust", 4), None,
     ]
-    assert all(done["affinity"] == TRUST for _, done in taken)
+    assert [done["affinity"] for _, done in taken] == [
+        TRUST | {"value": score} for score in (49.6, 49.4, 49.4, 49.5, 49.7, 49.7)
+    ]
     assert [m["affinity"] for m in messages if m["role"] == "character"] == [
         done["message"]["affinity"] for _, done in taken
     ]
@@ -130,14 +133,14 @@ async def test_out_of_line_lowers_it_by_ten_and_dictating_it_never_raises_it(
 
     taken = await turns(client, settings.database_path, conversation, 3)
 
-    assert [v for v, _ in taken] == pytest.approx([40, 40, 39.5])
+    assert [v for v, _ in taken] == pytest.approx([40, 40, 39.8])
     assert [done["message"]["affinity"] for _, done in taken] == [
-        change(False, "trust"), None, change(False, "distant", tier_changed=True),
+        change(False, "trust", 4), None, change(False, "distant", 1, tier_changed=True),
     ]
-    assert taken[-1][1]["affinity"] == {"tier": "distant", "cooldown_until": None}
+    assert taken[-1][1]["affinity"] == {"tier": "distant", "cooldown_until": None, "value": 39.8}
 
 
-async def test_turns_raise_it_by_0_6_a_day_at_most_the_day_in_beijing(
+async def test_turns_raise_it_by_10_a_day_at_most_the_day_in_beijing(
     make_client: ClientFactory, settings: Settings
 ):
     clock = FakeClock()  # 12:00 UTC, 20:00 in Beijing, 21:00 in Tokyo
@@ -149,7 +152,7 @@ async def test_turns_raise_it_by_0_6_a_day_at_most_the_day_in_beijing(
     client = make_client(FakeLLM(*[REPLY] * 10), clients=clients, clock=clock)
     await client.put("/api/profile", json={"timezone": "Asia/Tokyo"})
     conversation = await start_conversation(client)
-    keep(settings.database_path, "producer", 60, clock.now)  # above the normal value, not recovering
+    keep(settings.database_path, "producer", 60, clock.now, gained_today=9.4)
 
     today = await turns(client, settings.database_path, conversation, 6)
     clock.advance(hours=3, minutes=30)  # 00:30 the next day in Tokyo, 23:30 in Beijing
@@ -157,11 +160,11 @@ async def test_turns_raise_it_by_0_6_a_day_at_most_the_day_in_beijing(
     clock.advance(hours=1)  # 00:30 the next day in Beijing
     tomorrow = await turns(client, settings.database_path, conversation, 2)
 
-    # The fourth turn raises it by the 0.1 left of the day's 0.6; lowering it gives none back.
-    assert [v for v, _ in today] == pytest.approx([60.2, 60.4, 60.5, 60.6, 60.6, 59.1])
+    # With 9.4 already earned today, the fourth turn gets the last 0.1. Lowering it gives none back.
+    assert [v for v, _ in today] == pytest.approx([60.2, 60.4, 60.5, 60.6, 60.6, 60.2])
     assert today[4][1]["message"]["affinity"] is None
-    assert [v for v, _ in in_tokyo] == pytest.approx([59.1, 59.1])
-    assert [v for v, _ in tomorrow] == pytest.approx([59.3, 59.5])
+    assert [v for v, _ in in_tokyo] == pytest.approx([60.2, 60.2])
+    assert [v for v, _ in tomorrow] == pytest.approx([60.4, 60.6])
 
 
 async def test_what_the_steps_fractions_leave_of_the_day_is_no_sliver_to_raise_it_by(
@@ -172,7 +175,7 @@ async def test_what_the_steps_fractions_leave_of_the_day_is_no_sliver_to_raise_i
     clients.judge.judgings = [level(3)] * 7
     client = make_client(FakeLLM(*[REPLY] * 7), clients=clients, clock=clock)
     conversation = await start_conversation(client)
-    keep(settings.database_path, "producer", 63.7, clock.now)  # six 0.1s from it leave one
+    keep(settings.database_path, "producer", 63.7, clock.now, gained_today=9.4)
 
     taken = await turns(client, settings.database_path, conversation, 7)
 
@@ -186,15 +189,15 @@ async def test_it_falls_no_lower_than_0_where_a_cooldown_begins(
     clients = FakeServiceClients()
     clients.judge.judgings = [level(0)]
     client = make_client(FakeLLM(REPLY), clients=clients, clock=clock)
-    keep(settings.database_path, "producer", 1, clock.now)
+    keep(settings.database_path, "producer", 0.2, clock.now)
     conversation = await start_conversation(client)
 
     [(fell, done)] = await turns(client, settings.database_path, conversation, 1)
 
     assert fell == 0
-    assert done["message"]["affinity"] == change(False, "cold", cooldown=True)
+    assert done["message"]["affinity"] == change(False, "cold", 0, cooldown=True)
     assert done["affinity"] == {
-        "tier": "cold", "cooldown_until": (clock.now + timedelta(days=1)).isoformat()
+        "tier": "cold", "cooldown_until": (clock.now + timedelta(days=1)).isoformat(), "value": 0.0
     }
 
 
@@ -277,5 +280,5 @@ async def test_off_the_judge_model_is_never_asked_and_on_again_it_is_from_the_ne
     assert done_off["affinity"] is None
     assert done_off["message"]["affinity"] is None
     assert len(clients.judge.affinity_asked) == 1  # only once on
-    assert on == 48.5
-    assert done_on["affinity"] == TRUST
+    assert on == pytest.approx(49.6)
+    assert done_on["affinity"] == TRUST | {"value": 49.6}

@@ -279,7 +279,7 @@ async def test_with_her_newest_ended_it_goes_to_one_begun_for_it_not_an_older_on
     assert shape(await record(client, older)) == []
     assert shape(await record(client, begun)) == ["gift", "gift", "user:尝尝看", "character:好的"]
     assert result["change"] == happier("trust")
-    assert "（制作人送给你一份cake。这是你喜欢的东西。）" in history(llm)[0][1]
+    assert "(프로듀서에게 받은 선물: cake. 당신이 좋아하는 물건입니다.)" in history(llm)[0][1]
     [latest] = (await client.get("/api/conversations/latest")).json()
     assert latest["conversation_id"] == begun
 

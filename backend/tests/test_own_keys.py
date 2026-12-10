@@ -66,6 +66,8 @@ class Deployment:
         *,
         stt: SttKey | None = SttKey("soniox", DEPLOYER_SONIOX_KEY),
         tts: str | None = DEPLOYER_FISH_KEY,
+        voicevox_url: str | None = None,
+        local_stt_model: str | None = None,
     ) -> OwnKeys:
         """The own keys module on the deployer's keys, leased through `deployer`, which
         counts them, from the last call on."""
@@ -73,7 +75,66 @@ class Deployment:
         return OwnKeys(
             self.llm_service, self.deployer, self.activity, self.speech,
             exempting=lambda: frozenset(EXEMPTING_SERVICES),
+            voicevox_url=voicevox_url,
+            local_stt_model=local_stt_model,
         )
+
+
+async def test_voicevox_supplies_call_tts_but_still_requires_stt(deployment: Deployment):
+    url = "http://voicevox:50021"
+    own_keys = deployment.own_keys(tts=None, voicevox_url=url)
+
+    assert own_keys.call_exempt(()) is False
+    call = own_keys.for_call(BroughtKeys())
+    try:
+        assert call.voicevox_url == url
+        assert call.tts is None
+    finally:
+        call.release()
+
+    call = own_keys.for_call(brought("tts"))
+    try:
+        assert call.voicevox_url is None
+        assert call.tts == MY_FISH
+    finally:
+        call.release()
+
+    without_stt = deployment.own_keys(stt=None, tts=None, voicevox_url=url)
+    with pytest.raises(CallsUnavailable):
+        without_stt.call_exempt(())
+    with pytest.raises(CallsUnavailable):
+        without_stt.for_call(BroughtKeys())
+
+
+async def test_local_recognition_admits_a_call_with_only_the_fish_audio_key(deployment: Deployment):
+    own_keys = deployment.own_keys(stt=None, local_stt_model="base")
+
+    assert own_keys.call_exempt(()) is False
+    call = own_keys.for_call(BroughtKeys())
+    try:
+        assert call.local_stt_model == "base"
+        assert call.stt is None
+        assert call.tts == DEPLOYER_FISH_KEY
+        assert not call.own
+    finally:
+        call.release()
+
+    call = own_keys.for_call(brought("stt"))
+    try:
+        assert call.local_stt_model is None
+        assert call.stt == MY_SONIOX
+    finally:
+        call.release()
+
+
+async def test_server_speech_key_takes_priority_over_local_recognition(deployment: Deployment):
+    own_keys = deployment.own_keys(local_stt_model="base")
+    call = own_keys.for_call(BroughtKeys())
+    try:
+        assert call.local_stt_model is None
+        assert call.stt == SttKey("soniox", DEPLOYER_SONIOX_KEY)
+    finally:
+        call.release()
 
 
 MY_LLM = ChatModelSettings(

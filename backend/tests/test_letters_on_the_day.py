@@ -120,7 +120,7 @@ async def test_on_the_producers_birthday_the_one_she_is_closest_to_writes_alone(
     await backend_of(client).letters.run_due()
 
     assert await written_on(client) == [(writer, ["producer_birthday"], TODAY)]
-    assert "今天是制作人的生日" in llm.prompts[-1][2].content
+    assert "오늘은 프로듀서의 생일" in llm.prompts[-1][2].content
 
 
 async def test_where_affinity_is_off_the_one_with_the_most_turns_writes_on_the_birthday(
@@ -159,7 +159,7 @@ async def test_on_her_birthday_she_writes_if_close_or_above(
 
     assert await written_on(client) == ([("mano", ["her_birthday"], "2027-04-25")] if writes else [])
     if writes:
-        assert "今天是你的生日" in llm.prompts[-1][2].content
+        assert "오늘은 당신의 생일입니다" in llm.prompts[-1][2].content
 
 
 async def test_where_affinity_is_off_there_is_no_her_birthday(
@@ -176,9 +176,9 @@ async def test_where_affinity_is_off_there_is_no_her_birthday(
 @pytest.mark.parametrize(
     ("first", "since"),
     [
-        ("2026-06-17", "满 100 天"),
-        ("2025-09-25", "满一年"),
-        ("2024-09-25", "满 2 年"),
+        ("2026-06-17", "100일째"),
+        ("2025-09-25", "만 1년"),
+        ("2024-09-25", "만 2년"),
         ("2026-06-16", None),  # 101 days
         ("2025-09-26", None),
     ],
@@ -196,7 +196,7 @@ async def test_the_day_they_first_talked_comes_round_100_days_on_and_every_year(
         assert await letters(client) == []
     else:
         assert await written_on(client) == [("mano", ["anniversary"], TODAY)]
-        assert f"今天是你们认识{since}的日子" in llm.prompts[-1][2].content
+        assert f"프로듀서와 처음 대화한 날부터 {since} 되는 날입니다" in llm.prompts[-1][2].content
 
 
 async def test_she_distant_writes_on_no_day_they_first_talked(
@@ -225,7 +225,7 @@ async def test_february_29_falls_on_february_28_in_a_year_without_it(
     assert await written_on(client) == [
         ("mano", ["producer_birthday", "anniversary"], "2027-02-28")
     ]
-    assert "认识满 3 年" in llm.prompts[-1][2].content
+    assert "처음 대화한 날부터 만 3년" in llm.prompts[-1][2].content
 
 
 @pytest.mark.parametrize(
@@ -269,7 +269,7 @@ async def test_reaching_close_on_their_birthday_is_one_letter_on_both(
 
     assert await written_on(client) == [("mano", ["close", "producer_birthday"], TODAY)]
     context = llm.prompts[-1][2].content
-    assert "第一次比平时更近了一步" in context and "今天是制作人的生日" in context
+    assert "처음으로 한 걸음 더 가까워졌습니다" in context and "오늘은 프로듀서의 생일" in context
 
 
 async def test_the_day_is_kept_for_once_and_another_occasion_put_off_to_the_next_day(

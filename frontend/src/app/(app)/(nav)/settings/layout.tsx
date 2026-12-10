@@ -7,6 +7,7 @@ import { useDirectory } from "@/components/conversations/ConversationDirectory";
 import { SettingsRow } from "@/components/settings/SettingsRow";
 import { SettingsValuesProvider, useSettingsValues } from "@/components/settings/SettingsValues";
 import { SponsorRow } from "@/components/settings/SponsorRow";
+import { PushSettings } from "@/components/settings/PushSettings";
 import { Separator } from "@/components/ui/separator";
 import { copy } from "@/i18n";
 import { settingsCategory, settingsGroups, settingsHref, settingsSwitches, shownCategory } from "@/lib/settingsCategory";
@@ -84,6 +85,7 @@ function SettingsLevels({ children }: { children: ReactNode }) {
           <h1 className="text-list-title">{t.title}</h1>
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+          <PushSettings />
           {settingsGroups(settingsSwitches(account)).map((group, i) => (
             <Fragment key={group[0]}>
               {i > 0 && <Separator className="my-1" />}

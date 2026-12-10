@@ -162,12 +162,12 @@ async def test_every_turn_carries_the_world_setting_after_the_character_sheet(
     [prompt] = llm.prompts
     shared = prompt[0]
     assert shared.cache_breakpoint
-    assert shared.content.startswith(f"{MANO_SHEET}\n\n你的生日是4月25日。\n\n# 世界设定")
-    world = shared.content.removeprefix(f"{MANO_SHEET}\n\n你的生日是4月25日。\n\n")
-    assert "资料截止到 2026年9月28日" in world
-    assert "社長：天井努" in world and "事務員：七草はづき" in world
-    assert "illumination STARS（いるみねーしょんすたーず）：櫻木真乃、風野灯織" in world
-    assert "L'Antica（あんてぃーか）：月岡恋鐘" in world  # her unit or not, every unit
+    assert shared.content.startswith(f"{MANO_SHEET}\n\n당신의 생일은 4월 25일입니다.\n\n# 세계관 설정")
+    world = shared.content.removeprefix(f"{MANO_SHEET}\n\n당신의 생일은 4월 25일입니다.\n\n")
+    assert "자료는 2026년 9월 28일까지의 내용을 담고 있어" in world
+    assert "사장: 天井努" in world and "사무원: 七草はづき" in world
+    assert "illumination STARS (いるみねーしょんすたーず): 櫻木真乃, 風野灯織" in world
+    assert "L'Antica (あんてぃーか): 月岡恋鐘" in world  # her unit or not, every unit
 
 
 async def test_the_world_setting_carries_the_rules_for_facts_of_the_original(
@@ -179,18 +179,18 @@ async def test_the_world_setting_carries_the_rules_for_facts_of_the_original(
     await turns.take(llm, "新曲の歌詞、ちょっと歌ってみて")
 
     system = system_prompt(llm)
-    assert "查不到的，就老实说一时想不起来" in system
-    assert "既不说「没有这回事」，也不顺着对方的说法附和" in system
-    assert "不引用歌词，也不编造歌词" in system
-    assert "不编造台上发生了什么" in system
-    assert "不谈论声优" in system
-    assert "不谈论具体的周边商品" in system
-    assert "2026年9月28日以后的事" in system and "一概不知道" in system
+    assert "위 자료에 없는 곡이나 음반, 공연에 대해서는 지금은 기억이 나지 않는다고 솔직히 말해" in system
+    assert "그런 일이 없었다고 단정하거나 상대의 말에 맞장구치며 이야기를 지어내지 마" in system
+    assert "가사를 인용하거나 지어내지 마" in system
+    assert "무대에서 벌어진 일은 지어내지 마" in system
+    assert "성우 이야기는 하지 마" in system
+    assert "구체적인 굿즈는 이야기하지 마" in system
+    assert "2026년 9월 28일 이후" in system and "전혀 몰라" in system
 
 
 def her_songs(system: str) -> str:
     """The part of the system prompt that lists her songs."""
-    return section(system, "# 你的歌")
+    return section(system, "# 네가 부른 곡")
 
 
 async def test_every_turn_carries_her_songs_with_their_releases(
@@ -202,14 +202,14 @@ async def test_every_turn_carries_her_songs_with_their_releases(
     await turns.take(llm, "真乃のソロ曲って何があったっけ")
 
     system = system_prompt(llm)
-    assert system.index("# 世界设定") < system.index("# 你的歌") < system.index("# 制作人")
+    assert system.index("# 세계관 설정") < system.index("# 네가 부른 곡") < system.index("# 프로듀서")
     songs = her_songs(system)
-    assert "- ありったけの輝きで：" in songs  # sung by her alone
-    assert "- ヒカリのdestination：" in songs  # sung by her whole unit
-    assert "- Spread the Wings!!（イルミネーションスターズ Ver.）：" in songs
-    line = next(line for line in songs.splitlines() if line.startswith("- ヒカリのdestination："))
-    assert "《THE IDOLM@STER SHINY COLORS BRILLI@NT WING 02 ヒカリのdestination》（2018年7月4日发售）" in line
-    assert "《THE IDOLM@STER SHINY COLORS WING COLLECTION -A side-》（2023年1月18日发售）" in line
+    assert "- ありったけの輝きで:" in songs  # sung by her alone
+    assert "- ヒカリのdestination:" in songs  # sung by her whole unit
+    assert "- Spread the Wings!!（イルミネーションスターズ Ver.）:" in songs
+    line = next(line for line in songs.splitlines() if line.startswith("- ヒカリのdestination:"))
+    assert "《THE IDOLM@STER SHINY COLORS BRILLI@NT WING 02 ヒカリのdestination》 (2018년 7월 4일 발매)" in line
+    assert "《THE IDOLM@STER SHINY COLORS WING COLLECTION -A side-》 (2023년 1월 18일 발매)" in line
 
 
 async def test_her_songs_leave_out_anyone_elses(turns: Turns, characters: CharacterConfig):
@@ -237,10 +237,10 @@ async def test_a_release_still_to_come_is_told_as_one(turns: Turns, characters: 
     await turns.take(llm, "新しいCD、いつ出るんだっけ")
 
     line = song_line(system_prompt(llm), "MAGICAL FOREST")
-    assert "（将于2026年10月21日发售）" in line
-    assert "还没有发售" not in line
+    assert " (2026년 10월 21일 발매 예정)" in line
+    assert "아직 발매되지 않았어" not in line
     past = song_line(system_prompt(llm), "ヒカリのdestination")
-    assert "（2018年7月4日发售）" in past and "将于" not in past
+    assert " (2018년 7월 4일 발매)" in past and "예정" not in past
 
 
 async def test_whether_a_release_is_out_goes_by_the_day_of_each_turn(
@@ -261,8 +261,8 @@ async def test_whether_a_release_is_out_goes_by_the_day_of_each_turn(
         await backend.aclose()
 
     before, after = (prompt[0].content for prompt in llm.prompts)
-    assert "（将于2026年10月21日发售）" in song_line(before, "MAGICAL FOREST")
-    assert "（2026年10月21日发售）" in song_line(after, "MAGICAL FOREST")
+    assert " (2026년 10월 21일 발매 예정)" in song_line(before, "MAGICAL FOREST")
+    assert " (2026년 10월 21일 발매)" in song_line(after, "MAGICAL FOREST")
 
 
 async def test_a_special_unit_s_song_is_not_hers_even_if_its_idols_are_her_unit(
@@ -282,7 +282,7 @@ async def test_a_special_unit_s_song_is_not_hers_even_if_its_idols_are_her_unit(
     await turns.take(llm, "どんな歌を歌ってきたの？")
 
     songs = her_songs(system_prompt(llm))
-    assert "特别组合或者全体一起唱的歌不在这里" in songs
+    assert "특별 유닛이나 아이돌 전원이 함께 부른 곡은 목록에서 뺐어" in songs
     assert "とくべつな歌" not in songs
 
 
@@ -313,13 +313,13 @@ async def test_every_turn_carries_the_lives_she_stood_on_and_is_to_stand_on(
     await turns.take(llm, "今までどんなステージに立ってきたっけ")
 
     system = system_prompt(llm)
-    assert system.index("# 你的歌") < system.index("# 你上过的演出") < system.index("# 制作人")
-    lives = section(system, "# 你上过的演出")
-    assert "- THE IDOLM@STER SHINY COLORS 6thLIVE：2024年3月2日（ベルーナドーム）" in lives
-    assert "- THE IDOLM@STER M@STERS OF IDOL WORLD!!!!! 2023：2023年2月11日（東京ドーム）" in lives
+    assert system.index("# 네가 부른 곡") < system.index("# 네가 출연한 공연과 출연 예정인 공연") < system.index("# 프로듀서")
+    lives = section(system, "# 네가 출연한 공연과 출연 예정인 공연")
+    assert "- THE IDOLM@STER SHINY COLORS 6thLIVE: 2024년 3월 2일 (ベルーナドーム)" in lives
+    assert "- THE IDOLM@STER M@STERS OF IDOL WORLD!!!!! 2023: 2023년 2월 11일 (東京ドーム)" in lives
     assert (
-        "- THE IDOLM@STER SHINY COLORS 8thLIVE："
-        "将于2026年11月7日、将于2026年11月8日（Kアリーナ横浜）"
+        "- THE IDOLM@STER SHINY COLORS 8thLIVE: "
+        "2026년 11월 7일 예정, 2026년 11월 8일 예정 (Kアリーナ横浜)"
     ) in lives
 
 
@@ -331,8 +331,8 @@ async def test_her_lives_leave_out_the_days_she_was_absent_and_the_lives_she_was
 
     await turns.take(llm, "6thライブの二日目、どうだった？")
 
-    lives = section(system_prompt(llm), "# 你上过的演出")
-    assert "2024年3月3日" not in lives  # her CV was absent that day
+    lives = section(system_prompt(llm), "# 네가 출연한 공연과 출연 예정인 공연")
+    assert "2024년 3월 3일" not in lives  # her CV was absent that day
     assert "L'Antica 単独公演" not in lives  # only another unit stood on it
 
 
@@ -346,7 +346,7 @@ async def test_setlists_are_left_to_retrieval_and_covers_are_not_her_songs(
 
     system = system_prompt(llm)
     assert "曲目单" not in system
-    assert "乱舞る" not in system and "アポイント・シグナル" not in section(system, "# 你上过的演出")
+    assert "乱舞る" not in system and "アポイント・シグナル" not in section(system, "# 네가 출연한 공연과 출연 예정인 공연")
     assert "ドレミファクトリー！" not in system  # a cover she sang is none of her songs
 
 
@@ -364,8 +364,8 @@ async def test_whether_a_live_is_still_to_come_goes_by_the_day_of_each_turn(
     finally:
         await backend.aclose()
 
-    lives = section(system_prompt(llm), "# 你上过的演出")
-    assert "2026年11月7日、将于2026年11月8日（Kアリーナ横浜）" in lives
+    lives = section(system_prompt(llm), "# 네가 출연한 공연과 출연 예정인 공연")
+    assert "2026년 11월 7일, 2026년 11월 8일 예정 (Kアリーナ横浜)" in lives
 
 
 async def test_no_cv_is_named_in_any_prompt(turns: Turns, characters: CharacterConfig):
@@ -389,7 +389,7 @@ async def test_without_the_data_file_turns_go_on_without_the_world_setting(
         events = await turns.take(llm, "早上好")
 
     assert events[-1]["type"] == "done"
-    assert "# 世界设定" not in system_prompt(llm)
+    assert "# 세계관 설정" not in system_prompt(llm)
     assert "world.json" in caplog.text and "world sync" in caplog.text
 
 
@@ -451,11 +451,11 @@ def test_the_clerk_is_told_the_world_setting_without_songs_or_lives_of_her_own(
 
     prompt = world.prompt("七草はづき", datetime(2026, 10, 1, tzinfo=UTC).date())
 
-    assert prompt.startswith("# 世界设定")
-    assert "事務員：七草はづき" in prompt
-    assert "# 你的歌" not in prompt and "# 你上过的演出" not in prompt
-    assert "想在舞台上唱给他听" not in prompt and "不引用歌词，也不编造歌词" in prompt
-    assert "# 你的歌" in world.prompt("櫻木真乃", datetime(2026, 10, 1, tzinfo=UTC).date())
+    assert prompt.startswith("# 세계관 설정")
+    assert "사무원: 七草はづき" in prompt
+    assert "# 네가 부른 곡" not in prompt and "# 네가 출연한 공연과 출연 예정인 공연" not in prompt
+    assert "무대에서 직접 불러 주고 싶다고 말해도 돼" not in prompt and "가사를 인용하거나 지어내지 마" in prompt
+    assert "# 네가 부른 곡" in world.prompt("櫻木真乃", datetime(2026, 10, 1, tzinfo=UTC).date())
 
 
 def test_every_character_in_the_repository_is_one_of_the_idols_or_staff_in_its_world_setting():

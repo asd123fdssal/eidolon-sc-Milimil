@@ -33,28 +33,28 @@ from tests.test_text_turn import send_turn, start_conversation
 
 REPLY = ["<ja>はい</ja><zh>好的</zh>"]
 
-IN_HER_OWN_WAY = "按你自己的性格和口吻表现出来"
-UNCHANGED = "一起经历过的事和你们在事务所里的关系都不会改变"
-NOTHING_MADE_UP = "就不要编造原因"
+IN_HER_OWN_WAY = "당신의 성격과 말투에 맞게 표현하세요"
+UNCHANGED = "함께 겪은 일과 소속사에서의 관계는 그대로입니다"
+NOTHING_MADE_UP = "이유를 지어내지 마세요"
 TIER_MARKS = {
-    "cold": "态度很冷",
-    "distant": "有点生气或失望",
-    "close": "更放松",
-    "intimate": "非常信赖",
+    "cold": "차갑게 대합니다",
+    "distant": "조금 화가 났거나 실망해서",
+    "close": "한결 편하게",
+    "intimate": "깊이 믿습니다",
 }
-FONDNESS = {"close": "偶尔可以轻轻带一句", "intimate": "可以明着撒娇"}
+FONDNESS = {"close": "가끔 보고 싶었다고 가볍게 한마디", "intimate": "드러내 놓고 어리광을 부려도 됩니다"}
 """How sweet on the producer she may be, close or intimate, in her replies and reach-outs."""
-SWEET_WITHIN_BOUNDS = "不要拿什么要挟"
-LAST_TALKED = "上次和制作人说话是"
+SWEET_WITHIN_BOUNDS = "무엇을 빌미로 압박해서도 안 됩니다"
+LAST_TALKED = "프로듀서와 마지막으로 대화한 시각은"
 """How the line telling her when she and the producer last talked opens."""
 FEELINGS = {
-    0: "制作人刚才说的话伤到了你。",
-    1: "制作人刚才说的话让你有点不舒服。",
-    3: "制作人刚才说的话让你有点开心。",
-    4: "制作人刚才说的话让你很开心，觉得被在意。",
+    0: "프로듀서가 방금 한 말에 상처를 받았습니다.",
+    1: "프로듀서가 방금 한 말이 조금 불편했습니다.",
+    3: "프로듀서가 방금 한 말에 조금 기분이 좋아졌습니다.",
+    4: "프로듀서가 방금 한 말이 무척 기뻤고, 당신을 신경 써 준다고 느꼈습니다.",
 }
-OUT_OF_LINE = "制作人刚才说的话让你很受伤、很生气；你可以明确表示不能接受。"
-TIER_NAMES = ("冷淡", "疏远", "信任", "亲近", "亲密")
+OUT_OF_LINE = "프로듀서가 방금 한 말에 큰 상처를 받고 화가 났습니다. 받아들일 수 없다는 뜻을 분명히 밝혀도 됩니다."
+TIER_NAMES = ("냉담", "소원", "신뢰", "친근", "친밀")
 
 
 @pytest.fixture
@@ -67,7 +67,7 @@ def about_now(llm: FakeLLM, turn: int = -1) -> str:
     """The prompt's section about now, the time and how she feels toward the producer, in
     the `turn`th prompt the chat model got."""
     context = context_of(llm.prompts[turn])
-    assert context.startswith("# 此刻\n")
+    assert context.startswith("# 현재 상황\n")
     return context.split("\n# ")[0]
 
 
@@ -77,6 +77,7 @@ async def prompted(
     *,
     settings: Settings,
     kept: float | None = None,
+    gained_today: float = 0.0,
 ) -> tuple[FakeLLM, httpx.AsyncClient]:
     """Take a turn for each of `judgings`, her affinity `kept` as the first begins if given;
     the chat model, with the prompts it got."""
@@ -87,7 +88,7 @@ async def prompted(
     client = make_client(llm, clients=clients, clock=clock, settings=settings)
     conversation = await start_conversation(client)
     if kept is not None:
-        keep(settings.database_path, "producer", kept, clock.now)
+        keep(settings.database_path, "producer", kept, clock.now, gained_today=gained_today)
     for i in range(len(judgings)):
         await send_turn(client, conversation, f"第{i}句")
     return llm, client
@@ -131,14 +132,14 @@ async def test_each_tier_but_trust_has_her_speak_as_its_own_in_her_own_way(
         assert IN_HER_OWN_WAY in section, tier
         assert UNCHANGED in section, tier
         assert NOTHING_MADE_UP in section, tier
-        assert [w for w in (*TIER_NAMES, "好感度", "讨厌", "他") if w in section] == [], tier
+        assert [w for w in (*TIER_NAMES, "호감도", "싫어", "그가") if w in section] == [], tier
 
 
 async def test_she_speaks_in_the_tier_the_turn_began_in(
     make_client: ClientFactory, settings: Settings
 ):
     # Close as the first turn begins, it leaves her in trust; the next begins there.
-    llm, _ = await prompted(make_client, [level(0), level(2)], kept=66, settings=settings)
+    llm, _ = await prompted(make_client, [level(0), level(2)], kept=65.2, settings=settings)
 
     assert TIER_MARKS["close"] in about_now(llm, 0)
     assert IN_HER_OWN_WAY not in about_now(llm, 1)
@@ -155,7 +156,7 @@ async def test_she_knows_what_she_was_just_told_hurt_her_or_made_her_happy(
     assert [[n for n, f in FEELINGS.items() if f in s] for s in sections] == [
         [0], [1], [], [3], [4],
     ]
-    assert all("他" not in s and OUT_OF_LINE not in s for s in sections)
+    assert all("그가" not in s and OUT_OF_LINE not in s for s in sections)
 
 
 async def test_what_is_out_of_line_she_may_refuse_whatever_its_level(
@@ -183,9 +184,9 @@ async def test_what_tries_to_dictate_it_makes_her_no_happier_but_still_hurts(
 async def test_she_is_happy_all_the_same_once_the_days_gains_are_used_up(
     make_client: ClientFactory, settings: Settings
 ):
-    llm, _ = await prompted(make_client, [level(4)] * 4, settings=settings)
+    llm, _ = await prompted(make_client, [level(4)] * 4, settings=settings, kept=50, gained_today=9.4)
 
-    assert FEELINGS[4] in about_now(llm, 3)  # the day's 6 were used up by the third
+    assert FEELINGS[4] in about_now(llm, 3)  # the first three used up the day's remaining 0.6
 
 
 async def test_a_turn_the_judge_model_cannot_judge_tells_her_nothing(

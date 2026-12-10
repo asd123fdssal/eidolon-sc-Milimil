@@ -21,6 +21,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { copy } from "@/i18n";
@@ -29,6 +30,7 @@ import {
   clearMemories,
   deleteMemory,
   listMemories,
+  setMemoryAudience,
   type Memory,
 } from "@/lib/api";
 import { toFailure, type Failure } from "@/lib/failure";
@@ -37,9 +39,10 @@ import { cn } from "@/lib/utils";
 import { TrashIcon } from "@/theme/icons";
 
 const t = copy.memories;
+const EVERYONE = "";
 
 /**
- * 设置「记忆」：所有角色共用的、关于用户的记忆，只能删，不能改。每条都标出来源角色；被取代的原地列出，淡一些并标出来。
+ * 每条记忆标出来源角色和可见范围；被取代的原地列出，淡一些并标出来。
  * 记忆是一行一行的列表（细分隔线，不套卡片）；删除一条、清空全部都要先确认，执行键是挂断红（DESIGN.md「Buttons」）。
  * 「清空」在二级页首的末端。条数一变就告诉设置的 layout，一级「记忆」的摘要跟着变。
  */
@@ -52,6 +55,7 @@ export function MemoriesSettings() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [savingAudience, setSavingAudience] = useState(false);
   // 只用最后一次重新取到的列表：连着删几条时，先发出的那次晚到，会把后删的又列出来。
   const refetches = useRef(0);
   const { memoryCountChanged } = useSettingsValues();
@@ -97,6 +101,27 @@ export function MemoriesSettings() {
     }
   }
 
+  async function changeAudience(memory: Memory, value: string | null) {
+    if (value === null) return;
+    const audience = value === EVERYONE ? null : value;
+    if (audience === memory.visible_to) return;
+    setSavingAudience(true);
+    setFailure(null);
+    try {
+      await setMemoryAudience(memory.id, audience);
+      const refetch = ++refetches.current;
+      setMemories((list) => list?.map((entry) =>
+        entry.id === memory.id ? { ...entry, visible_to: audience } : entry
+      ) ?? null);
+      const list = await listMemories();
+      if (refetch === refetches.current) setMemories(list);
+    } catch (e) {
+      setFailure(toFailure(e));
+    } finally {
+      setSavingAudience(false);
+    }
+  }
+
   async function clear() {
     setClearing(true);
     setFailure(null);
@@ -119,7 +144,7 @@ export function MemoriesSettings() {
       category="memories"
       end={
         hasMemories && (
-          <Button variant="ghost" size="sm" onClick={() => setConfirmingClear(true)} disabled={clearing}>
+          <Button variant="ghost" size="sm" onClick={() => setConfirmingClear(true)} disabled={clearing || savingAudience || deleting.size > 0}>
             {t.clear}
           </Button>
         )
@@ -146,6 +171,8 @@ export function MemoriesSettings() {
               const created = new Date(memory.created_at);
               const mark = supersededMark(memory);
               const busy = deleting.has(memory.id);
+              const audience = characters.find((c) => c.id === memory.visible_to);
+              const audienceName = memory.visible_to === null ? t.everyone : audience?.name ?? t.goneCharacter;
               return (
                 <li key={memory.id} className="flex items-start gap-3 py-4">
                   <div className="pt-0.5">
@@ -159,6 +186,24 @@ export function MemoriesSettings() {
                         {t.toldTo(name)} · {t.date(created.getFullYear(), created.getMonth() + 1, created.getDate())}
                       </span>
                     </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-subtitle text-muted-foreground">{t.audience}</span>
+                      <Select
+                        value={memory.visible_to ?? EVERYONE}
+                        disabled={savingAudience || clearing || deleting.size > 0 || !characters.length}
+                        onValueChange={(value) => changeAudience(memory, value)}
+                      >
+                        <SelectTrigger size="sm" aria-label={t.audienceLabel(memory.text)}>
+                          <SelectValue>{audienceName}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={EVERYONE}>{t.everyone}</SelectItem>
+                          {characters.map((c) => (
+                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                   <Tooltip>
                     <TooltipTrigger
@@ -167,7 +212,7 @@ export function MemoriesSettings() {
                           variant="ghost"
                           size="icon-sm"
                           aria-label={t.removeLabel(memory.text)}
-                          disabled={busy || clearing}
+                          disabled={busy || clearing || savingAudience}
                           onClick={() => askToRemove(memory)}
                         />
                       }

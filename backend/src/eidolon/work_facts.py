@@ -20,16 +20,16 @@ from eidolon.embedding import Document, Embedder
 from eidolon.references import Reference, ReferenceKind
 from eidolon.world import EntryKind, World, WorldEntry
 
-WORK_RULE = "作品资料里只有名称、日期、会场、出演者这类事实，没有台上或当时具体发生了什么，不要编造。"
+WORK_RULE = "작품 자료에는 이름, 날짜, 장소, 출연자 등의 사실만 있습니다. 무대나 현장에서 무슨 일이 일어났는지는 지어내지 마세요."
 """What the work facts do not tell, for every prompt that carries them."""
 
 
 class WorkFacts:
     kind: ReferenceKind = "work"
-    heading = "作品资料"
+    heading = "작품 자료"
     guide = (
-        "「作品资料」是关于歌曲、唱片和演出的事实，可以照着回答；"
-        "日期在今天之后的，是还没发售或还没举办的。" + WORK_RULE
+        "「작품 자료」는 곡, 음반, 공연에 관한 사실입니다. 날짜가 오늘보다 뒤라면 발매나 공연이 아직 예정 중입니다. "
+        + WORK_RULE
     )
     label = "作品资料"
     unit = "条"

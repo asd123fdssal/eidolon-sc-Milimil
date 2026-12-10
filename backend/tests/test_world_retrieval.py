@@ -51,7 +51,7 @@ async def embedder(settings: Settings, story: Path) -> FakeEmbedder:
 
 def entries(system: str) -> list[str]:
     """The work facts under the 作品资料 headings of the prompt."""
-    return under(system, "作品资料")
+    return under(system, "작품 자료")
 
 
 def under(system: str, heading: str) -> list[str]:
@@ -69,8 +69,8 @@ async def test_a_song_is_retrieved_with_its_singers_and_releases(
 
     system = await system_prompt(client, llm, "ヒカリのdestinationって誰が歌ってるんだっけ")
 
-    references = section(system, "# 回忆与资料")
-    assert "「作品资料」是关于歌曲、唱片和演出的事实" in references
+    references = section(system, "# 회상과 자료")
+    assert "「작품 자료」는 곡, 음반, 공연에 관한 사실입니다" in references
     song = entries(system)[0]
     assert song.startswith(HIKARI)
     assert "演唱：illumination STARS（櫻木真乃、風野灯織）" in song
@@ -93,8 +93,8 @@ async def test_work_facts_and_character_facts_go_under_their_own_headings(
 
     system = await system_prompt(client, llm, "ヒカリのdestinationと灯織ちゃんのこと")
 
-    assert under(system, "角色资料") == ["人物关系 / 風野灯織\nillumination STARS 的伙伴，性格认真。"]
-    [song] = under(system, "作品资料")
+    assert under(system, "캐릭터 자료") == ["人物关系 / 風野灯織\nillumination STARS 的伙伴，性格认真。"]
+    [song] = under(system, "작품 자료")
     assert song.startswith(HIKARI)
 
 
@@ -168,7 +168,7 @@ async def test_a_cover_at_a_joint_live_is_retrieved_as_another_brand_s_song(
     day = entries(system)[0]
     assert "标着别的品牌的是翻唱，不是闪耀色彩的歌" in day
     assert "1. ドレミファクトリー！（シンデレラガールズ的歌）：櫻木真乃演唱" in day
-    assert "ドレミファクトリー！" not in section(system, "# 你的歌")
+    assert "ドレミファクトリー！" not in section(system, "# 네가 부른 곡")
 
 
 async def test_the_work_facts_are_shared_by_every_character(
@@ -192,7 +192,7 @@ async def test_without_a_data_file_references_go_on_without_work_facts(
     system = await system_prompt(client, llm, "公園の鳩とヒカリのdestination")
 
     assert PARK_LINE in system
-    assert "\n## 作品资料\n" not in system
+    assert "\n## 작품 자료\n" not in system
     assert not any(HIKARI in c for _, docs in reranker.calls for c in docs)
 
 
@@ -204,7 +204,7 @@ async def test_recalling_a_live_brings_its_days_even_when_no_episode_tells_it(
 
     system = await system_prompt(client, llm, "ドームでのライブ、どうだった？")
 
-    recalled = section(system, "# 回顾剧情")
+    recalled = section(system, "# 에피소드 회상")
     days = entries(recalled)
     assert [d.split("\n")[1] for d in days] == ["日期：2024年3月2日", "日期：2024年3月3日"]
     assert "没有经历过" not in system
@@ -223,7 +223,7 @@ async def test_with_the_reranker_down_recalling_brings_the_nearest_live_or_relea
 
     system = await system_prompt(client, llm, "公園の鳩とドームのライブ、どうだった？")
 
-    recalled = section(system, "# 回顾剧情")
+    recalled = section(system, "# 에피소드 회상")
     assert "培育剧情 / W.I.N.G.編 /「公園の歌声」" in recalled
     [day] = entries(recalled)
     assert "ベルーナドーム" in day
@@ -237,7 +237,7 @@ async def test_recalling_brings_lives_and_releases_but_not_songs(
 
     system = await system_prompt(client, llm, "ヒカリのdestinationのCDを出した時のこと、覚えてる？")
 
-    found = entries(section(system, "# 回顾剧情"))
+    found = entries(section(system, "# 에피소드 회상"))
     assert any(e.startswith(f"唱片《{WING_02}》") for e in found)
     assert not any(e.startswith("歌曲") for e in found)
     [(_, candidates)] = reranker.calls
@@ -257,7 +257,7 @@ async def test_recalling_an_episode_still_brings_the_episode(
 
     assert "培育剧情 / W.I.N.G.編 /「公園の歌声」" in system
     assert f"真乃：{PARK_LINE}" in system
-    assert "\n## 作品资料\n" not in system
+    assert "\n## 작품 자료\n" not in system
 
 
 async def test_recalling_nothing_does_not_say_she_never_went_through_it(
@@ -271,7 +271,7 @@ async def test_recalling_nothing_does_not_say_she_never_went_through_it(
 
     system = await system_prompt(client, llm, "去年の夏のあのステージ、どうだった？")
 
-    assert "没有想起" in system
+    assert "찾지 못했습니다" in system
     assert "没有经历过" not in system
 
 
@@ -285,7 +285,7 @@ async def test_the_recall_story_tool_only_looks_in_the_story(
     await send_turn(client, conversation_id, "ドームのライブのこと、話して")
 
     [result] = tool_results(llm.prompts[-1])
-    assert "ベルーナドーム" not in result and "\n## 作品资料\n" not in result
+    assert "ベルーナドーム" not in result and "\n## 작품 자료\n" not in result
     assert not any("ドーム" in c for _, docs in reranker.calls for c in docs)
 
 

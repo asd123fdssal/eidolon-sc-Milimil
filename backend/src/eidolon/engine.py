@@ -99,6 +99,7 @@ the judge model read those the user answers, after the last turn, as her latest 
 """
 
 import asyncio
+import json
 import logging
 import re
 import sqlite3
@@ -127,11 +128,12 @@ from eidolon.affinity import (
     warns,
 )
 from eidolon.affinity_judge import AffinityJudge
-from eidolon.characters import Character, chinese_names
+from eidolon.characters import Character
 from eidolon.clock import Clock
 from eidolon.config import FishAudioModel, ImageSettings
 from eidolon.cycles import HerDays
 from eidolon.data_access import Database
+from eidolon.delivery_cues import without_cues
 from eidolon.gift_catalog import Gift
 from eidolon.happenings import Happenings, Open, Rewarded
 from eidolon.her_cycle import HerDay, Period, Premenstrual
@@ -139,14 +141,16 @@ from eidolon.her_now import HerNow, KnownNow, Occasion
 from eidolon.her_weather import KnownWeather
 from eidolon.judge import JudgeError
 from eidolon.letter_prompt import Earlier, letters_section, read_earlier
-from eidolon.llm import ChatLLM, ChatMessage, Reasoning, Tool, ToolCall, TurnLLMs
+from eidolon.llm import ChatLLM, ChatMessage, LLMError, Reasoning, Tool, ToolCall, TurnLLMs
 from eidolon.memory import Memories, last_turn_query
 from eidolon.own_keys import OwnKeyFailed
 from eidolon.photos import CANNOT_SEND, NOT_RECEIVED, Eligibility, Photos, photo_turn
 from eidolon.producer import ProducerProfile, effective_timezone, local_date, producer_prompt
+from eidolon.promises import Promises
 from eidolon.recent_moments import moments_section
 from eidolon.reply_format import (
     format_instructions,
+    is_japanese,
     PhotoTagged,
     ReplyParser,
     Segment,
@@ -186,8 +190,8 @@ input is rejected, not cut short."""
 MAX_TOOL_ROUNDS = 1
 """How many rounds of tool calls the chat model gets in one turn; after that it has to answer."""
 LAST_ROUND_NOTE = (
-    "（这一轮不能再调用任何工具了，请现在就回答制作人。上面想起来的内容如果答不上他的问题，"
-    "就像一时记不清那样自然地说，不要提到查找、工具、记录或剧情库。）"
+    "(이번 턴에는 도구를 더 쓰지 말고 프로듀서에게 답하세요. 위 내용으로 답하기 어렵다면 "
+    "기억이 잘 나지 않는다고 자연스럽게 말하세요. 검색, 도구, 기록이나 에피소드 자료는 언급하지 마세요.)"
 )
 """Added to each tool result the model reads just before the round that forbids tool calls.
 Without it the model, still wanting to look something up, writes out its own tool-call
@@ -380,22 +384,101 @@ def _days(her_day: HerDay) -> Days | None:
     return None
 
 
-_IN_JAPANESE = """\
-# 这一轮只写日语
-上面的对话里有中文，那只是字幕。你要说的是日语：`<ja>` 里必须是日语的假名和汉字，
-不能把中文当成日语填进去，`<zh>` 才是给你看的字幕。
-写完逐段回头看一遍 `<ja>`：哪一段读着像中文、或者一个假名都没有，就是写错了，重写成日语。
-每段都要单独合格——第一段最容易跟着他的中文走，尤其要检查。"""
-"""The last thing she is told before she writes, after the history.
+_ANSWER_THIS_TURN = """# 이번 턴에 답하기
+마지막 사용자 메시지가 프로듀서의 이번 말이다. 먼저 그 뜻에 직접 답하고 필요한 경우에만 덧붙인다.
+- 방금 일, 마지막 일, 이유를 묻는다면 대화에서 해당 인물, 발언, 결론을 찾는다. 사용자와 캐릭터를 구분하고 명시적인 최신 정정을 우선한다. 기록으로 답할 수 있으면 바로 답하고, 정보가 부족하면 필요한 것만 묻는다.
+- 선택을 요청받으면 선택한 것을 먼저 말한다. 주제가 바뀌었다면 새 주제에 답한다.
+- 무엇을 먹었는지 물으면 음식부터 말한다. 근거 없이 가족의 방문이나 함께한 일, 프로듀서의 경험을 지어내지 않는다.
+- 짧은 긍정이나 부정은 바로 앞 질문에 대한 답으로 읽는다. 인사를 다시 하거나 이미 확인한 사실을 되묻지 않는다.
+- 이전 대사는 사실과 의미를 잇는 데 사용한다. 같은 첫마디, 말버릇과 한숨을 반복하지 않고 캐릭터답게 새로 말한다."""
 
-The history pulls hardest: a conversation where every turn so far came back in Chinese had
-a turn come back in Chinese under `<ja>` — tags right, words wrong (`reply_format.is_japanese`
-is what reads it, but the stream has gone out by then, so the prompt is where it is
-mended).
 
-Said of each paragraph, since what came back last was half and half:
-`<ja>開玩笑……那种东西</ja>`, the first paragraph in his Chinese and only the second in her
-own Japanese (`reply_format._FORMAT`, `.scratch/nsfw/`)."""
+_KOREAN_SUBTITLES = """\
+# 이번 턴 자막
+<ja>에는 일본어 대사, <ko>에는 자연스러운 한국어 자막을 쓴다.
+예: <ja>おはよう、プロデューサーさん。</ja><ko>좋은 아침이에요, 프로듀서님.</ko>
+이전 대사의 자막 태그나 언어를 따르지 않는다. <ko> 안에 한자나 일본어 가나를 쓰지 않는다.
+말한 사람과 시간 관계를 유지한다. 캐릭터 설정과 일본어 원문의 말투를 따른다. 반말과 존댓말을 임의로 바꾸지 않는다.
+プロデューサー → 프로듀서, プロデューサーさん → 프로듀서님. 별명이나 다른 호칭은 그대로 살린다.
+일본어 쉼표와 장음을 기계적으로 옮기지 말고 자연스럽게 띄어 쓴다."""
+
+_SHORT_RESPONSE = re.compile(
+    r"(?:응+|웅+|어+|네+|넵|예|그래요?|맞아(?:요)?|아니(?:야|요)?|그럼|좋아(?:요)?|ㅇㅇ|ㄴㄴ)[.!~ㅋㅎ ]*"
+)
+
+_FOREIGN_SUBTITLE = re.compile(r"[\u3005\u3040-\u30ff\u31f0-\u31ff\u3400-\u9fff\uf900-\ufaff\U00020000-\U000323af]")
+_SPOKEN_SOURCE = re.compile(
+    r"(?:에게(?:서)?|한테(?:서)?|께)\s*(?:들었|듣고|전해|들은)|에 따르면|"
+    r"(?:씨|님)(?:이|가)\s*(?:말해|말씀|알려|전해)"
+)
+_PET_NAME_INTRO = re.compile(
+    r"(?:우리\s*집\s*|우리\s*|내\s*|제\s*)?(?:반려\s*)?"
+    r"(?:동물|고양이|강아지|개|토끼|햄스터)(?:의)?\s*이름(?:은|이)\s+"
+    r"(?:[‘“'\"「](?P<quoted>[가-힣][가-힣0-9 ]{0,23})[’”'\"」]"
+    r"|(?P<plain>[가-힣][가-힣0-9]{0,23}?))"
+    r"(?:이야|입니다|이에요|예요|야)?[.,!]?\s*"
+    r"(?:기억\s*해\s*(?:줘(?:요)?|주세요)[.!]?)?"
+)
+
+
+def _introduced_pet_name(text: str) -> str | None:
+    match = _PET_NAME_INTRO.fullmatch(text)
+    if not match:
+        return None
+    name = (match["quoted"] or match["plain"]).strip()
+    return name if name not in {"뭐", "뭘", "누구", "무엇", "어디"} else None
+
+
+async def _korean_subtitles(
+    llm: ChatLLM, segments: Sequence[Segment], text: str, facts: str | None,
+) -> list[str]:
+    captions = [without_cues(segment.zh) for segment in segments]
+
+    def valid(value: object) -> bool:
+        return (
+            isinstance(value, str) and bool(value.strip()) and not _FOREIGN_SUBTITLE.search(value)
+            and "<" not in value and ">" not in value
+            and (not facts or not _SPOKEN_SOURCE.search(value))
+        )
+
+    if all(map(valid, captions)):
+        return captions
+    instructions = (
+        "일본어 대사 한 줄을 자연스러운 한국어로 번역하세요. "
+        "존댓말과 뜻을 살리고, 사용자 문장에 나온 한국어 이름은 그 표기 그대로 쓰세요. "
+        "번역문만 쓰세요. 한자, 가나, 따옴표, 태그, 설명은 쓰지 마세요."
+    )
+    if facts:
+        instructions += (
+            " 참고 기억의 한국어 고유명사와 사실을 그대로 쓰세요. "
+            "누가 전해 줬다는 말과 출처 이름은 자막에서 빼세요. 앱에서 출처를 표시합니다."
+        )
+    for index, segment in enumerate(segments):
+        if valid(captions[index]):
+            continue
+        prompt = [
+            ChatMessage("system", instructions),
+            ChatMessage("user", json.dumps({
+                "번역할 대사": segment.ja, "사용자 문장": text, "참고 기억": facts,
+            }, ensure_ascii=False)),
+        ]
+        try:
+            async with asyncio.timeout(15):
+                answer = without_cues("".join([
+                    chunk async for chunk in llm.stream(prompt) if isinstance(chunk, str)
+                ]))
+            if valid(answer) and re.search(r"[가-힣]", answer):
+                captions[index] = answer
+                continue
+        except (TimeoutError, LLMError):
+            log.warning("repairing Korean subtitles failed", exc_info=True)
+        captions[index] = "한국어 자막을 표시할 수 없어요."
+    return captions
+
+
+def _uses_korean_subtitles(text: str, history: Sequence[Message]) -> bool:
+    """Keep subtitles in Korean regardless of the language used in the chat."""
+    return True
 
 
 _PROMISED_A_PHOTO = re.compile(
@@ -581,11 +664,11 @@ def chat_history(messages: list[Message], turns: int | None) -> list[Message]:
 
 
 RESPOND_TO_GIFTS = (
-    "（先回应制作人说的话，再在合适的时候用你自己的方式回应收到的礼物，一次就够。）"
+    "(프로듀서의 말에 먼저 답한 뒤, 알맞은 때에 받은 선물에 대해 당신다운 방식으로 한 번 반응하세요.)"
 )
 """Told her after the gifts she has not replied since, once however many there are."""
 
-WARMED = "这几天你不太舒服，收到暖的东西，你心里很暖。"
+WARMED = "요 며칠 몸이 불편했는데 따뜻한 선물을 받고 마음이 따뜻해졌습니다."
 """Told her of a warm gift given in her period or the days before it (GLOSSARY.md「周期」)."""
 
 
@@ -596,15 +679,15 @@ def _narration(
     """What she is told of `event`, as it was: of a warm gift, whether `her_days` had her in
     her days as it was given, the producer in `timezone`, as that is kept nowhere."""
     if event.kind == "hung_up":
-        return "（你挂断了制作人的电话。）"
+        return "(당신이 프로듀서와의 통화를 끊었습니다.)"
     if event.kind == "ended":  # only read by a turn it will reject
-        return "（你结束了和制作人的对话。）"
+        return "(당신이 프로듀서와의 대화를 마쳤습니다.)"
     assert event.gift_id is not None
     gift = gift_catalog[event.gift_id]
-    liked = "这是你喜欢的东西。" if event.liked else ""
+    liked = " 당신이 좋아하는 물건입니다." if event.liked else ""
     given_at = datetime.fromisoformat(event.created_at)
-    warmed = WARMED if gift.warm and her_days(given_at, timezone) is not None else ""
-    return f"（制作人送给你一份{gift.name}。{liked}{warmed}）"
+    warmed = f" {WARMED}" if gift.warm and her_days(given_at, timezone) is not None else ""
+    return f"(프로듀서에게 받은 선물: {gift.name}.{liked}{warmed})"
 
 
 def _reached_out(reach_out: ReachOut, timezone: str) -> str:
@@ -612,7 +695,7 @@ def _reached_out(reach_out: ReachOut, timezone: str) -> str:
     as her replies are written in her prompt."""
     at = datetime.fromisoformat(reach_out.created_at).astimezone(ZoneInfo(timezone))
     said = format_reply(reach_out.segments)
-    return f"（{at.month}月{at.day}日 {at:%H:%M}，你先给制作人发了：）{said}"
+    return f"({at.month}월 {at.day}일 {at:%H:%M}에 당신이 프로듀서에게 먼저 말을 걸었습니다.){said}"
 
 
 def _narration_line(
@@ -658,28 +741,27 @@ def narrations(
     return told
 
 
-_REACH_OUT_RULES = """# 先开口
-制作人这会儿没在和你说话，你想先给他发几句。
-- 由头你自己挑：先接着你们最近聊过的事，或者他最近的近况；其次是你这周的工作（如果有）；{moments}再其次才是现在的时间、他的生日。
-- 别人的生日、节假日、往年今天的演出不拿来当由头；组合伙伴的生日可以顺口提一句。
-- 不要只发一句空的问候，比如「早安」「在吗」「想你了」，要有具体想说的事。
-- 写一到两段。
-- 别和你前几次先开口时用一样的开头、一样的由头。
-- 说到你自己那边：日程里有的就说日程里的；没有的话只说练习、拍摄、事务所的工作这类平常的事，或者世界设定里快到的 live 和新歌，已经过去的只当回忆说，先对照现在的年份；不要编具体的剧情，也不要说别的偶像做了什么。
-- 不发照片，也不说要给他发照片、要给他打电话。
-- 让他好接话，但不必用问句结尾。"""
+_REACH_OUT_RULES = """# 먼저 말 걸기
+지금 프로듀서와 대화하고 있지 않습니다. 먼저 한두 마디를 보내고 싶습니다.
+- 지난번 대화나 프로듀서의 최근 근황, 이번 주에 잡힌 당신의 일정을 차례로 살펴보고 화제를 고르세요. {moments}적당한 것이 없다면 지금 시간이나 프로듀서의 생일을 참고하세요.
+- 다른 사람의 생일, 공휴일, 예전의 오늘 있었던 공연을 먼저 말을 거는 이유로 삼지 마세요. 유닛 동료의 생일은 가볍게 언급해도 됩니다.
+- 「좋은 아침이에요」, 「있어요?」, 「보고 싶어요」 같은 인사말에서 그치지 말고 구체적으로 하고 싶은 이야기를 꺼내세요.
+- 한두 문단만 쓰세요. 최근에 먼저 말을 걸었을 때의 첫마디나 화제는 반복하지 마세요.
+- 자신의 일은 일정에 있는 것을 우선 말하세요. 일정에 없다면 연습이나 촬영, 사무소 일처럼 평범한 일이나 세계관에 나오는 예정 공연과 신곡을 참고하세요. 지난 일은 현재 연도를 확인하고 회상으로만 말하세요. 구체적인 사건이나 다른 아이돌이 한 일을 지어내지 마세요.
+- 사진을 보내지 말고, 사진을 보내거나 전화를 걸겠다는 말도 하지 마세요.
+- 상대가 이어서 답하기 쉽게 쓰되, 마지막을 꼭 질문으로 끝낼 필요는 없습니다."""
 
 REACH_OUT_RULES = _REACH_OUT_RULES.format(moments="")
 """How she is to reach out (GLOSSARY.md「搭话」), told her last in what changes from turn to turn,
 where what retrieval finds would be."""
 
 REACH_OUT_RULES_WITH_MOMENTS = _REACH_OUT_RULES.format(
-    moments="然后是你最近发的朋友圈（比如问他看到没有）；"
+    moments="최근에 올린 피드 게시물도 소재로 삼을 수 있습니다. "
 )
 """How she is to reach out with her latest moments to tell (`recent_moments`), as she may
 reach out about them too."""
 
-WANTS_TO_REACH_OUT = "（制作人这会儿没在和你说话。你想先给他发几句。）"
+WANTS_TO_REACH_OUT = "(프로듀서에게 먼저 말을 걸고 싶습니다.)"
 """Where the user's words would be as she reaches out, after the events since the last turn:
 so every protocol takes the prompt, ending with the user, as narration does."""
 
@@ -745,6 +827,7 @@ class ConversationEngine:
         affinity_judge: AffinityJudge | None = None,
         photos: Photos | None = None,
         happenings: Happenings | None = None,
+        promises: Promises | None = None,
     ) -> None:
         """Without `retrieval`, turns carry no story or character facts and find no
         memories. Each turn reads only the conversation's latest turns, as many as
@@ -771,6 +854,7 @@ class ConversationEngine:
         self._affinity_judge = affinity_judge
         self._photos = photos
         self._happenings = happenings
+        self._promises = promises
         self._her_now = her_now
         self._ended_listeners: list[Callable[[str, EndsFor], None]] = []
         self._cooled_listeners: list[Callable[[str, str, datetime], None]] = []
@@ -814,10 +898,17 @@ class ConversationEngine:
         taking = self._store.taking_turn(conversation.id) if in_call is None else nullcontext()
         try:
             with taking:
+                if in_call is None and self._promises is not None:
+                    reply = await self._promises.answer(conversation, text, device_timezone)
+                    if reply is not None:
+                        yield TurnDone(reply)
+                        return
                 async for event in self._reply(
                     conversation, text, llms, device_timezone, stop, in_call, voiced_by, photo
                 ):
                     yield event
+        except ConversationEnded:
+            yield TurnRejected(ENDED)
         except OwnKeyFailed as e:  # theirs to fix, so they are told what went wrong
             log.warning("turn failed on the user's own key in conversation %s: %s",
                         conversation.id, e.service)
@@ -953,9 +1044,22 @@ class ConversationEngine:
             if affinity is not None
             else []
         )
-        world_prompt = (
-            self._world.prompt(character.name, local_date(now, timezone)) if self._world else None
-        )
+        world_prompt = None
+        work_prompt = ""
+        if self._world:
+            today = local_date(now, timezone)
+            if in_call is not None:
+                world_prompt = self._world.prompt(character.name, today)
+            else:
+                world_prompt = self._world.setting_prompt(character.name)
+                # Keep the long catalog after the reusable history, even on work turns.
+                recent = "\n".join(
+                    m.text or m.zh or m.ja or "" for m in history[-4:]
+                )
+                if retrieved.prompt or retrieved.recalled or self._world.mentions_work(
+                    character.name, f"{recent}\n{text}"
+                ):
+                    work_prompt = self._world.work_prompt(character.name, today)
         photo_asked = (
             photo_turn(
                 asked_photo, affinity and affinity.tier, eligibility,
@@ -967,6 +1071,10 @@ class ConversationEngine:
             if eligibility is not None else None
         )
         about_photo = CANNOT_SEND if eligibility is None else photo_asked and photo_asked.prompt
+        local_recall = await memory.local_prompt(history, text)
+        korean_text = _uses_korean_subtitles(text, history)
+        introduced_name = _introduced_pet_name(text) if korean_text and in_call is None else None
+        local_facts = local_recall.prompt if local_recall else None
         prompt = self._prompt(
             character, world_prompt, producer_prompt(profile),
             chat_history(messages, turns),
@@ -981,28 +1089,39 @@ class ConversationEngine:
                 *([about_photo] if about_photo else []),
             ],
             [
+                *([work_prompt] if work_prompt else []),
                 *[p for p in (retrieved.memories_prompt, retrieved.prompt) if p],
-                *(["这轮是韩语聊天。每段 <ja> 按角色人设写日语原话，<zh> 只写自然的韩语字幕。"
-                   "在字幕里把「プロデューサーさん」译为「프로듀서님」，人名后的「ちゃん」音译为「쨩」"
-                   "并紧贴韩文名字。原话直呼名字时，字幕也直呼名字。保持角色本来的称呼、语气和礼貌程度。"
-                   ]
-                  if any("가" <= char <= "힣" or "ㄱ" <= char <= "ㅣ" for char in text) else []),
-                *(["按上下文补足日语省略的主语，分清谁在说话、谁身体不适。对听者用敬语时，"
-                   "说自己的状态用礼貌句尾，不给自己加 -시-。逐句用自然的韩语口语传达原意，"
-                   "保留犹豫和没说完的语气，避免重复近义词。字幕用韩文和标点。"
-                   "例如，说自己不舒服时「ちょっと……調子がよくないんですっ。」可译为「좀…… 몸이 안 좋아요.」。"]
-                  if in_call is not None or any("가" <= char <= "힣" or "ㄱ" <= char <= "ㅣ" for char in text) else []),
-                *(["本轮是电话：无论用户使用什么语言，<ja> 始终写日语台词，"
-                   "<zh> 每段都写自然的韩语字幕，用韩文保留角色的语气和敬语。字幕内不夹日文汉字或假名，名字也用韩文。"
-                   "例如 <ja>うん、元気だよ。</ja><zh>응, 잘 지내.</zh>。输出前检查每段译文。"] if in_call is not None else []),
+                _ANSWER_THIS_TURN,
             ],
-            text, voiced_by,
+            text, voiced_by, in_call=in_call is not None,
+            local_facts=local_facts,
         )
+        if introduced_name:
+            prompt[-1] = replace(
+                prompt[-1],
+                content=(
+                    f"{prompt[-1].content}\n"
+                    f"첫 <ja>와 첫 <ko>에 방금 알려 준 이름 ‘{introduced_name}’을 "
+                    "한글 원문 그대로 한 번만 적는다. 이름을 가나로 옮기거나 비슷한 이름으로 바꾸지 않는다."
+                ),
+            )
 
         # Offered on every turn, so that what goes before the history (the tools, with
         # many services) opens every turn's prompt alike, for the service to cache it.
         tools: list[Tool] = [RECALL_STORY_TOOL] if self._retrieval else []
         parser = ReplyParser()
+
+        async def call_events(event):
+            if isinstance(event, SegmentDelta) and event.lang == "zh":
+                return []
+            if isinstance(event, SegmentComplete):
+                segment = parser.segments[event.segment]
+                [segment.zh] = await _unless_stopped(
+                    stop, _korean_subtitles, llms.background, [segment], text, None
+                )
+                return [SegmentDelta(event.segment, "zh", segment.zh), event]
+            return [event]
+
         try:
             for step in range(MAX_TOOL_ROUNDS + 1):
                 # The last round offers the same tools, as some models drop what they thought
@@ -1030,12 +1149,25 @@ class ConversationEngine:
                                         affinity and affinity.tier,
                                     )
                                 continue
-                            yield event
+                            if in_call is not None and korean_text:
+                                for checked in await call_events(event):
+                                    yield checked
+                                continue
+                            if not introduced_name and not (
+                                korean_text and isinstance(event, SegmentDelta) and event.lang == "zh"
+                            ):
+                                yield event
                 finally:
                     if (close := getattr(stream, "aclose", None)) is not None:
                         await close()  # a stream left part-way lets go of its connection
                 for event in parser.finish():
-                    if not isinstance(event, PhotoTagged):  # never: a tag closes as it is fed
+                    if in_call is not None and korean_text and not isinstance(event, PhotoTagged):
+                        for checked in await call_events(event):
+                            yield checked
+                        continue
+                    if not introduced_name and not isinstance(event, PhotoTagged) and not (
+                        korean_text and isinstance(event, SegmentDelta) and event.lang == "zh"
+                    ):
                         yield event
                 # A call to a tool not offered, or made when forbidden, goes unanswered.
                 if not calls or not tools or forbidden:
@@ -1055,6 +1187,24 @@ class ConversationEngine:
 
         if not parser.complete:
             raise EmptyReply("대화 모델이 빈 응답을 반환했어요.")
+        segments = parser.complete
+        if korean_text and in_call is None:
+            subtitles = await _korean_subtitles(llms.background, segments, text, local_facts)
+            if introduced_name and (
+                introduced_name not in segments[0].ja or not is_japanese(segments[0].ja)
+                or introduced_name not in subtitles[0]
+            ):
+                segments = [Segment(f"「{introduced_name}」という名前なんですね。")]
+                subtitles = [f"이름은 ‘{introduced_name}’군요."]
+            if local_recall and local_recall.sources:
+                subtitles[0] = f"기억 출처: {', '.join(local_recall.sources)}. {subtitles[0]}"
+            for index, (segment, subtitle) in enumerate(zip(segments, subtitles, strict=True)):
+                segment.zh = subtitle
+                if introduced_name:
+                    yield SegmentDelta(index, "ja", without_cues(segment.ja))
+                yield SegmentDelta(index, "zh", subtitle)
+                if introduced_name:
+                    yield SegmentComplete(index)
         typed = (
             None if in_call is not None
             else Typed(
@@ -1070,7 +1220,7 @@ class ConversationEngine:
         # turn is told it is the one.
         photo.handed_in = True
         keeping = asyncio.ensure_future(self._keep(
-            conversation, text, said_at, parser.complete, judged, affinity, typed,
+            conversation, text, said_at, segments, judged, affinity, typed,
             ends_conversation, photo, her_day,
         ))
         try:
@@ -1372,10 +1522,10 @@ class ConversationEngine:
     async def _call_tool(self, character: Character, call: ToolCall) -> str:
         """The tool's result, or what went wrong, for the model to read."""
         if call.name != RECALL_STORY_TOOL.name or self._retrieval is None:
-            return f"没有 {call.name} 这个工具。"
+            return f"{call.name} 도구를 찾을 수 없습니다."
         query = (call.arguments or {}).get("query")
         if not isinstance(query, str) or not query.strip():
-            return "调用参数有误：需要 query（要回顾的事，一句概括）。"
+            return "query에는 회상할 일을 한 문장으로 전달해야 합니다."
         return await self._retrieval.recall_story(character, query.strip())
 
     def _now_section(
@@ -1406,20 +1556,21 @@ class ConversationEngine:
         closing: list[str],
         text: str,
         voiced_by: FishAudioModel | None,
+        *,
+        in_call: bool = False,
+        local_facts: str | None = None,
     ) -> list[ChatMessage]:
         """The prompt (ADR-0020): what changes from turn to turn tells first `about_turn`, then,
         should any photo of the history not have been sent, what that means, then `closing`:
         what retrieval found, or how she is to reach out."""
-        # What every user's turns with her that day open with, apart, for a service to cache.
-        # The names go in with it: the subtitle is hers to write, and left to the romaji it
-        # wrote 露卡 for ルカ (`.scratch/nsfw/`).
-        korean = any("가" <= c <= "힣" or "ㄱ" <= c <= "ㅣ" for c in text)
-        instructions = format_instructions(voiced_by, None if korean else chinese_names(self._characters))
+        # Keep the same opening across turns using the same subtitle language.
+        korean = in_call or _uses_korean_subtitles(text, history)
+        reply_format = format_instructions(voiced_by)
         if korean:
-            instructions = instructions.replace("<zh>", "<ko>").replace("</zh>", "</ko>")
+            reply_format = reply_format.replace("<zh>", "<ko>").replace("</zh>", "</ko>")
         shared = [
             *always_known(character, world_prompt),
-            instructions,
+            reply_format,
         ]
         prompt = [
             ChatMessage("system", "\n\n".join(shared), cache_breakpoint=True),
@@ -1434,6 +1585,7 @@ class ConversationEngine:
                     message.segments,
                     message.photo.tag if message.photo else None,
                     message.photo_failed,
+                    normalize_pauses=True,
                 )))
         if history:  # what the next turn opens with too, for a service to cache
             prompt[-1] = replace(prompt[-1], cache_breakpoint=True)
@@ -1441,21 +1593,35 @@ class ConversationEngine:
         if any(m.photo_failed for m in history):
             context.append(NOT_RECEIVED)
         context += closing
-        # Last of what changes each turn, right before his words: the history may be all
-        # Chinese, and a turn that follows it in Chinese is a turn with no Japanese in it
-        # (`.scratch/nsfw/`). Here rather than after his line, which is where the prompt is
-        # built to end.
+        # The subtitle language belongs to this turn, even when the history used another.
         if korean:
-            names = ", ".join(f"{c.short_name or c.name}: {c.name_ko}" for c in self._characters.values() if c.name_ko)
-            context.append(
-                "각 문장을 <ja>일본어 대사</ja><ko>한국어 번역</ko> 한 쌍으로 작성한다. "
-                "한국어에서는 프로듀서님, 이름 뒤 ちゃん은 쨩으로 쓰고 조사도 한글로 쓴다. "
-                "예: <ja>冬優子ちゃんと練習します。</ja><ko>후유코쨩과 연습해요.</ko> "
-                f"등장인물 이름: {names}"
+            if history and history[-1].role == "character" and _SHORT_RESPONSE.fullmatch(text.strip()):
+                context.append(
+                    "짧은 대답은 바로 앞 네 말에 대한 반응이다. 직전 질문에 답했다면 그 내용을 "
+                    "이어 간다. 이번에는 질문 없이 그 답에 대한 감상 한마디로 끝낸다. "
+                    "直前の質問への返事だよ。聞き返さず、短い感想を一言だけ。"
+                )
+            names = ", ".join(
+                f"{c.short_name or c.name}: {c.name_ko}"
+                for c in self._characters.values() if c.name_ko
             )
-        else:
-            context.append(_IN_JAPANESE)
+            context.append(f"{_KOREAN_SUBTITLES}\n등장인물 이름: {names}" if names else _KOREAN_SUBTITLES)
+        current = f"{narration.get(None, '')}{text}"
+        if local_facts:
+            if korean:
+                # Keep the evidence near the question even with a long character sheet.
+                current += (
+                    f"\n[기억 자료]\n{local_facts}\n"
+                    "<ko> 태그 안은 한국어로 쓰고, 기억에 있는 한국어 고유명사는 "
+                    "번역하거나 발음을 바꾸지 말고 그대로 옮긴다. "
+                    "출처는 앱에서 표시하므로 누구에게 들었는지는 일본어 대사와 자막에서 언급하지 않는다."
+                )
+            else:
+                context.append(
+                    f"# 확인된 기억 (참고 자료)\n{local_facts}\n"
+                    "현재 대화와 관련된 사실만 참고하세요. 전해 들은 내용은 출처를 밝혀 말하고, 최신 정정을 우선하며 모르는 사실은 추측하지 마세요."
+                )
         prompt.append(ChatMessage("system", "\n\n".join(context)))
-        prompt.append(ChatMessage("user", f"{narration.get(None, '')}{text}"))
+        prompt.append(ChatMessage("user", current))
         return prompt
 

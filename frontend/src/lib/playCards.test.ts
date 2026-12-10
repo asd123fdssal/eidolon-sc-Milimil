@@ -70,20 +70,21 @@ function achievement(id: string, unlockedAt: string | null, stages = 1): Achieve
 const ofId = (cards: ReturnType<typeof playCards>, id: string) => cards.find((card) => card.id === id);
 
 describe("玩法页的卡", () => {
-  it("好感度和礼物开着时有「礼物」「成就」「日历」三张，礼物在上面，各去各的子页", () => {
+  it("好感度和礼物开着时显示礼物、成就、日历和约定，礼物在上面，各去各的子页", () => {
     const cards = playCards(context());
 
     expect(cards.map((card) => [card.id, card.name, card.href])).toEqual([
       ["gifts", "선물", "/play/gifts"],
       ["achievements", "업적", "/play/achievements"],
       ["calendar", "달력", "/play/calendar"],
+      ["promises", "약속", "/play/promises"],
     ]);
   });
 
-  it("没开放时只剩「日历」", () => {
+  it("没开放时显示日历和约定", () => {
     const cards = playCards(context({ state: giftState({ open: false }) }));
 
-    expect(cards.map((card) => card.id)).toEqual(["calendar"]);
+    expect(cards.map((card) => card.id)).toEqual(["calendar", "promises"]);
   });
 
   it("接口还没回来时卡片就在，状态那一行是空的", () => {
@@ -93,6 +94,7 @@ describe("玩法页的卡", () => {
       ["gifts", ""],
       ["achievements", ""],
       ["calendar", ""],
+      ["promises", ""],
     ]);
   });
 });
@@ -236,13 +238,14 @@ function cycles(hers: Her[]): CyclesCardContext {
 const unrecorded = (id: string): Her => ({ character_id: id, records: [], estimate: null });
 
 describe("「周期」卡", () => {
-  it("周期开着时跟在「日历」后面，去周期子页", () => {
+  it("周期开着时跟在约定后面，去周期子页", () => {
     const cards = playCards(context({ cycles: cycles([unrecorded("mano")]) }));
 
     expect(cards.map((card) => [card.id, card.name, card.href])).toEqual([
       ["gifts", "선물", "/play/gifts"],
       ["achievements", "업적", "/play/achievements"],
       ["calendar", "달력", "/play/calendar"],
+      ["promises", "약속", "/play/promises"],
       ["cycles", "생리 주기", "/play/cycles"],
     ]);
   });
@@ -254,7 +257,7 @@ describe("「周期」卡", () => {
   it("好感度和礼物没开放时照样有", () => {
     const cards = playCards(context({ state: giftState({ open: false }), cycles: cycles([]) }));
 
-    expect(cards.map((card) => card.id)).toEqual(["calendar", "cycles"]);
+    expect(cards.map((card) => card.id)).toEqual(["calendar", "promises", "cycles"]);
   });
 
   const status = (hers: Her[]) => ofId(playCards(context({ cycles: cycles(hers) })), "cycles")?.status;
@@ -284,7 +287,7 @@ describe("「VA-283」卡", () => {
   it("酒吧开着时排在最后，去酒吧，没有点", () => {
     const cards = playCards(context({ cycles: cycles([]), bar: { rewardToday: true } }));
 
-    expect(cards.map((card) => card.id)).toEqual(["gifts", "achievements", "calendar", "cycles", "bar"]);
+    expect(cards.map((card) => card.id)).toEqual(["gifts", "achievements", "calendar", "promises", "cycles", "bar"]);
     expect(ofId(cards, "bar")).toMatchObject({ name: "VA-283", href: "/play/bar", hasDot: false });
   });
 

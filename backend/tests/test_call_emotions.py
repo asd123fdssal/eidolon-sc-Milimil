@@ -83,7 +83,7 @@ async def test_text_only_replies_are_judged_all_the_same(mano_call: CallUnderTes
 
 async def test_jev_reads_the_segment_with_its_cues_after_those_before_it(mano_call: CallUnderTest):
     llm = FakeLLM(
-        ["<ja>[shyly] ほわっ、</ja><zh>哇，</zh><ja>ありがとう", "ございます！</ja><zh>谢谢！</zh>"]
+        ["<ja>[shyly] ほわっ、</ja><zh>와,</zh><ja>ありがとう", "ございます！</ja><zh>고마워요!</zh>"]
     )
     judge = FakeJudge()
 
@@ -91,9 +91,9 @@ async def test_jev_reads_the_segment_with_its_cues_after_those_before_it(mano_ca
 
     first, second = judge.segments
     assert (first.character, first.user_said) == ("櫻木真乃", "你今天很可爱")
-    assert (first.before, first.ja, first.zh) == ("（这是回复的第一段）", "[shyly]ほわっ、", "哇，")
-    assert second.before == ["[shyly]ほわっ、（哇，）"]
-    assert (second.ja, second.zh) == ("ありがとうございます！", "谢谢！")
+    assert (first.before, first.ja, first.zh) == ("(답변의 첫 문단입니다.)", "[shyly]ほわっ、", "와,")
+    assert second.before == ["[shyly]ほわっ、 (와,)"]
+    assert (second.ja, second.zh) == ("ありがとうございます！", "고마워요!")
 
 
 async def test_segments_left_incomplete_by_an_interruption_are_not_judged(

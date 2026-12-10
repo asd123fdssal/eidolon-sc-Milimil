@@ -4,8 +4,8 @@
 characters and the world setting and gift catalog beside them, the identity providers users sign in with, the chat and background models,
 the services users bring their own keys to, retrieval, memory, the conversation engine,
 usage limits, voice calls and reach-outs. It decides what is on. Retrieval needs the judge
-model, the embedder and the reranker all at hand, and memory is on only with retrieval, since only
-retrieval finds memories again; the bar looks up her facts with the embedder and the
+model, the embedder and the reranker all at hand. Without these, optional local memory
+uses text matching. The bar looks up her facts with the embedder and the
 reranker alone; judging her emotion during calls needs only the judge
 model, the same one; the
 background model is always at hand, being the chat model unless configured apart.
@@ -78,6 +78,7 @@ from eidolon.proxy import ProxyRoutes
 from eidolon.letter_music import letter_music_path, load_letter_music
 from eidolon.letters import Letters
 from eidolon.moments import Moments
+from eidolon.promises import Promises
 from eidolon.reach_outs import ReachOuts
 from eidolon.groups import Groups
 from eidolon.read_aloud import ReadAloud
@@ -170,6 +171,7 @@ class Backend:
     """Exports users' data packages, and imports them."""
     reach_outs: ReachOuts
     """Has characters reach out to users once their time comes."""
+    promises: Promises
     groups: Groups
     """The group chat: idols talking among themselves and with the user by relevance."""
     letters: Letters
@@ -415,12 +417,21 @@ def build(
         )
     else:
         log.info(
-            "retrieval and memory are off: they need the embedding service's key"
+            "story and character vector retrieval is off: it needs embeddings"
             " (SILICONFLOW_API_KEY, or GEMINI_API_KEY with EMBEDDING_PROVIDER=gemini),"
             " SILICONFLOW_API_KEY for reranking, and the judge model's (JEV_API_KEY, or"
             " CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID with JUDGE_PROVIDER=cloudflare)"
         )
-        memories = Memories(database, characters, clock)
+        local_embedder = (
+            embedder
+            if settings.embedding and settings.embedding.provider == "embeddinggemma"
+            else None
+        )
+        memories = Memories(database, characters, clock, local=settings.local_memory, embedder=local_embedder)
+        log.info(
+            "local memory enabled: %s, embedding model: %s",
+            settings.local_memory, local_embedder.model if local_embedder else None,
+        )
     closers.append(memories.aclose)  # closed before the clients, so what it writes down can finish
     titles = Titles(store, characters, gift_catalog)
     closers.append(titles.aclose)  # likewise, so what it is naming can finish
@@ -453,6 +464,8 @@ def build(
     own_keys = OwnKeys(
         own_llm_service, config, activity, speech, exempting=lambda: config.exempting_keys,
         image_service=own_images,
+        voicevox_url=settings.voicevox_url,
+        local_stt_model=settings.local_stt_model,
     )
     read_aloud = ReadAloud(own_keys, usage, activity, readings, routes, fish_transport,
                            voicevox_url=settings.voicevox_url, voicevox_speaker=settings.voicevox_speaker)
@@ -474,10 +487,11 @@ def build(
         RecentMoments(database, clock, lambda: config.moments.enabled),
         HerWeather(weathers, config.qweather),
     )
+    promises = Promises(database, store, schedules, clock, lease_judge=config.lease_judge)
     engine = ConversationEngine(
         database, store, characters, gift_catalog, memories, titles, clock, her_now, retrieval,
         lambda: config.history_turns, world, affinities, config.affinity_judge(), photos,
-        happenings,
+        happenings, promises,
     )
     admissions = Admissions(
         usage, activity, own_keys, cooldown_until=affinities.cooldown_until
@@ -505,7 +519,7 @@ def build(
     engine.on_ended(calls.conversation_ended)
     reach_outs = ReachOuts(
         database, store, engine, characters, config, affinities, activity,
-        calls.in_call, clock, random or secure_random,
+        calls.in_call, clock, random or secure_random, promises,
     )
     groups = Groups(
         database, clock, characters, config.lease, affinities, memories,
@@ -556,6 +570,7 @@ def build(
         service_status=service_status,
         data_packages=DataPackages(database, store, memories, characters, gift_catalog, clock),
         reach_outs=reach_outs,
+        promises=promises,
         groups=groups,
         letters=letters,
         moments=moments,

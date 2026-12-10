@@ -18,8 +18,8 @@ from eidolon.references import Reference, ReferenceKind
 
 class CharacterFacts:
     kind: ReferenceKind = "fact"
-    heading = "角色资料"
-    guide = "「角色资料」是关于你自己和身边人物的设定。"
+    heading = "캐릭터 자료"
+    guide = "「캐릭터 자료」는 당신과 주변 인물에 관한 설정입니다."
     label = "角色资料"
     unit = "条"
 

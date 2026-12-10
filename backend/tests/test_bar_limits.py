@@ -111,7 +111,7 @@ async def test_a_visit_on_the_users_own_llm_runs_on_it_and_counts_towards_nothin
     refused = await client.post(VISITS, json={})
 
     assert kinds(served)[-1] == "done"
-    assert "告别" in own_llm.llm.prompts[1][-1].content  # on the keys the visit came in with
+    assert "작별 인사" in own_llm.llm.prompts[1][-1].content  # on the keys the visit came in with
     assert set(own_llm.llm.keys) == {MINE} and set(deployers.keys) == {DEPLOYER_KEY}
     # Her lines are written at the effort the user set for text turns, not calls.
     assert {s.reasoning_effort for s in own_llm.opened} == {"high"}

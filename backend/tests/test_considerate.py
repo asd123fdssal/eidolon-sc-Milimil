@@ -48,12 +48,12 @@ from tests.test_text_turn import send_turn, start_conversation
 
 REPLY = ["<ja>はい</ja><zh>好的</zh>"]
 WARM = {
-    "period": "制作人察觉到你不舒服、照顾着你，你心里很暖。",
-    "premenstrual": "制作人察觉到你这几天心情不好、体谅着你，你心里很暖。",
+    "period": "프로듀서가 몸이 불편한 걸 알아채고 챙겨 줘서 마음이 따뜻해졌습니다.",
+    "premenstrual": "프로듀서가 요 며칠 기분이 좋지 않은 걸 알아채고 헤아려 줘서 마음이 따뜻해졌습니다.",
 }
 SADDER = {
-    "period": "制作人没顾及你现在不舒服，你更难受了。",
-    "premenstrual": "制作人没顾及你这几天心情不好，你更委屈了。",
+    "period": "프로듀서가 몸이 불편한 당신을 배려하지 않아 더 힘들어졌습니다.",
+    "premenstrual": "프로듀서가 요 며칠 기분이 좋지 않은 당신을 배려하지 않아 더 서러웠습니다.",
 }
 DAYS = {"period": in_period(early=True), "premenstrual": premenstrual(near=True)}
 

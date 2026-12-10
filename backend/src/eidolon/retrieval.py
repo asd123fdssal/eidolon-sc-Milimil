@@ -99,15 +99,14 @@ RECALL_EPISODE_CHARS = 3000
 
 RECALL_STORY_TOOL = Tool(
     name="recall_story",
-    description="回顾剧情：在你亲身经历过的原作剧情中查找和某件事有关的剧情，返回它在你的剧情目录中的位置"
-    "（哪张卡或哪个活动）和剧情内容。当制作人问起「那次……是怎么回事」这类过去的事、"
-    "而你想不起具体经过时使用；闲聊时不需要。",
+    description="당신이 경험한 원작 에피소드에서 관련 장면을 찾아 카드나 이벤트 이름과 에피소드 내용을 가져옵니다. "
+    "프로듀서가 지난 일을 물었는데 구체적인 경위가 기억나지 않을 때 사용하세요. 일상 대화에는 필요하지 않습니다.",
     parameters={
         "type": "object",
         "properties": {
             "query": {
                 "type": "string",
-                "description": "要回顾的事，写成一句概括，例如「拍写真集的那次」「W.I.N.G. 决赛」",
+                "description": "회상할 일을 한 문장으로 적으세요. 예를 들어 「화보를 촬영했던 날」이나 「W.I.N.G. 결승」입니다.",
             }
         },
         "required": ["query"],
@@ -116,13 +115,13 @@ RECALL_STORY_TOOL = Tool(
 
 
 _CANON_RULE = (
-    "剧情里没有记录制作人当时选了哪个选项，不要断言制作人当时说了什么或选了什么。"
+    "에피소드에는 프로듀서가 고른 선택지가 기록되어 있지 않습니다. 당시 무엇을 말하거나 골랐는지 단정하지 마세요."
 )
 _NOT_IN_STORY = (
-    "剧情库里没有记录这段经过，但这不等于这件事没有发生过。"
-    "不要编造经过，也不要说没有这回事；可以坦率地说细节记不太清了"
+    "에피소드 자료에 이 일이 어떻게 진행됐는지 기록되어 있지 않습니다. "
+    "경위를 지어내거나 일어나지 않았다고 단정하지 마세요. 세부 내용이 기억나지 않는다고 솔직히 말해도 됩니다"
 )
-_CANNOT_RECALL = "暂时想不起来，现在查不到剧情。不要编造经过，可以坦率地说记不太清了。"
+_CANNOT_RECALL = "지금은 관련 에피소드를 찾을 수 없습니다. 경위를 지어내지 말고 기억이 잘 나지 않는다고 말해도 됩니다."
 
 
 Need = Literal["nothing", "memories", "references", "recall"]
@@ -154,8 +153,8 @@ class StoryReferences:
     is cast in."""
 
     kind: ReferenceKind = "episode"
-    heading = "剧情"
-    guide = "「剧情」是你亲身经历过的原作剧情，可以像回忆往事一样自然地提起，不要照搬台词。" + _CANON_RULE
+    heading = "에피소드"
+    guide = "「에피소드」는 당신이 직접 경험한 원작 이야기입니다. 지난 일을 떠올리듯 자연스럽게 언급하되 대사를 그대로 읽지 마세요. " + _CANON_RULE
     label = "剧情库"
     unit = "段"
 
@@ -246,8 +245,8 @@ class ReferenceSources:
         """The prompt section carrying a turn's references, each under its source's heading."""
         headings = {s.kind: s.heading for s in self._sources}
         lines = [
-            "# 回忆与资料",
-            "下面是和制作人这句话可能有关的内容，按相关程度排列，和话题无关的可以忽略。",
+            "# 회상과 자료",
+            "프로듀서의 이번 발화와 관련 있을 만한 자료를 관련도순으로 나열했습니다. 현재 화제와 관련된 자료만 참고하세요.",
             *(f"- {s.guide}" for s in self._sources),
         ]
         for reference in references:
@@ -500,7 +499,7 @@ class Retrieval:
         corpus = self._sources.corpus
         episodes = await corpus.episodes(episode_ids) if episode_ids else []
         if not episodes and not found:
-            return f"没有想起和「{asked}」有关的剧情：{_NOT_IN_STORY}，或者问问制作人。"
+            return f"「{asked}」에 관련된 에피소드를 찾지 못했습니다. {_NOT_IN_STORY}. 프로듀서에게 물어봐도 됩니다."
         catalog = await corpus.catalog(character.id) if episodes else []
         return recall_prompt(asked, episodes, catalog, found)
 
@@ -565,16 +564,16 @@ def recall_prompt(
 ) -> str:
     """What recalling brings back: each episode under its place in the story catalog, then
     the lives and releases of the work facts."""
-    lines = [f"# 回顾剧情：{query}"]
+    lines = [f"# 에피소드 회상: {query}"]
     if episodes:
         lines.append(
-            "下面是你经历过的剧情中和这件事最相关的，按相关程度排列。用自己的话回忆经过，不要照搬台词。"
+            "당신이 겪은 에피소드에서 관련 장면을 관련도순으로 나열했습니다. 경위를 당신의 말로 떠올리고 대사를 그대로 읽지 마세요. "
             + _CANON_RULE
         )
     else:
-        lines.append(f"{_NOT_IN_STORY}。")
+        lines.append(f"{_NOT_IN_STORY}.")
     if entries:
-        lines.append(f"「{WorkFacts.heading}」是和这件事有关的演出或唱片的事实。" + WORK_RULE)
+        lines.append(f"「{WorkFacts.heading}」는 이 일과 관련된 공연이나 음반 정보입니다. " + WORK_RULE)
     for episode in episodes:
         source = next(
             (s for s in catalog if any(e.episode_id == episode.id for e in s.episodes)), None
@@ -582,7 +581,7 @@ def recall_prompt(
         lines += ["", f"## {episode.category} / {episode.source} /「{episode.title}」"]
         if source is not None and len(source.episodes) > 1:
             titles = "".join(f"「{e.title}」" for e in source.episodes)
-            lines.append(f"（{episode.source}中你出场的剧情依次是：{titles}）")
+            lines.append(f"({episode.source}에서 당신이 등장하는 에피소드 순서: {titles})")
         lines.append(_transcript(episode))
     for entry in entries:
         lines += ["", f"## {WorkFacts.heading}", entry.text]
@@ -596,40 +595,38 @@ def _transcript(episode: Episode) -> str:
         if line.zh:
             said += f"（{line.zh}）"
         if len(text) + len(said) > RECALL_EPISODE_CHARS:
-            return (text or said[:RECALL_EPISODE_CHARS]) + "……（后略）"
+            return (text or said[:RECALL_EPISODE_CHARS]) + "… (이하 생략)"
         text += said + "\n"
     return text.rstrip("\n")
 
 
 _JUDGE_QUESTION = {
     "type": "noul",
-    "instructions": "角色扮演对话中，角色是《偶像大师 闪耀色彩》283 事务所的偶像（或事务员），正在和制作人对话。"
-    "可检索的内容有三类：剧情，即她亲身经历过的原作剧情；角色资料，即关于她自己和身边人物的设定"
-    "（档案、人物关系等）；作品资料，即作品里的歌曲、唱片和演出（演唱者、发售日、曲目、"
-    "演出的日期、会场和出演者）。回答制作人最新的一句话，是否需要检索这些内容？",
+    "instructions": "《아이돌 마스터 샤이니 컬러즈》 283 프로덕션의 아이돌 또는 사무원이 프로듀서와 대화합니다. "
+    "캐릭터가 직접 겪은 원작 에피소드, 인물의 프로필과 관계 등 캐릭터 자료, 곡과 음반과 공연 등 작품 자료를 검색할 수 있습니다. "
+    "작품 자료에는 가창자, 발매일, 수록곡, 공연 날짜와 장소, 출연자가 포함됩니다. 프로듀서의 마지막 발화에 답하려면 검색이 필요한가요?",
     "criteria": {
-        "true": "需要回忆过去的具体经历、提到具体的人物或事件、需要确认角色设定细节，"
-        "或问到具体的歌曲、唱片、演出",
-        "false": "只是寒暄、闲聊、情绪回应，或只凭上文就能回答",
+        "true": "구체적인 경험을 회상하거나 인물, 사건, 설정의 세부 내용을 확인하거나, 곡·음반·공연을 구체적으로 묻는 경우",
+        "false": "인사, 잡담, 감정에 대한 반응 또는 앞선 대화만으로 답할 수 있는 경우",
     },
 }
 _RECALL_QUESTION = {
     "type": "noul",
-    "instructions": "制作人最新的一句话，是不是在问角色过去某一次具体经历的来龙去脉"
-    "（例如「那次……是怎么回事」「还记得……那次吗」），需要回想那段经历的完整经过才能回答？",
+    "instructions": "프로듀서의 마지막 발화는 캐릭터가 겪은 특정 과거 사건의 경위를 묻나요? "
+    "예를 들어 「그때 어떻게 된 거야?」나 「그때 기억나?」처럼 자세히 회상해야 답할 수 있는 발화인가요?",
     "criteria": {
-        "true": "问的是过去某一次具体的事情、活动、工作或比赛的经过和当时的心情",
-        "false": "寒暄闲聊、问喜好或设定、问身边人物近况，或者只是顺口提到过去",
+        "true": "특정 사건이나 행사, 일, 대회의 경위와 당시 감정을 묻는 경우",
+        "false": "인사, 잡담, 취향이나 설정 질문, 주변 인물의 근황 또는 과거를 가볍게 언급한 경우",
     },
 }
 _ABOUT_PRODUCER_QUESTION = {
     "type": "noul",
-    "instructions": "角色扮演对话中，角色是《偶像大师 闪耀色彩》283 事务所的偶像（或事务员），正在和制作人对话。"
-    "制作人最新的一句话，是否说起或问起制作人自己的事（生活、近况、工作安排、计划、家人、宠物、喜好、"
-    "身体状况等），而制作人以前对偶像们说过的相关的事可能有助于回应？",
+    "instructions": "《아이돌 마스터 샤이니 컬러즈》 283 프로덕션의 아이돌 또는 사무원이 프로듀서와 대화합니다. "
+    "마지막 발화가 프로듀서 본인의 일상, 근황, 일정, 계획, 가족, 반려동물, 취향, 건강에 관해 말하거나 묻고, "
+    "프로듀서가 전에 아이돌에게 말한 사실이 답변에 도움이 될 수 있나요?",
     "criteria": {
-        "true": "说起或问起制作人自己的生活、近况、计划、家人宠物、喜好，或提到以前对偶像说过的事",
-        "false": "只是打招呼、说偶像自己的事、问原作剧情或角色设定，与制作人自己的生活无关",
+        "true": "프로듀서 본인의 생활, 근황, 계획, 가족, 반려동물, 취향 또는 전에 아이돌에게 한 말을 다루는 경우",
+        "false": "인사나 아이돌 본인의 이야기, 원작 에피소드나 인물 설정에 관한 질문으로 프로듀서 본인의 생활과 관계없는 경우",
     },
 }
 _QUESTIONS = {

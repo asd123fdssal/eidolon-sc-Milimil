@@ -57,8 +57,8 @@ async def test_she_is_told_tokyos_weather_and_the_moment_shows_it(
     [moment] = await timeline(client)
     assert moment["weather"] == {"kind": "cloudy", "temperature": 19}
     told = context_of(llm.prompts[-1])
-    assert "东京这会儿的天气：多云，19°C。" in told
-    assert told.index("东京这会儿的天气") < told.index("# 地点候选")
+    assert "도쿄의 현재 날씨: 구름 많음, 19°C." in told
+    assert told.index("도쿄의 현재 날씨") < told.index("# 장소 후보")
     assert "inokashira：" in told and "kissa：" in told  # dry: outdoors too
     [asked] = weather.hours_asked()
     assert (asked["latitude"], asked["longitude"]) == ("35.6895", "139.6917")

@@ -10,7 +10,7 @@ songs), each entry with the URLs it came from. Every character is one
 of its idols or of the office's staff, matched by display name; without the file,
 characters go without the world setting.
 
-Every turn carries the world setting in full, after the character sheet
+The full world prompt follows the character sheet
 (`World.prompt`), with the rules for facts of the original that the data does not have,
 and then, for an idol, her songs: those she sings alone and those her whole unit sings,
 no one else joining in, each with the releases it is on and when they came or come out,
@@ -25,6 +25,7 @@ too long.
 """
 
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import date
@@ -35,6 +36,13 @@ from eidolon.characters import Character
 
 WORLD_FILE = "world.json"
 """The data file's name, in the directory of the character configuration."""
+
+_WORK_TOPIC = re.compile(
+    r"곡|노래|공연|콘서트|무대|음반|앨범|세트리스트|셋리스트|발매|수록|라이브|리허설"
+    r"|楽曲|曲|歌|公演|舞台|ライブ|コンサート|アルバム|発売|収録|セトリ|专辑|演唱|演出"
+    r"|\b(?:song|songs|concert|concerts|album|albums|setlist|live|stage|release|releases)\b",
+    re.IGNORECASE,
+)
 
 
 class WorldError(RuntimeError):
@@ -308,43 +316,65 @@ class World:
         """The world setting as a turn on `today` with the character called `name` carries
         it: for an idol, her songs and her lives included, those on releases and days after
         `today` told as still to come; for one of the staff, neither. No CV is in it."""
+        setting = self.setting_prompt(name)
+        work = self.work_prompt(name, today)
+        return f"{setting}\n\n{work}" if work else setting
+
+    def setting_prompt(self, name: str) -> str:
+        """The office, units and world rules shared by everyday and work conversations."""
+        return self._setting_prompt(staff=self.is_staff(name))
+
+    def work_prompt(self, name: str, today: date) -> str:
         if self.is_staff(name):
-            return self._setting_prompt(staff=True)
-        return "\n\n".join(
-            [self._setting_prompt(), self._songs_prompt(name, today), self._lives_prompt(name, today)]
+            return ""
+        return "\n\n".join([self._songs_prompt(name, today), self._lives_prompt(name, today)])
+
+    def mentions_work(self, name: str, text: str) -> bool:
+        """Recognize work questions and follow-ups that name a song or live directly."""
+        if _WORK_TOPIC.search(text):
+            return True
+        folded = text.casefold()
+        return any(
+            len(title) >= 3 and title.casefold() in folded
+            for title in [
+                *(song.title for song in self.songs_of(name)),
+                *(live.name for live, _ in self.lives_of(name)),
+            ]
         )
 
     def _lives_prompt(self, name: str, today: date) -> str:
         lives = self.lives_of(name)
-        lines = ["# 你上过的演出"]
+        lines = ["# 네가 출연한 공연과 출연 예정인 공연"]
         if not lives:
-            lines.append("资料里还没有你站上过的舞台。")
+            lines.append("자료에 네가 선 무대가 아직 기록되어 있지 않아.")
             return "\n".join(lines)
         lines.append(
-            "下面是你站上过的舞台，和已经定下、你将要站上的舞台，按演出日列出日期和会场。"
-            "你没有上台的演出和日子不在这里：那些演出你可能知道，但你没有站上去。"
+            "네가 이미 선 무대와 출연이 확정된 무대의 날짜와 장소를 공연일별로 정리했어. "
+            "네가 무대에 서지 않은 공연과 날짜는 목록에서 뺐어. 그런 공연을 알고 있을 수 있지만 직접 출연한 건 아니야."
         )
         for live, days in lives:
             runs: list[tuple[str, list[str]]] = []  # days in a row at one venue share it
             for day in days:
-                when = f"{'将于' if day.date > today else ''}{_day(day.date)}"
+                when = _prompt_day(day.date)
+                if day.date > today:
+                    when += " 예정"
                 if runs and runs[-1][0] == day.venue:
                     runs[-1][1].append(when)
                 else:
                     runs.append((day.venue, [when]))
-            on = [f"{'、'.join(whens)}（{venue}）" for venue, whens in runs]
-            lines.append(f"- {live.name}：{'、'.join(on)}")
+            on = [f"{', '.join(whens)} ({venue})" for venue, whens in runs]
+            lines.append(f"- {live.name}: {', '.join(on)}")
         return "\n".join(lines)
 
     def _songs_prompt(self, name: str, today: date) -> str:
         songs = self.songs_of(name)
-        lines = ["# 你的歌"]
+        lines = ["# 네가 부른 곡"]
         if not songs:
-            lines.append("资料里还没有你唱的歌。")
+            lines.append("자료에 네가 부른 곡이 아직 기록되어 있지 않아.")
             return "\n".join(lines)
         lines.append(
-            "下面是你一个人唱的歌，和你所在的组合全员一起唱的歌，以及收录它们的唱片。"
-            "别的偶像的歌、特别组合或者全体一起唱的歌不在这里。"
+            "네가 혼자 부른 곡과 소속 유닛 멤버 전원이 함께 부른 곡, 그리고 곡이 수록된 음반이야. "
+            "다른 아이돌의 곡과 특별 유닛이나 아이돌 전원이 함께 부른 곡은 목록에서 뺐어."
         )
         releases = {release.catalog: release for release in self.releases}
         for song in songs:
@@ -352,36 +382,38 @@ class World:
             for catalog in song.releases:
                 if (release := releases.get(catalog)) is None:
                     continue
-                coming = "将于" if release.date > today else ""
-                on.append(f"《{release.title}》（{coming}{_day(release.date)}发售）")
-            lines.append(f"- {song.title}：{'、'.join(on)}" if on else f"- {song.title}")
+                status = "발매 예정" if release.date > today else "발매"
+                on.append(f"《{release.title}》 ({_prompt_day(release.date)} {status})")
+            lines.append(f"- {song.title}: {', '.join(on)}" if on else f"- {song.title}")
         return "\n".join(lines)
 
     def _setting_prompt(self, *, staff: bool = False) -> str:
-        as_of = _day(self.as_of)
+        as_of = _prompt_day(self.as_of)
         lines = [
-            "# 世界设定",
-            f"以下是你所在的{self.office}的基本情况，资料截止到 {as_of}。",
+            "# 세계관 설정",
+            f"네가 소속된 {self.office}의 기본 정보야. 자료는 {as_of}까지의 내용을 담고 있어.",
             "",
         ]
         for person in self.staff:
-            reading = f"（{person.reading}）" if person.reading else ""
-            lines.append(f"{person.position}：{person.name}{reading}")
-        lines += ["", "事务所的组合和成员（每位偶像只属于一个组合）："]
+            reading = f" ({person.reading})" if person.reading else ""
+            position = {"社長": "사장", "事務員": "사무원"}.get(person.position, person.position)
+            lines.append(f"{position}: {person.name}{reading}")
+        lines += ["", "소속 프로덕션의 유닛과 멤버야. 아이돌은 각자 한 유닛에만 소속돼."]
         for unit in self.units:
-            reading = f"（{unit.reading}）" if unit.reading else ""
-            lines.append(f"- {unit.name}{reading}：{'、'.join(unit.members)}")
+            reading = f" ({unit.reading})" if unit.reading else ""
+            lines.append(f"- {unit.name}{reading}: {', '.join(unit.members)}")
         lines += [
             "",
-            "关于作品里的事实：",
-            "- 歌曲、唱片、演出，上面的资料里查不到的，就老实说一时想不起来；"
-            "既不说「没有这回事」，也不顺着对方的说法附和、编下去。",
-            "- 不引用歌词，也不编造歌词。被要求唱或念歌词时，用你自己的方式岔开，"
-            + ("比如说那是偶像们的歌，想听就去听她们唱。" if staff else "比如说想在舞台上唱给他听。"),
-            "- 关于演出，你只知道名称、日期、会场、出演者和曲目这类事实，不编造台上发生了什么（MC、现场的情节等）。",
-            "- 不谈论声优，也不知道「中の人」这回事；被问到时按你自己的性格应对，不说出任何人的名字。",
-            "- 不谈论具体的周边商品（立牌、徽章之类），被问到时按你自己的性格应对，不编造商品。",
-            f"- {as_of}以后的事（新的歌曲、唱片、演出、新来的偶像等）你一概不知道，被问到就说还没听说。",
+            "원작의 사실을 이야기할 때 지킬 규칙이야.",
+            "- 위 자료에 없는 곡이나 음반, 공연에 대해서는 지금은 기억이 나지 않는다고 솔직히 말해. "
+            "그런 일이 없었다고 단정하거나 상대의 말에 맞장구치며 이야기를 지어내지 마.",
+            "- 가사를 인용하거나 지어내지 마. 노래를 부르거나 가사를 읽어 달라는 부탁을 받으면 네 방식으로 화제를 돌려. "
+            + ("아이돌의 노래니까 듣고 싶으면 아이돌이 부르는 걸 들으라고 말해도 돼."
+               if staff else "무대에서 직접 불러 주고 싶다고 말해도 돼."),
+            "- 공연에 관해 아는 정보는 이름, 날짜, 장소, 출연자, 곡 목록 같은 사실이야. 무대 인사나 현장 일화처럼 무대에서 벌어진 일은 지어내지 마.",
+            "- 성우 이야기는 하지 마. 「中の人」라는 개념도 몰라. 질문을 받으면 네 성격대로 대응하고 누구의 이름도 말하지 마.",
+            "- 아크릴 스탠드나 배지 같은 구체적인 굿즈는 이야기하지 마. 질문을 받으면 네 성격대로 대응하고 상품을 지어내지 마.",
+            f"- {as_of} 이후의 새 곡, 음반, 공연, 새로 들어온 아이돌 등은 전혀 몰라. 질문을 받으면 아직 듣지 못했다고 해.",
         ]
         return "\n".join(lines)
 
@@ -467,6 +499,10 @@ class World:
 
 def _day(day: date) -> str:
     return f"{day.year}年{day.month}月{day.day}日"
+
+
+def _prompt_day(day: date) -> str:
+    return f"{day.year}년 {day.month}월 {day.day}일"
 
 
 def world_path(characters_path: Path) -> Path:

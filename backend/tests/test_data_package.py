@@ -292,7 +292,7 @@ async def test_memories_move_to_another_deployment_superseded_as_they_were(
 ):
     here = remembering(make_client, memorized(OSAKA), superseding(TOKYO, OSAKA), memorized(CAT))
     await turn(here, await start_conversation(here, "mano"), "我住在大阪")
-    await turn(here, await start_conversation(here, "kogane"), "我搬到东京了")
+    await turn(here, await start_conversation(here, "mano"), "我搬到东京了")
     await turn(here, await start_conversation(here, "mano"), "我家的猫叫小白哦")
     kept = await remembered(here)  # once all three are written down
     there = other_deployment(make_client, settings, tmp_path)
@@ -305,11 +305,11 @@ async def test_memories_move_to_another_deployment_superseded_as_they_were(
     assert osaka["text"] == OSAKA and tokyo["text"] == TOKYO and cat["text"] == CAT
     assert osaka["superseded_by"] == tokyo["id"]
     assert tokyo["superseded_by"] is None and cat["superseded_by"] is None
-    assert (tokyo["source_character_id"], tokyo["source_character_name"]) == ("kogane", "月岡恋鐘")
+    assert (tokyo["source_character_id"], tokyo["source_character_name"]) == ("mano", "櫻木真乃")
     assert all(m["conversation"] is None for m in data["memories"])
     assert set(osaka) == {
         "id", "source_character_id", "source_character_name", "conversation", "text",
-        "created_at", "superseded_by",
+        "created_at", "superseded_by", "visible_to",
     }
     res = await import_package(there, package, "memories")
 
@@ -340,7 +340,7 @@ async def test_a_memory_already_here_is_not_added_again_and_stands_in_for_it(
 ):
     """Also importing the same package twice: the second time, every memory is here."""
     client = remembering(make_client, memorized(TOKYO))
-    await turn(client, await start_conversation(client, "kogane"), "我搬到东京了")
+    await turn(client, await start_conversation(client, "mano"), "我搬到东京了")
     await memories(client)  # once Tokyo is written down: importing does not wait for it
     package = memories_package(
         packaged_memory(1, OSAKA, superseded_by=2),
@@ -393,7 +393,7 @@ async def test_she_recalls_imported_memories_in_her_next_turn(make_client: Clien
 
     await memories(client)  # waits for them to be embedded, as her turns do
     assert embedder.documents == [CAT]  # embedded by the server, not when first searched
-    await turn(client, await start_conversation(client, "kogane"), "你知道我家的猫吗？")
+    await turn(client, await start_conversation(client, "mano"), "你知道我家的猫吗？")
     assert CAT in memories_section(context_of(llm.prompts[-1]))
     assert embedder.documents == [CAT]
 

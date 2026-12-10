@@ -30,7 +30,7 @@ def memorized(*texts: str) -> str:
 
 
 def memories_section(system: str) -> str:
-    return system[system.index("# 关于制作人的记忆") :] if "# 关于制作人的记忆" in system else ""
+    return system[system.index("# 프로듀서에 관한 기억") :] if "# 프로듀서에 관한 기억" in system else ""
 
 
 async def turn(client: httpx.AsyncClient, conversation_id: str, text: str) -> None:
@@ -39,22 +39,32 @@ async def turn(client: httpx.AsyncClient, conversation_id: str, text: str) -> No
 
 
 async def test_what_the_user_told_mano_reaches_kogane_as_hearsay(make_client: ClientFactory):
-    llm, background = FakeLLM(REPLY, REPLY), FakeBackgroundLLM(memorized(CAT))
+    llm, background = FakeLLM(REPLY, REPLY, REPLY), FakeBackgroundLLM(memorized(CAT))
     client = make_client(
         llm, retrieval_judge=FakeJudge(), embedder=FakeEmbedder(), reranker=FakeReranker("猫"),
         background_llm=background,
     )
 
     await turn(client, await start_conversation(client, "mano"), "我家的猫叫小白哦")
-    await turn(client, await start_conversation(client, "kogane"), "你知道我家的猫吗？")
+    kogane_id = await start_conversation(client, "kogane")
+    await turn(client, kogane_id, "你知道我家的猫吗？")
+    assert CAT not in context_of(llm.prompts[-1])
+
+    [cat] = (await client.get("/api/memories")).json()
+    assert cat["visible_to"] == "mano"
+    response = await client.patch(f"/api/memories/{cat['id']}", json={"visible_to": None})
+    assert response.status_code == 204
+    await turn(client, kogane_id, "你知道我家的猫吗？")
 
     kogane = llm.prompts[-1]
     memories = memories_section(context_of(kogane))
     assert CAT in memories
     line = next(line for line in memories.splitlines() if CAT in line)
-    assert "櫻木真乃" in line and "转述" in line
-    # A new conversation carries only what memory retrieves, not the earlier conversation.
-    assert [m.role for m in kogane] == ["system", "system", "system", "user"]
+    assert "櫻木真乃" in line and "전해 들었음을 드러내세요" in line
+
+    response = await client.patch(f"/api/memories/{cat['id']}", json={"visible_to": "kogane"})
+    assert response.status_code == 204
+    assert (await client.get("/api/memories")).json()[0]["visible_to"] == "kogane"
 
 
 async def test_talk_of_the_users_own_life_retrieves_memories_only(
@@ -68,11 +78,11 @@ async def test_talk_of_the_users_own_life_retrieves_memories_only(
     )
 
     await turn(client, await start_conversation(client, "mano"), "我家的猫叫小白哦")
-    await turn(client, await start_conversation(client, "kogane"), "我家的猫最近总是半夜叫")
+    await turn(client, await start_conversation(client, "mano"), "我家的猫最近总是半夜叫")
 
     context = context_of(llm.prompts[-1])
     assert CAT in memories_section(context)
-    assert "# 回忆与资料" not in context
+    assert "# 회상과 자료" not in context
     # The story corpus and facts searched while the judge model judged are not reranked.
     assert [docs for _, docs in reranker.calls] == [[CAT]]
 

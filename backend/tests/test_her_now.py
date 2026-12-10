@@ -25,7 +25,7 @@ from tests.test_schedule_she_knows import ABOUT_THEM, EARLY_MONDAY, HER_JOBS, UN
 from tests.test_schedule_weeks import live_in
 from tests.test_world_setting import write_world
 
-HER_BIRTHDAY = "今天是你的生日。"
+HER_BIRTHDAY = "오늘은 당신의 생일입니다."
 TOKYO_MIDNIGHT = datetime(2026, 4, 24, 15, 30, tzinfo=UTC)
 """Mano's birthday (04-25, the fixture's) at 00:30 in Tokyo; still 04-24, 23:30 in Shanghai,
 where the producer is."""
@@ -72,8 +72,10 @@ async def test_her_birthday_begins_at_midnight_in_tokyo_whatever_the_producers_d
 
     assert HER_BIRTHDAY not in before
     [line] = [line for line in on_the_day.splitlines() if HER_BIRTHDAY in line]
-    assert "不要每句都提" in line and "不向制作人要礼物" in line and "祝福你就接受" in line
-    assert on_the_day.startswith("# 此刻\n现在是 2026年4月24日")  # the producer's day still
+    assert "매 문장마다 꺼내지 마세요" in line
+    assert "프로듀서에게 선물을 요구하지 말고" in line
+    assert "축하해 주면 받아들이세요" in line
+    assert on_the_day.startswith("# 현재 상황\n지금은 2026년 4월 24일")  # the producer's day still
 
 
 async def test_on_others_birthdays_she_is_told_whose_herself_not_among_them(
@@ -87,9 +89,9 @@ async def test_on_others_birthdays_she_is_told_whose_herself_not_among_them(
     with_mano = section(await told(client, character="mano"))
     with_kogane = section(await told(client, character="kogane"))
 
-    others = "今天是八宮めぐる、七草はづき、月岡恋鐘的生日。你知道这件事，制作人提起时能接上；不用主动提。"
+    others = "오늘은 八宮めぐる, 七草はづき, 月岡恋鐘의 생일입니다. 알고 있다가 프로듀서가 이야기하면 답하세요. 먼저 꺼낼 필요는 없습니다."
     assert others in with_mano and HER_BIRTHDAY not in with_mano
-    assert "今天是八宮めぐる、七草はづき的生日。" in with_kogane and HER_BIRTHDAY in with_kogane
+    assert "오늘은 八宮めぐる, 七草はづき의 생일입니다." in with_kogane and HER_BIRTHDAY in with_kogane
 
 
 async def test_on_her_unit_mates_birthday_she_may_bring_it_up_on_the_others_only_know_of_it(
@@ -103,10 +105,10 @@ async def test_on_her_unit_mates_birthday_she_may_bring_it_up_on_the_others_only
     lines = await told(client)
 
     assert (
-        "今天是你的组合伙伴風野灯織的生日。可以顺口提一句，不要替她们向制作人要祝福，"
-        "也不要催制作人做什么。"
+        "오늘은 같은 유닛 멤버 風野灯織의 생일입니다. 자연스럽게 한마디 꺼내도 됩니다. "
+        "멤버를 대신해 프로듀서에게 축하를 부탁하거나 뭔가 하라고 재촉하지 마세요."
     ) in lines
-    assert "今天是月岡恋鐘的生日。你知道这件事，制作人提起时能接上；不用主动提。" in lines
+    assert "오늘은 月岡恋鐘의 생일입니다. 알고 있다가 프로듀서가 이야기하면 답하세요. 먼저 꺼낼 필요는 없습니다." in lines
 
 
 async def test_on_a_holiday_she_is_told_which_right_after_the_time(make_client: ClientFactory):
@@ -114,11 +116,11 @@ async def test_on_a_holiday_she_is_told_which_right_after_the_time(make_client: 
 
     now, *rest = await told(client)
 
-    assert now.startswith("# 此刻\n现在是 2026年11月3日")
-    assert rest == ["今天是日本的节假日：文化の日。制作人提起再说，不用主动提。"]
+    assert now.startswith("# 현재 상황\n지금은 2026년 11월 3일")
+    assert rest == ["오늘은 일본의 공휴일인 文化の日입니다. 프로듀서가 먼저 이야기할 때 답하세요."]
 
 
-ON_THE_DAY = "今天是2年前你站上「THE IDOLM@STER SHINY COLORS 6thLIVE」第1天的日子（2024年3月2日，ベルーナドーム）。"
+ON_THE_DAY = "오늘은 2년 전 당신이 「THE IDOLM@STER SHINY COLORS 6thLIVE」 1일차 무대에 선 날입니다(2024년 3월 2일, ベルーナドーム)."
 """Mano's line on 03-02 two years after (`write_world`'s 6thLIVE)."""
 
 
@@ -130,10 +132,10 @@ async def test_on_the_day_of_a_live_she_stood_on_years_ago_she_is_told_it_is_pas
     write_world(characters)
     client = make_client(FakeLLM(), clock=lambda: datetime(2026, 3, 2, 0, tzinfo=UTC))
 
-    [line] = [line for line in await told(client) if "年前你站上" in line]
+    [line] = [line for line in await told(client) if "년 전 당신이" in line]
 
     assert line.startswith(ON_THE_DAY)
-    assert "今天没有这场演出" in line and "当回忆" in line
+    assert "오늘은 열리지 않습니다" in line and "추억으로" in line
 
 
 async def test_on_the_day_of_a_live_she_was_absent_from_or_still_to_come_she_is_told_nothing_of_it(
@@ -145,8 +147,8 @@ async def test_on_the_day_of_a_live_she_was_absent_from_or_still_to_come_she_is_
     absent = make_client(FakeLLM(), clock=lambda: datetime(2026, 3, 3, 0, tzinfo=UTC))
     to_come = make_client(FakeLLM(), clock=lambda: datetime(2026, 11, 7, 0, tzinfo=UTC))
 
-    assert "年前你站上" not in section(await told(absent))
-    assert "年前你站上" not in section(await told(to_come))
+    assert "년 전 당신이" not in section(await told(absent))
+    assert "년 전 당신이" not in section(await told(to_come))
 
 
 async def test_on_a_day_that_is_nothing_she_is_told_nothing_of_it(
@@ -159,7 +161,7 @@ async def test_on_a_day_that_is_nothing_she_is_told_nothing_of_it(
 
     lines = await told(client)
 
-    assert len(lines) == 1 and lines[0].startswith("# 此刻\n")
+    assert len(lines) == 1 and lines[0].startswith("# 현재 상황\n")
 
 
 def jobs_told(lines: list[str]) -> list[str]:
@@ -199,7 +201,7 @@ async def test_she_is_told_her_jobs_by_day_from_today_the_one_under_way_apart(
 
     lines = await told(client)
 
-    assert lines[0].startswith("# 此刻\n")
+    assert lines[0].startswith("# 현재 상황\n")
     assert jobs_told(lines) == [
         HER_JOBS,
         "周一（前天）上午：声乐课——说明（做完了）",
@@ -305,7 +307,7 @@ async def test_with_schedules_off_she_is_told_nothing_of_what_was_saved(
 
 FEELS = ["（好感度那几行）", "（判断后的那一行）"]
 """Affinity lines as the caller hands them in."""
-HOLIDAY = "今天是日本的节假日：敬老の日。制作人提起再说，不用主动提。"
+HOLIDAY = "오늘은 일본의 공휴일인 敬老の日입니다. 프로듀서가 먼저 이야기할 때 답하세요."
 """What she is told on `WEEK`'s Monday, a holiday."""
 MONDAY_AFTERNOON = EARLY_MONDAY + timedelta(hours=13)
 """Monday 14:00 in Shanghai, 15:00 in Tokyo."""
@@ -334,7 +336,7 @@ async def test_how_she_feels_ends_the_time_part_her_cycle_the_whole_after_her_jo
     lines = await told(client, affinity_lines=FEELS)
 
     now, *rest = lines
-    assert now.startswith("# 此刻\n") and now.endswith("\n".join(["", *FEELS]))
+    assert now.startswith("# 현재 상황\n") and now.endswith("\n".join(["", *FEELS]))
     assert rest == [
         HOLIDAY, HER_JOBS, "周三（后天）上午：声乐课——说明", ABOUT_THEM, PERIOD_EARLY, IN_PERIOD,
     ]
@@ -358,7 +360,7 @@ async def test_visiting_the_bar_she_is_told_only_how_she_feels_and_the_day_in_to
 
     assert all(
         told in typing
-        for told in ("现在是", "今天是制作人的生日", "上次和制作人说话是", HER_JOBS, PERIOD_EARLY)
+        for told in ("지금은", "오늘은 프로듀서의 생일", "프로듀서와 마지막으로 대화한 시각은", HER_JOBS, PERIOD_EARLY)
     )
     assert visiting == [*FEELS, HOLIDAY]
 

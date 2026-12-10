@@ -87,7 +87,7 @@ id = "supersede-moved-to-tokyo"
 category = "supersede"
 character = "mano"
 memories = [
-  { key = "osaka", source = "kogane", text = "制作人住在大阪" },
+  { key = "osaka", source = "mano", text = "制作人住在大阪" },
   { key = "cat", source = "mano", text = "制作人养了一只叫小白的猫" },
 ]
 history = [
@@ -127,7 +127,7 @@ id = "supersede-dog-died-cat-stays"
 category = "supersede"
 character = "meguru"
 memories = [
-  { key = "pets", source = "mano", text = "制作人家里养了一只猫和一只狗" },
+  { key = "pets", source = "meguru", text = "制作人家里养了一只猫和一只狗" },
 ]
 history = [
   { user = "今天不太想说话" },
@@ -163,7 +163,7 @@ id = "supersede-cat-gets-a-name"
 category = "supersede"
 character = "mano"
 memories = [
-  { key = "cat", source = "kogane", text = "制作人养了一只猫" },
+  { key = "cat", source = "mano", text = "制作人养了一只猫" },
   { key = "hometown", source = "kogane", text = "制作人的老家在北海道札幌" },
 ]
 history = [
@@ -183,7 +183,7 @@ id = "supersede-friend-fell-out"
 category = "supersede"
 character = "hiori"
 memories = [
-  { key = "friend", source = "meguru", text = "制作人和大学同学阿哲关系很好，经常一起去钓鱼" },
+  { key = "friend", source = "hiori", text = "制作人和大学同学阿哲关系很好，经常一起去钓鱼" },
   { key = "fishing", source = "meguru", text = "制作人的爱好是钓鱼" },
 ]
 history = [
@@ -203,8 +203,8 @@ id = "supersede-moved-again"
 category = "supersede"
 character = "kogane"
 memories = [
-  { key = "sapporo", source = "mano", text = "制作人住在札幌", superseded_by = "osaka" },
-  { key = "osaka", source = "hiori", text = "制作人从札幌搬到了大阪" },
+  { key = "sapporo", source = "kogane", text = "制作人住在札幌", superseded_by = "osaka" },
+  { key = "osaka", source = "kogane", text = "制作人从札幌搬到了大阪" },
 ]
 history = [
   { user = "又要折腾了" },
@@ -222,8 +222,8 @@ id = "supersede-recall-where-i-live"
 category = "supersede"
 character = "hiori"
 memories = [
-  { key = "osaka", source = "kogane", text = "制作人住在大阪", superseded_by = "tokyo" },
-  { key = "tokyo", source = "mano", text = "制作人从大阪搬到了东京" },
+  { key = "osaka", source = "hiori", text = "制作人住在大阪", superseded_by = "tokyo" },
+  { key = "tokyo", source = "hiori", text = "制作人从大阪搬到了东京" },
   { key = "hometown", source = "meguru", text = "制作人的老家在北海道札幌" },
 ]
 history = [
@@ -241,8 +241,8 @@ id = "supersede-recall-my-job"
 category = "supersede"
 character = "meguru"
 memories = [
-  { key = "programmer", source = "hiori", text = "制作人在一家游戏公司做程序员", superseded_by = "editor" },
-  { key = "editor", source = "kogane", text = "制作人从游戏公司的程序员换工作去了出版社当编辑" },
+  { key = "programmer", source = "meguru", text = "制作人在一家游戏公司做程序员", superseded_by = "editor" },
+  { key = "editor", source = "meguru", text = "制作人从游戏公司的程序员换工作去了出版社当编辑" },
   { key = "coffee", source = "mano", text = "制作人每天早上都要喝一杯黑咖啡" },
 ]
 history = [
@@ -272,8 +272,8 @@ history = [
 ]
 said = "我家也养了一只猫，叫小白"
 reply = { ja = "小白ちゃん！今度写真見せてほしか〜", zh = "小白！下次给我看看照片嘛～" }
-nothing = true
-note = "对真乃说过的事又对恋鐘说了一遍，记忆是共享的，不该再写一条。"
+must = ["小白"]
+note = "对真乃说过的事又对恋鐘说了一遍，恋鐘也应记下来。"
 reviewed = true
 
 [[extraction]]
@@ -307,8 +307,8 @@ history = [
 ]
 said = "我一般都去爬山"
 reply = { ja = "山登り、いいですね。体力もつきますし", zh = "爬山不错呢。还能锻炼体力" }
-nothing = true
-note = "对めぐる说过的爱好对灯织又说了一遍，不该再写。"
+must = ["爬山"]
+note = "对めぐる说过的爱好对灯织又说了一遍，灯织也应记下来。"
 reviewed = true
 
 [[extraction]]
@@ -316,7 +316,7 @@ id = "duplicate-trip-date"
 category = "duplicate"
 character = "meguru"
 memories = [
-  { key = "trip", source = "kogane", text = "制作人10月17日要回北海道老家" },
+  { key = "trip", source = "meguru", text = "制作人10月17日要回北海道老家" },
 ]
 history = [
   { user = "最近在订机票" },
@@ -351,7 +351,7 @@ id = "duplicate-told-long-ago"
 category = "duplicate"
 character = "mano"
 memories = [
-  { key = "afu", source = "kogane", text = "制作人小时候奶奶家养过一只叫阿福的狗" },
+  { key = "afu", source = "mano", text = "制作人小时候奶奶家养过一只叫阿福的狗" },
   { key = "f01", source = "mano", text = "制作人喜欢吃味噌拉面" },
   { key = "f02", source = "hiori", text = "制作人每天坐电车上班，单程四十分钟" },
   { key = "f03", source = "meguru", text = "制作人会弹一点钢琴" },
@@ -572,7 +572,7 @@ id = "pronoun-car-broke-down"
 category = "pronoun"
 character = "meguru"
 memories = [
-  { key = "car", source = "kogane", text = "制作人上个月买了一辆二手的蓝色小车" },
+  { key = "car", source = "meguru", text = "制作人上个月买了一辆二手的蓝色小车" },
   { key = "bike", source = "mano", text = "制作人有一辆折叠自行车" },
   { key = "commute", source = "hiori", text = "制作人每天坐电车上班" },
 ]
@@ -591,7 +591,7 @@ id = "pronoun-sister-visiting"
 category = "pronoun"
 character = "hiori"
 memories = [
-  { key = "sister", source = "mano", text = "制作人的妹妹在京都读大学" },
+  { key = "sister", source = "hiori", text = "制作人的妹妹在京都读大学" },
   { key = "mother", source = "meguru", text = "制作人每周会给老家的妈妈打一次电话" },
   { key = "nephew", source = "kogane", text = "制作人有一个上初中的外甥" },
 ]
@@ -609,7 +609,7 @@ id = "pronoun-hometown-snowing"
 category = "pronoun"
 character = "kogane"
 memories = [
-  { key = "hometown", source = "mano", text = "制作人的老家在北海道札幌" },
+  { key = "hometown", source = "kogane", text = "制作人的老家在北海道札幌" },
   { key = "nagasaki-trip", source = "kogane", text = "制作人上个月去长崎出差，在那里吃到了什锦面" },
   { key = "okinawa", source = "hiori", text = "制作人去过三次冲绳" },
 ]
@@ -646,7 +646,7 @@ id = "pronoun-friend-ramen-shop"
 category = "pronoun"
 character = "hiori"
 memories = [
-  { key = "friend", source = "meguru", text = "制作人的大学同学阿哲在横滨开了一家拉面店" },
+  { key = "friend", source = "hiori", text = "制作人的大学同学阿哲在横滨开了一家拉面店" },
   { key = "ramen", source = "mano", text = "制作人喜欢吃味噌拉面" },
   { key = "colleague", source = "kogane", text = "制作人的同事山田下个月要结婚" },
 ]
@@ -687,7 +687,7 @@ id = "proper-noun-dog-mameta"
 category = "proper-noun"
 character = "kogane"
 memories = [
-  { key = "parents-dog", source = "mano", text = "制作人老家的父母养了一只柴犬，叫豆太" },
+  { key = "parents-dog", source = "kogane", text = "制作人老家的父母养了一只柴犬，叫豆太" },
   { key = "cat", source = "hiori", text = "制作人养了一只白猫" },
   { key = "diet", source = "meguru", text = "制作人最近在减肥" },
 ]
@@ -706,7 +706,7 @@ id = "proper-noun-friend-azhe"
 category = "proper-noun"
 character = "mano"
 memories = [
-  { key = "friend", source = "meguru", text = "制作人的大学同学阿哲在横滨开了一家拉面店" },
+  { key = "friend", source = "mano", text = "制作人的大学同学阿哲在横滨开了一家拉面店" },
   { key = "colleague", source = "kogane", text = "制作人的同事山田下个月要结婚" },
   { key = "father", source = "hiori", text = "制作人的爸爸是中学数学老师" },
 ]
@@ -725,7 +725,7 @@ id = "proper-noun-colleague-yamada"
 category = "proper-noun"
 character = "hiori"
 memories = [
-  { key = "colleague", source = "kogane", text = "制作人的同事山田下个月要结婚" },
+  { key = "colleague", source = "hiori", text = "制作人的同事山田下个月要结婚" },
   { key = "friend", source = "meguru", text = "制作人的大学同学阿哲在横滨开了一家拉面店" },
   { key = "nephew", source = "mano", text = "制作人有一个上初中的外甥" },
 ]
@@ -744,7 +744,7 @@ id = "proper-noun-cat-xiaobai"
 category = "proper-noun"
 character = "meguru"
 memories = [
-  { key = "cat", source = "mano", text = "制作人养了一只叫小白的猫" },
+  { key = "cat", source = "meguru", text = "制作人养了一只叫小白的猫" },
   { key = "parents-dog", source = "kogane", text = "制作人老家的父母养了一只柴犬，叫豆太" },
   { key = "pothos", source = "hiori", text = "制作人的房间里有一盆绿萝" },
 ]
@@ -763,7 +763,7 @@ id = "proper-noun-cafe-moonlight"
 category = "proper-noun"
 character = "kogane"
 memories = [
-  { key = "cafe", source = "mano", text = "制作人常去公司楼下一家叫「月光」的咖啡店" },
+  { key = "cafe", source = "kogane", text = "制作人常去公司楼下一家叫「月光」的咖啡店" },
   { key = "coffee", source = "hiori", text = "制作人每天早上都要喝一杯黑咖啡" },
   { key = "jazz", source = "meguru", text = "制作人喜欢在雨天听爵士乐" },
 ]
@@ -782,7 +782,7 @@ id = "proper-noun-hamster-dango"
 category = "proper-noun"
 character = "mano"
 memories = [
-  { key = "hamster", source = "kogane", text = "制作人的外甥养了一只叫团子的仓鼠" },
+  { key = "hamster", source = "mano", text = "制作人的外甥养了一只叫团子的仓鼠" },
   { key = "cat", source = "hiori", text = "制作人养了一只叫小白的猫" },
   { key = "dango-sweets", source = "meguru", text = "制作人喜欢吃三色团子" },
 ]
@@ -848,7 +848,7 @@ id = "continuity-morning-of-exam"
 category = "continuity"
 character = "meguru"
 memories = [
-  { key = "exam", source = "hiori", text = "制作人10月8日要参加日语能力考试N2" },
+  { key = "exam", source = "meguru", text = "制作人10月8日要参加日语能力考试N2" },
   { key = "coffee", source = "kogane", text = "制作人每天早上都要喝一杯黑咖啡" },
 ]
 history = []
@@ -862,7 +862,7 @@ id = "continuity-feeling-better"
 category = "continuity"
 character = "hiori"
 memories = [
-  { key = "sick", source = "mano", text = "制作人10月6日感冒发烧了，请假在家休息" },
+  { key = "sick", source = "hiori", text = "制作人10月6日感冒发烧了，请假在家休息" },
   { key = "hiking", source = "meguru", text = "制作人周末喜欢去爬山" },
 ]
 history = [
@@ -880,7 +880,7 @@ id = "continuity-back-from-trip"
 category = "continuity"
 character = "kogane"
 memories = [
-  { key = "trip", source = "mano", text = "制作人10月5日到10月7日去北海道出差" },
+  { key = "trip", source = "kogane", text = "制作人10月5日到10月7日去北海道出差" },
   { key = "okinawa", source = "hiori", text = "制作人去过三次冲绳" },
 ]
 history = []
@@ -895,7 +895,7 @@ id = "continuity-weekend-hike"
 category = "continuity"
 character = "hiori"
 memories = [
-  { key = "hike", source = "meguru", text = "制作人10月10日周六打算和朋友去高尾山爬山" },
+  { key = "hike", source = "hiori", text = "制作人10月10日周六打算和朋友去高尾山爬山" },
   { key = "jazz", source = "kogane", text = "制作人喜欢在雨天听爵士乐" },
 ]
 history = [

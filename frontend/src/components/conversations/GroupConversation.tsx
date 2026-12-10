@@ -33,6 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { copy } from "@/i18n";
 import type { Character } from "@/lib/api";
+import { chatDraft } from "@/lib/chatDraft";
 import {
   dissolveGroup,
   getGroup,
@@ -69,14 +70,21 @@ export function GroupConversation({
   onBack?: () => void;
 }) {
   const router = useRouter();
-  const { characters } = useDirectory();
+  const { characters, account } = useDirectory();
   const isFullScreen = !useMediaQuery("(min-width: 768px)", true);
   const [group, setGroup] = useState<GroupDetail | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<null | "sending" | "renaming" | "picking" | "dissolving">(
     null,
   );
-  const [draft, setDraft] = useState("");
+  const userId = account?.id;
+  const storage = useMemo(() => userId ? chatDraft(userId, "group", groupId) : null, [userId, groupId]);
+  const [written, setWritten] = useState<{ storage: typeof storage; text: string }>();
+  const draft = written?.storage === storage ? written.text : storage?.load() ?? "";
+  const setDraft = useCallback((text: string) => {
+    storage?.save(text);
+    setWritten({ storage, text });
+  }, [storage]);
   const [renaming, setRenaming] = useState(false);
   const [newName, setNewName] = useState("");
   const [picking, setPicking] = useState(false);
@@ -146,9 +154,12 @@ export function GroupConversation({
   const send = useCallback(() => {
     const value = draft.trim();
     if (!value || !group?.on || busy) return;
-    setDraft("");
-    void run("sending", () => sayInGroup(groupId, value));
-  }, [busy, draft, group?.on, groupId, run]);
+    void run("sending", async () => {
+      const sent = await sayInGroup(groupId, value);
+      setDraft("");
+      return sent;
+    });
+  }, [busy, draft, group?.on, groupId, run, setDraft]);
 
   const openRename = useCallback(() => {
     setNewName(group?.name ?? "");

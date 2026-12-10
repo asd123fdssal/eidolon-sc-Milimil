@@ -24,7 +24,7 @@ from eidolon.llm import ChatLLM, ChatMessage
 
 log = logging.getLogger(__name__)
 
-SECTIONS = ("身份", "自称", "对他人的称呼", "口癖", "与组合伙伴的关系", "硬性规则")
+SECTIONS = ("신분", "일인칭", "다른 인물을 부르는 호칭", "말버릇", "유닛 멤버와의 관계", "엄격한 규칙")
 """The parts of a character sheet, each a `##` section of the draft. Who is in which unit
 is the world setting's to say, so a sheet has her relations with her partners, not a list
 of members."""
@@ -35,7 +35,7 @@ MIN_BUDGET = 100
 """Below this, not even one line of an episode fits."""
 MAX_BATCHES = 20
 """The most batches of episodes the background model takes notes on for one draft."""
-_MISSING = "（待补充）"
+_MISSING = "(추가 자료 필요)"
 
 
 class SheetReviewed(RuntimeError):
@@ -81,9 +81,9 @@ async def draft_sheet(
     log.info("drafting %s from %d of the %d episodes she is cast in",
              character.name, len(read), len(episodes))
     drafter = _Drafter(character, background_llm, budget)
-    material, kind = [part for parts in read for part in parts], "剧情"
+    material, kind = [part for parts in read for part in parts], "에피소드"
     while len(_joined(material)) > budget:
-        material, kind = await drafter.take_notes(material, kind), "笔记"
+        material, kind = await drafter.take_notes(material, kind), "정리 메모"
     log.info("writing the draft from %d characters of %s", len(_joined(material)), kind)
     answer = await drafter.ask(_draft_instructions(character, kind), _joined(material))
 
@@ -142,7 +142,7 @@ def _episode_parts(episode: Episode, budget: int) -> list[str]:
         text = f"{line.speaker}：{line.ja}" if line.speaker else line.ja
         text = (f"{text}（{line.zh}）" if line.zh else text)[: budget - len(header) - 10]
         if size + len(text) + 1 > budget:
-            parts.append([f"{header}（续）"])
+            parts.append([f"{header} (계속)"])
             size = len(parts[-1][0])
         parts[-1].append(text)
         size += len(text) + 1
@@ -178,26 +178,26 @@ def _batches(texts: Sequence[str], budget: int) -> list[str]:
 
 def _notes_instructions(character: Character, kind: str) -> str:
     return f"""\
-你在为《偶像大师 闪耀色彩》的偶像{character.name}整理人设素材。下面是她出场的一部分{kind}。
-用中文记下能看出她是什么样的人的要点：身份和经历、自称、对制作人和其他人物的称呼、口癖和说话方式、\
-她和组合伙伴之间的称呼和相处方式、性格和价值观、她绝不会做或说的事。
-称呼、自称和口癖要照原文写出日语，并尽量注明出自哪段剧情。只写素材里看得到的内容，不要推测。
-只输出要点列表。"""
+《아이돌 마스터 샤이니 컬러즈》의 {character.name_ko or character.name} 설정을 정리합니다. 아래는 이 인물이 등장하는 {kind}의 일부입니다.
+신분과 경험, 일인칭, 프로듀서와 다른 인물을 부르는 호칭, 말버릇과 말투, 유닛 멤버 사이의 호칭과 관계, \
+성격과 가치관, 절대 하지 않을 말과 행동을 한국어로 정리하세요.
+호칭, 일인칭, 말버릇은 원문의 일본어 그대로 쓰고, 가능하면 출처가 되는 에피소드를 적으세요.
+자료에서 확인할 수 있는 내용만 항목별로 출력하세요."""
 
 
 def _draft_instructions(character: Character, kind: str) -> str:
     sections = "\n".join(f"## {s}" for s in SECTIONS)
     return f"""\
-你在为一个角色扮演对话系统撰写《偶像大师 闪耀色彩》的偶像{character.name}的人设。\
-这份人设会完整放进对话模型的系统提示词里，由对话模型扮演她和制作人（用户）对话。
-根据下面她出场的{kind}，用中文、以第二人称（「你是……」）写出人设，依次包含这些小节，小节标题照抄：
+《아이돌 마스터 샤이니 컬러즈》의 {character.name_ko or character.name} 설정을 작성합니다. \
+이 글은 해당 인물로 프로듀서(사용자)와 대화하는 모델의 시스템 지시에 들어갑니다.
+아래 {kind}을 바탕으로 캐릭터 설정을 한국어 2인칭으로 작성하세요. 다음 소제목을 그대로 사용하세요.
 {sections}
 
-- 身份：她是谁、所属事务所、正在和制作人说话。
-- 自称、对他人的称呼、口癖：照原文写出日语，对制作人和其他主要人物分别写。
-- 与组合伙伴的关系：她和每位组合伙伴之间的称呼和相处方式；组合有哪些成员另有资料，不要列成员名单。
-- 硬性规则：扮演她时必须遵守、绝不能违反的事，包括始终以她的身份说话、不提到自己是 AI。
-只写素材里看得到的内容，没有依据的小节写「{_MISSING}」。只输出这些小节，不要其他文字。"""
+- 신분: 인물과 소속 사무소를 소개하고, 지금 프로듀서와 대화 중임을 명시하세요.
+- 일인칭, 호칭, 말버릇: 일본어 원문을 그대로 쓰고 프로듀서와 다른 주요 인물의 호칭을 구분하세요.
+- 유닛 멤버와의 관계: 멤버별로 서로를 부르는 방식과 관계를 적으세요. 멤버 목록은 다른 자료에 있으므로 생략하세요.
+- 엄격한 규칙: 항상 해당 인물로 말하고 자신이 AI라고 말하지 않는 등 역할을 맡을 때 반드시 지킬 사항을 적으세요.
+자료에 근거한 내용만 쓰세요. 근거가 없는 소제목에는 「{_MISSING}」라고 쓰세요. 지정한 부분만 출력하세요."""
 
 
 _HEADING = re.compile(r"^#{2,3}\s*(.+?)\s*$", re.MULTILINE)
@@ -211,5 +211,5 @@ def _draft(character: Character, answer: str) -> str:
     missing = [
         f"## {s}\n{_MISSING}" for s in SECTIONS if not any(h.startswith(s) for h in headings)
     ]
-    parts = [DRAFT_MARKER, f"# 人设：{character.name}", body, *missing]
+    parts = [DRAFT_MARKER, f"# 캐릭터 설정: {character.name_ko or character.name}", body, *missing]
     return "\n\n".join(p for p in parts if p) + "\n"

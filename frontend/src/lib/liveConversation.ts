@@ -298,6 +298,8 @@ export type Ports = {
   /** The conversation list's line for her has changed: a turn was recorded, or a
    * conversation was started. Told even after the page is left. */
   onListChanged: () => void;
+  onReplyShown?: (conversation: string, message: number) => void;
+  draft?: { load: () => string; save: (text: string) => void };
   /** A turn recorded, typed or in a call, was rewarded (lib/rewards): told even after the page
    * is left, for the dot on 「玩法」. */
   onRewarded: (rewarded: Rewarded) => void;
@@ -361,6 +363,7 @@ export class LiveConversation {
     ports.voice.setTextOnly(textOnly);
     this.state = {
       ...IDLE,
+      draft: ports.draft?.load().slice(0, MAX_INPUT_LENGTH) ?? "",
       log: emptyLog,
       card: BLANK_CARD,
       dial: 0,
@@ -772,6 +775,8 @@ export class LiveConversation {
     else this.update({ ...change, log });
     // Recorded: the list's line for her now ends with it, even if the page has been left.
     if (event.type === "done") {
+      const conversation = this.openConversationId();
+      if (!this.disposed && conversation) this.ports.onReplyShown?.(conversation, event.message.id);
       this.ports.onListChanged();
       if (event.rewarded) {
         this.ports.onRewarded(event.rewarded);
@@ -949,6 +954,8 @@ export class LiveConversation {
 
   private update(change: Partial<State>): void {
     if (this.disposed) return;
+    if (change.draft !== undefined && change.draft !== this.state.draft)
+      this.ports.draft?.save(change.draft);
     this.state = withCallScreenRules(this.state, { ...this.state, ...change });
     this.published = toSnapshot(this.state);
     for (const listener of this.listeners) listener();

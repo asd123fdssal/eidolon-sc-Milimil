@@ -53,8 +53,8 @@ from tests.test_she_hangs_up import say as say_in_call
 from tests.test_shared_memory import CAT, memorized
 from tests.test_text_turn import send_turn, start_conversation
 
-REPLY = ["<ja>はい</ja><zh>好的</zh>"]
-TITLE = "商量周末去看海"
+REPLY = ["<ja>はい</ja><zh>네</zh>"]
+TITLE = "주말에 바다 보러 가기"
 
 
 async def listed_titles(client: httpx.AsyncClient, character: str = "mano") -> list[str | None]:
@@ -67,14 +67,14 @@ async def listed_titles(client: httpx.AsyncClient, character: str = "mano") -> l
 def answering(title: str, memories: str = FakeBackgroundLLM.NOTHING) -> Callable[[str], str]:
     """A background model's answer: `title` when asked to name a conversation, else
     `memories`."""
-    return lambda prompt: title if "起标题" in prompt else memories
+    return lambda prompt: title if "대화 제목을 지으세요" in prompt else memories
 
 
 def naming(prompts: list[list[ChatMessage]]) -> list[str]:
     """Of the prompts the background model was given, those asking it to name a
     conversation, each as one text."""
     texts = ["\n".join(m.content for m in prompt) for prompt in prompts]
-    return [text for text in texts if "起标题" in text]
+    return [text for text in texts if "대화 제목을 지으세요" in text]
 
 
 def fed(prompt: list[ChatMessage]) -> list[str]:
@@ -131,7 +131,7 @@ async def test_the_model_reads_the_first_turns_in_order_with_their_events_and_he
     make_client: ClientFactory, settings: Settings
 ):
     background = FakeBackgroundLLM(TITLE)
-    cued = ["<ja>[happily] いいですね</ja><zh>[happily] 好啊</zh>"]
+    cued = ["<ja>[happily] いいですね</ja><zh>[happily] 좋네요</zh>"]
     client = make_client(FakeLLM(cued, REPLY, REPLY, REPLY), background_llm=background)
     conversation = await start_conversation(client)
 
@@ -144,17 +144,17 @@ async def test_the_model_reads_the_first_turns_in_order_with_their_events_and_he
     await send_turn(client, conversation, "第四句")
 
     [prompt] = background.prompts
-    assert prompt[0].role == "system" and "起标题" in prompt[0].content
+    assert prompt[0].role == "system" and "대화 제목을 지으세요" in prompt[0].content
     assert fed(prompt) == [
-        "# 制作人和櫻木真乃的对话",
-        "制作人：我想去看海",
-        "櫻木真乃：好啊",
-        "（櫻木真乃挂断了电话）",
-        f"制作人：{'海' * 150}…",
-        "櫻木真乃：好的",
-        "（制作人送给櫻木真乃一份布丁）",
-        "制作人：第三句",
-        "櫻木真乃：好的",
+        "# 프로듀서와 櫻木真乃의 대화",
+        "프로듀서: 我想去看海",
+        "櫻木真乃: 좋네요",
+        "(櫻木真乃: 통화를 끊음)",
+        f"프로듀서: {'海' * 150}…",
+        "櫻木真乃: 네",
+        "(프로듀서가 櫻木真乃에게 푸딩을 건넴)",
+        "프로듀서: 第三句",
+        "櫻木真乃: 네",
     ]
 
 
@@ -198,7 +198,7 @@ async def test_she_ending_the_conversation_in_its_third_turn_names_it_all_the_sa
     assert ended_by(turns[-1])
     assert await listed_titles(client) == [TITLE]
     [prompt] = background.prompts
-    assert fed(prompt)[-1] == "（櫻木真乃结束了对话）"
+    assert fed(prompt)[-1] == "(櫻木真乃: 대화를 마침)"
 
 
 async def test_a_turn_in_a_call_counts_among_the_three(
@@ -216,7 +216,7 @@ async def test_a_turn_in_a_call_counts_among_the_three(
     assert in_call[-1]["type"] == "done"
     assert await listed_titles(client) == [TITLE]
     [prompt] = background.prompts
-    assert fed(prompt)[-2] == "制作人：我想去看海"
+    assert fed(prompt)[-2] == "프로듀서: 我想去看海"
 
 
 @pytest.mark.parametrize(

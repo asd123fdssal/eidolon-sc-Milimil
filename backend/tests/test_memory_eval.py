@@ -44,7 +44,7 @@ id = "moved"
 category = "supersede"
 character = "mano"
 memories = [
-  { key = "osaka", source = "kogane", text = "制作人住在大阪" },
+  { key = "osaka", source = "mano", text = "制作人住在大阪" },
   { key = "cat", source = "mano", text = "制作人养了一只叫小白的猫" },
 ]
 history = [{ user = "最近好忙" }, { ja = "[softly]おつかれさまです", zh = "辛苦了" }]
@@ -66,7 +66,7 @@ nothing = true
 id = "osaka-superseded"
 category = "supersede"
 character = "mano"
-memories = [{ key = "osaka", source = "kogane", text = "制作人住在大阪" }]
+memories = [{ key = "osaka", source = "mano", text = "制作人住在大阪" }]
 said = "我搬到东京了"
 reply = { ja = "東京ですか！", zh = "东京吗！" }
 must = ["东京"]
@@ -171,7 +171,7 @@ async def test_a_run_goes_through_the_memories_module_and_is_summed_up_by_catego
     # is taken as a conversation takes it.
     first = background.prompts[0][-1].content
     assert "制作人住在大阪" in first and "制作人养了一只叫小白的猫" in first
-    assert "制作人：最近好忙" in first and "櫻木真乃：辛苦了" in first
+    assert "프로듀서: 最近好忙" in first and "櫻木真乃: 辛苦了" in first
     assert "我上个月搬到东京了" in first and "哇，搬到东京了！" in first
     # Each run starts afresh, not with what the run before wrote down.
     assert "制作人从大阪搬到了东京" not in background.prompts[1][-1].content
@@ -235,7 +235,7 @@ category = "supersede"
 character = "mano"
 memories = [
   { key = "kitten", source = "mano", text = "制作人养了一只小猫", superseded_by = "shiro" },
-  { key = "shiro", source = "kogane", text = "制作人养了一只叫小白的猫" },
+  { key = "shiro", source = "mano", text = "制作人养了一只叫小白的猫" },
 ]
 history = [{ ja = "猫ちゃん、元気ですか？", zh = "猫咪还好吗？" }]
 said = "它昨晚又叫了一夜"

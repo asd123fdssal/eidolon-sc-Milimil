@@ -21,6 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: requestOrigin(h.get("x-forwarded-host") ?? h.get("host"), h.get("x-forwarded-proto")),
     title: copy.app.name,
     description: copy.app.description,
+    manifest: "/manifest.webmanifest",
     openGraph: {
       type: "website",
       url: "/",

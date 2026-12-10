@@ -32,9 +32,27 @@ from tests.fakes import (
 )
 from tests.test_text_turn import start_conversation
 
-MANO_REPLY = ["<ja>ほわっ、", "おはようございます！</ja><zh>哇，早上好！</zh><ja>今日も</ja><zh>今天也</zh>"]
-REPLY = ["<ja>はいっ</ja><zh>好的</zh>"]
+MANO_REPLY = ["<ja>ほわっ、", "おはようございます！</ja><zh>와, 좋은 아침이에요!</zh><ja>今日も</ja><zh>오늘도</zh>"]
+REPLY = ["<ja>はいっ</ja><zh>네.</zh>"]
 CAT = "制作人家里养了一只叫小白的猫"
+
+
+async def test_call_repairs_chinese_subtitles_before_sending(
+    make_client: ClientFactory, speech: FakeSpeech, browser: Browser
+):
+    llm = FakeLLM(["<ja>おはようございます。</ja><zh>早上好。</zh>"])
+    background = FakeBackgroundLLM(
+        lambda prompt: "좋은 아침이에요." if "번역할 대사" in prompt else '{"memories": []}'
+    )
+    client = make_client(llm, background_llm=background)
+    conversation_id = await start_conversation(client, "mano")
+    assert (await browser.call(client, conversation_id=conversation_id)).status_code == 200
+    await browser.connect()
+    await speech.stts[-1].hear("안녕하세요")
+    events = await browser.turn()
+    subtitles = [m["text"] for m in events if m["type"] == "delta" and m["lang"] == "zh"]
+    assert subtitles == ["좋은 아침이에요."]
+    assert "おはようございます。" in "".join(speech.ttss[-1].voiced)
 
 
 @pytest.fixture
@@ -45,7 +63,7 @@ def one_call_an_hour(settings: Settings) -> Settings:
 async def test_a_call_is_heard_and_voiced_and_lands_in_the_conversation(
     make_client: ClientFactory, speech: FakeSpeech, browser: Browser
 ):
-    llm = FakeLLM(MANO_REPLY, ["<ja>ピーちゃん！</ja><zh>小皮！</zh>"])
+    llm = FakeLLM(MANO_REPLY, ["<ja>ピーちゃん！</ja><zh>피쨩!</zh>"])
     client = make_client(llm, clock=lambda: datetime(2026, 9, 25, 12, 30, tzinfo=UTC))
     client.headers["X-Timezone"] = "Asia/Tokyo"
     conversation_id = await start_conversation(client, "mano")
@@ -61,9 +79,9 @@ async def test_a_call_is_heard_and_voiced_and_lands_in_the_conversation(
     assert [(m["segment"], m["lang"], m["text"]) for m in spoken if m["type"] == "delta"] == [
         (0, "ja", "ほわっ、"),
         (0, "ja", "おはようございます！"),
-        (0, "zh", "哇，早上好！"),
+        (0, "zh", "와, 좋은 아침이에요!"),
         (1, "ja", "今日も"),
-        (1, "zh", "今天也"),
+        (1, "zh", "오늘도"),
     ]
     assert spoken[-1]["type"] == "done"
     assert [m["type"] for m in typed] == ["user", "delta", "delta", "done"]
@@ -88,7 +106,7 @@ async def test_call_turns_look_things_up_and_remember(
     llm, jev = FakeLLM(REPLY, REPLY), FakeJudge()
     client = make_client(
         llm, retrieval_judge=jev, embedder=FakeEmbedder(), reranker=FakeReranker("猫"),
-        background_llm=FakeBackgroundLLM(json.dumps({"memories": [CAT]}, ensure_ascii=False)),
+        background_llm=FakeBackgroundLLM(json.dumps({"memories": [{"text": CAT, "supersedes": []}]}, ensure_ascii=False)),
     )
     assert (await browser.call(client, conversation_id=await start_conversation(client))).status_code == 200
     await browser.connect()
@@ -100,7 +118,7 @@ async def test_call_turns_look_things_up_and_remember(
 
     assert jev.asked == [("櫻木真乃", "我家的猫叫小白哦"), ("櫻木真乃", "你还记得我家的猫吗？")]
     context = context_of(llm.prompts[-1])
-    assert CAT in context[context.index("# 关于制作人的记忆") :]
+    assert CAT in context[context.index("# 프로듀서에 관한 기억") :]
 
 
 async def test_a_call_joins_the_conversation_asked_for_muted_as_asked(

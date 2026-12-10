@@ -111,22 +111,30 @@ class SiliconFlowEmbedder:
         base_url: str,
         client: httpx.AsyncClient | None = None,
         query_timeout: float = TURN_TIMEOUT,
+        *,
+        embeddinggemma: bool = False,
     ) -> None:
         self.model = model
         self._url = base_url.rstrip("/") + "/embeddings"
         self._api_key = api_key
         self._client = client or httpx.AsyncClient(timeout=EMBEDDING_TIMEOUT)
         self._query_timeout = query_timeout
+        self._embeddinggemma = embeddinggemma
 
     async def embed_documents(self, documents: Sequence[Document]) -> list[list[float]]:
-        texts = [d.text for d in documents]
+        texts = [
+            f"title: {d.title or 'none'} | text: {d.text}" if self._embeddinggemma else d.text
+            for d in documents
+        ]
         vectors: list[list[float]] = []
-        for start in range(0, len(texts), _REQUEST_BATCH):
-            vectors.extend(await self._embed(texts[start : start + _REQUEST_BATCH]))
+        batch = 4 if self._embeddinggemma else _REQUEST_BATCH
+        for start in range(0, len(texts), batch):
+            vectors.extend(await self._embed(texts[start : start + batch]))
         return vectors
 
     async def embed_query(self, text: str) -> list[float]:
-        texts = [_QUERY_INSTRUCTION + text]
+        instruction = "task: search result | query: " if self._embeddinggemma else _QUERY_INSTRUCTION
+        texts = [instruction + text]
         return (await retry_once(lambda: self._embed(texts, self._query_timeout)))[0]
 
     async def aclose(self) -> None:
@@ -142,7 +150,7 @@ class SiliconFlowEmbedder:
             timeout,
             self._url,
             json={"model": self.model, "input": list(texts), "encoding_format": "float"},
-            headers={"Authorization": f"Bearer {self._api_key}"},
+            headers={"Authorization": f"Bearer {self._api_key}"} if self._api_key else {},
         )
         if res.status_code >= 400:
             raise EmbeddingError(
@@ -294,7 +302,10 @@ def open_embedder(
         return GeminiEmbedder(
             settings.api_key, settings.model, settings.dimensions, settings.base_url, client
         )
-    return SiliconFlowEmbedder(settings.api_key, settings.model, settings.base_url, client)
+    return SiliconFlowEmbedder(
+        settings.api_key, settings.model, settings.base_url, client,
+        embeddinggemma=settings.provider == "embeddinggemma",
+    )
 
 
 def nearest(

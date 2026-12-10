@@ -170,7 +170,7 @@ async def test_a_visit_comes_in_orders_is_served_each_drink_and_says_goodbye(
     ]
     assert rest[1].content == "\n".join(COMING_IN)
     assert "Sparkle Star" in rest[2].content
-    assert "告别" in rest[4].content
+    assert "작별 인사" in rest[4].content
     assert llm.prompts[0][:2] == [shared, about]  # every call opens alike
 
 
@@ -354,32 +354,32 @@ async def test_every_call_tells_her_who_she_is_this_visit_what_came_before_and_w
     await serve(client, visit_id, mixed("blue-fairy", big=True))  # sweet, but not her order
 
     shared, about, ask = (m.content for m in llm.prompts[0])
-    assert MANO_SHEET in shared and "你的生日是4月25日。" in shared
+    assert MANO_SHEET in shared and "당신의 생일은 4월 25일입니다." in shared
     assert "illumination STARS" in shared  # the world setting
-    assert "VA-283" in shared and "具体年龄" in shared and "不往暧昧和色情的方向走" in shared
-    assert "别人的生日和节日不用特意提" in shared
-    assert "order=\"true\"" in shared and "一来一回" in shared
-    assert "制作人的台词只用韩文写" in shared
+    assert "VA-283" in shared and "구체적인 나이" in shared and "연애나 성적인 분위기로 이어 가지 마" in shared
+    assert "다른 사람의 생일이나 기념일은 일부러 꺼내지 말고" in shared
+    assert "order=\"true\"" in shared and "서로 말을 주고받아" in shared
+    assert "프로듀서의 대사는 한국어로만 써" in shared
     assert "小林" in about
     reason, topic = listed.reasons[0], listed.topics[0]
     assert reason.note in about and topic.note in about
-    assert f"进门时的心情：{MOODS[reason.mood]}" in about
-    assert "打算喝 2 杯" in about
-    assert "和制作人比平时更近" in about  # her tier
-    assert "今天是你的生日" in about
-    assert "这是你第一次来 VA-283" in about
-    assert "喜欢的口味：甜" in about and "爱喝的：Sugar Rush" in about
-    assert "讨厌的口味：苦" in about and "酒量：很能喝" in about
-    assert "进门" in ask and "Sugar Rush" in ask and "シュガーラッシュ" in ask
+    assert f"입장할 때의 기분은 {MOODS[reason.mood]}" in about
+    assert "2잔을 마시고" in about
+    assert "프로듀서와 평소보다 가깝습니다" in about  # her tier
+    assert "오늘은 당신의 생일입니다" in about
+    assert "VA-283에는 처음 왔어" in about
+    assert "좋아하는 맛: 단맛" in about and "즐겨 마시는 음료: Sugar Rush" in about
+    assert "싫어하는 맛: 쓴맛" in about and "주량: 술에 강함" in about
+    assert "가게에 들어와" in ask and "Sugar Rush" in ask and "シュガーラッシュ" in ask
 
     after_first, after_last = llm.prompts[1][-1].content, llm.prompts[2][-1].content
-    assert "Sunshine Cloud（口味苦，种类女性化，不含酒精）" in after_first
-    assert "判定：上错了" in after_first
+    assert "Sunshine Cloud(맛은 쓴맛, 종류는 여성적인 음료, 무알코올)" in after_first
+    assert "판정: 주문과 다름" in after_first
     assert "Sparkle Star" in after_first  # her next order's card
-    assert "Blue Fairy（口味甜，种类女性化，大杯，不含酒精）" in after_last
-    assert "告别" in after_last
+    assert "Blue Fairy(맛은 단맛, 종류는 여성적인 음료, 큰 잔, 무알코올)" in after_last
+    assert "작별 인사" in after_last
     for prompt in llm.prompts:
-        assert "算对" not in prompt[-1].content and "上得最好" not in prompt[-1].content
+        assert "판정: 주문에 맞음" not in prompt[-1].content and "가장 잘 맞음" not in prompt[-1].content
 
 
 async def test_a_visit_left_while_her_lines_are_being_written_is_written_no_further(

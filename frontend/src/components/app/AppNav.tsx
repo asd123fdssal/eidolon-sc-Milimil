@@ -55,17 +55,17 @@ export function NavRail() {
 
 /**
  * dock（手机）：底部一条，项目同导航栏，实底、上沿一条细线、留出 safe-area；宽屏由 CSS 藏起来。
- * 输入框拿到焦点（键盘弹起）时藏起来，失去焦点后回来。
+ * 屏幕键盘占用可视区域时藏起来。
  */
 export function NavDock({ isInert }: { isInert: boolean }) {
-  const typing = useTyping();
+  const keyboardOpen = useKeyboardOpen();
   return (
     <nav
       aria-label={copy.nav.label}
       inert={isInert}
       className={cn(
         "grid shrink-0 auto-cols-fr grid-flow-col border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden",
-        typing && "hidden",
+        keyboardOpen && "hidden",
       )}
     >
       <NavLinks className="h-14 gap-0.5" />
@@ -129,22 +129,35 @@ function NavLinks({ className }: { className: string }) {
 }
 
 /** 手机上在打字（焦点在输入框里），大致就是键盘弹起来了。失去焦点那一刻焦点还没落下，等它落下再看。 */
-function useTyping(): boolean {
-  const [typing, setTyping] = useState(false);
+function useKeyboardOpen(): boolean {
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
   useEffect(() => {
+    const viewport = window.visualViewport;
     let settling: ReturnType<typeof setTimeout> | undefined;
-    const check = () => setTyping(isTyping(document.activeElement as HTMLInputElement | null));
+    const check = () => {
+      const typing = isTyping(document.activeElement as HTMLInputElement | null);
+      // iOS can dismiss the keyboard while the field still has focus.
+      const obscuredHeight = viewport
+        ? document.documentElement.clientHeight - viewport.height * viewport.scale
+        : 0;
+      setKeyboardOpen(typing && (!viewport || obscuredHeight > 100));
+    };
     const checkOnceSettled = () => {
       clearTimeout(settling);
       settling = setTimeout(check, 0);
     };
     document.addEventListener("focusin", check);
     document.addEventListener("focusout", checkOnceSettled);
+    viewport?.addEventListener("resize", check);
+    window.addEventListener("resize", check);
+    check();
     return () => {
       clearTimeout(settling);
       document.removeEventListener("focusin", check);
       document.removeEventListener("focusout", checkOnceSettled);
+      viewport?.removeEventListener("resize", check);
+      window.removeEventListener("resize", check);
     };
   }, []);
-  return typing;
+  return keyboardOpen;
 }

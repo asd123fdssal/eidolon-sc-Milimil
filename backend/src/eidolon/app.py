@@ -3,9 +3,10 @@
 import asyncio
 import json
 import math
+import os
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import aclosing, asynccontextmanager
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
@@ -71,6 +72,7 @@ from eidolon.calendar_api import add_calendar_routes
 from eidolon.cycles_api import add_cycle_routes
 from eidolon.letters_api import add_letter_routes
 from eidolon.moments_api import add_moment_routes
+from eidolon.push import Push
 from eidolon.gifts_api import add_gift_routes
 from eidolon.groups_api import add_group_routes
 from eidolon.invites_api import add_invite_routes
@@ -81,7 +83,7 @@ from eidolon.sponsor_api import add_sponsor_routes
 from eidolon.stats import add_stats_routes
 from eidolon.service_status import add_service_status_routes
 from eidolon.stand_outfits import list_path, outfit_path
-from eidolon.store import Conversation, ConversationEvent, IsCurrent, ReachOut, Recorded
+from eidolon.store import Conversation, ConversationEvent, IsCurrent, Message, ReachOut, Recorded
 from eidolon.throttle import Throttled
 from eidolon.turn_outcome import TurnOutcome
 from eidolon.usage import OverLimit
@@ -115,6 +117,10 @@ def _picture(path: Path, request: Request) -> Response:
     if etag in (tag.strip() for tag in cached_etags.split(",")):
         return Response(status_code=304, headers={"ETag": etag, **_PICTURE_CACHE})
     return response
+
+
+class MemoryAudienceInput(BaseModel):
+    visible_to: str | None
 
 
 class NewConversation(BaseModel):
@@ -336,11 +342,23 @@ def create_app(backend: Backend) -> FastAPI:
             return entry.shown() | gift_of(entry)
         return entry.shown()
 
+    push = Push(backend.database, backend.settings.contact, lambda: backend.config.moments.enabled,
+                characters=characters)
+    background_turns: set[asyncio.Task[None]] = set()
+    replying: dict[str, int] = {}
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await backend.start()
-        yield
-        await backend.aclose()
+        sender = asyncio.create_task(push.run())
+        try:
+            yield
+        finally:
+            tasks = [sender, *background_turns]
+            for task in tasks:
+                task.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            await backend.aclose()
 
     app = FastAPI(title="Eidolon-SC", lifespan=lifespan)
     app.state.backend = backend
@@ -409,6 +427,15 @@ def create_app(backend: Backend) -> FastAPI:
     async def call_failed(_: Request, e: CallFailed) -> JSONResponse:
         return JSONResponse({"detail": str(e)}, status_code=500)
 
+    @app.get("/api/promises")
+    async def list_promises(user_id: UserId) -> list[dict]:
+        return await backend.promises.list(user_id)
+
+    @app.delete("/api/promises/{promise_id}", status_code=204)
+    async def cancel_promise(promise_id: int, user_id: UserId) -> None:
+        if not await backend.promises.cancel(user_id, promise_id):
+            raise HTTPException(404, "취소할 약속을 찾을 수 없어요.")
+
     async def conversation_or_404(conversation_id: str, user_id: str) -> Conversation:
         conversation = await store.get_conversation(conversation_id)
         if conversation is None or conversation.user_id != user_id:
@@ -456,6 +483,7 @@ def create_app(backend: Backend) -> FastAPI:
     add_schedule_routes(app, backend)
     add_cycle_routes(app, backend)
     add_moment_routes(app, backend)
+    push.routes(app)
     add_letter_routes(app, backend)
     add_city_routes(app, backend)
     add_bar_routes(app, backend)
@@ -480,9 +508,11 @@ def create_app(backend: Backend) -> FastAPI:
             character_id = into.character_id
         return await calls.ice_servers(user_id, named_services(own), character_id)
 
+    tunnel_origin = os.getenv("EIDOLON_TUNNEL_ORIGIN")
+
     @app.post("/api/offer")
     async def offer(
-        body: Offer, user_id: UserId, device_timezone: DeviceTimezone = None
+        body: Offer, request: Request, user_id: UserId, device_timezone: DeviceTimezone = None
     ) -> dict:
         """WebRTC signalling: a new call into one of the user's conversations, on the user's
         own keys it brings, or a renegotiation, which brings none."""
@@ -494,13 +524,21 @@ def create_app(backend: Backend) -> FastAPI:
         if body.call is None:
             raise HTTPException(422, "통화할 대화를 선택해 주세요.")
         conversation = await conversation_to_call(body.call.conversation_id, user_id)
+        brought = body.call.own_keys.brought() if body.call.own_keys else BroughtKeys()
+        if (
+            backend.settings.domain is None
+            and backend.settings.local_stt_model
+            and tunnel_origin
+            and request.headers.get("origin") == tunnel_origin
+        ):
+            brought = replace(brought, stt=None, prefer_local_stt=True)
         return await calls.start(
             user_id,
             conversation,
             characters[conversation.character_id],
             CallOptions(body.call.muted, body.call.quality, device_timezone),
             description,
-            body.call.own_keys.brought() if body.call.own_keys else BroughtKeys(),
+            brought,
         )
 
     @app.patch("/api/offer")
@@ -530,6 +568,26 @@ def create_app(backend: Backend) -> FastAPI:
         await store.save_profile(user_id, profile)
         return shown_profile(profile)
 
+    local_audio_root = backend.settings.database_path.parent / "scripted-audio"
+    local_audio_paths = {
+        path for character in characters.values()
+        for path in (greeting_path(character), call_opener_path(character))
+        if path is not None
+    }
+
+    def scripted_audio_base(path: str | None) -> str | None:
+        if path and (local_audio_root / path).is_file():
+            return "/api/scripted-audio"
+        return backend.settings.stand_assets_url
+
+    @app.get("/api/scripted-audio/{kind}/{filename}")
+    def scripted_audio(kind: str, filename: str) -> Response:
+        path = f"{kind}/{filename}"
+        file = local_audio_root / path
+        if path not in local_audio_paths or not file.is_file():
+            raise HTTPException(404)
+        return FileResponse(file, media_type="audio/mpeg")
+
     @app.get("/api/characters")
     def list_characters() -> list[dict]:
         """Who there is to talk to; shown before signing in too, and on the landing page.
@@ -554,8 +612,8 @@ def create_app(backend: Backend) -> FastAPI:
                 "name_kana": c.name_kana,
                 "name_romaji": c.name_romaji,
                 **_unit(c, backend.world),
-                "greeting": _greeting(c, backend.settings.stand_assets_url),
-                "call_opener": _call_opener(c, backend.settings.stand_assets_url),
+                "greeting": _greeting(c, scripted_audio_base(greeting_path(c))),
+                "call_opener": _call_opener(c, scripted_audio_base(call_opener_path(c))),
                 "call_poster_url": _call_poster(c, backend.settings.stand_assets_url),
                 "voxels_url": _voxels(c, backend.settings.stand_assets_url),
             }
@@ -620,12 +678,22 @@ def create_app(backend: Backend) -> FastAPI:
                 "id": m.id,
                 "text": m.text,
                 "source_character_id": m.source_character_id,
-                "source_character_name": m.source_character_name,
+                "source_character_name": (
+                    source.name_ko if (source := characters.get(m.source_character_id)) else None
+                ) or m.source_character_name,
                 "created_at": m.created_at,
                 "superseded": m.superseded_by is not None,
+                "visible_to": m.audience,
             }
             for m in await memory.entries(user_id)
         ]
+
+    @app.patch("/api/memories/{memory_id}", status_code=204)
+    async def set_memory_audience(memory_id: int, body: MemoryAudienceInput, user_id: UserId) -> None:
+        if body.visible_to is not None and body.visible_to not in characters:
+            raise HTTPException(422, "아이돌을 찾을 수 없어요.")
+        if not await memory.set_audience(user_id, memory_id, body.visible_to):
+            raise HTTPException(404, "기억을 찾을 수 없어요.")
 
     @app.delete("/api/memories/{memory_id}", status_code=204)
     async def delete_memory(memory_id: int, user_id: UserId) -> None:
@@ -661,6 +729,7 @@ def create_app(backend: Backend) -> FastAPI:
         none), whether it has a reach-out the user has not seen, and whether she has a letter
         to the user they have not read, in one request."""
         unread = await backend.letters.unread_from(user_id)
+        unread_replies = await push.unread_replies(user_id)
         return [
             {
                 "character_id": c.character_id,
@@ -669,6 +738,8 @@ def create_app(backend: Backend) -> FastAPI:
                 "last_message": last_shown(last),
                 "unseen_reach_out": unseen,
                 "unread_letter": c.character_id in unread,
+                "replying": c.id in replying,
+                "unread_replies": unread_replies.get(c.id, 0),
             }
             for c, last, unseen in await store.latest_conversations(user_id)
         ]
@@ -688,7 +759,16 @@ def create_app(backend: Backend) -> FastAPI:
         """The conversation's record: its messages, conversation events and reach-outs, in
         order. The user reads it: its reach-outs are seen from now on."""
         conversation = await conversation_or_404(conversation_id, user_id)
-        return [recorded(entry) for entry in await store.read_by_user(conversation.id)]
+        entries = await store.read_by_user(conversation.id)
+        through = max((entry.id for entry in entries if isinstance(entry, Message)), default=0)
+        if through:
+            await push.read_replies(user_id, conversation.id, through)
+        return [recorded(entry) for entry in entries]
+
+    @app.put("/api/conversations/{conversation_id}/read/{message_id}", status_code=204)
+    async def read_reply(conversation_id: str, message_id: int, user_id: UserId) -> None:
+        await conversation_or_404(conversation_id, user_id)
+        await push.read_replies(user_id, conversation_id, message_id)
 
     @app.post("/api/conversations/{conversation_id}/turns")
     async def text_turn(
@@ -701,6 +781,7 @@ def create_app(backend: Backend) -> FastAPI:
         if body.own_llm is not None:  # transitional: see `TurnInput.own_llm`
             raise HTTPException(422, "페이지가 업데이트됐어요. 새로고침한 뒤 다시 보내 주세요.")
         brought = body.own_keys.brought() if body.own_keys else BroughtKeys()
+        finish_in_background = await push.enabled(user_id)
         # Cancelled meanwhile, what is let in never runs, so is settled as left.
         admission = await admissions.admitted(
             admissions.turn(user_id, conversation.character_id, brought),
@@ -709,6 +790,17 @@ def create_app(backend: Backend) -> FastAPI:
             ),
         )
         outcome = TurnOutcome(admission.recording, admission.settle)
+        replying[conversation_id] = replying.get(conversation_id, 0) + 1
+
+        async def finish() -> None:
+            try:
+                await outcome.over(cut_short_by_failure=False)
+            finally:
+                remaining = replying[conversation_id] - 1
+                if remaining:
+                    replying[conversation_id] = remaining
+                else:
+                    del replying[conversation_id]
 
         async def events() -> AsyncIterator[str]:
             # Closed as the response is, so that the turn is no longer under way once the user
@@ -727,7 +819,48 @@ def create_app(backend: Backend) -> FastAPI:
                             continue
                         yield _sse(shown(event))
 
-        return _TurnResponse(events(), lambda: outcome.over(cut_short_by_failure=False))
+        if not finish_in_background:
+            return _TurnResponse(events(), finish)
+
+        queue: asyncio.Queue[str | None] = asyncio.Queue()
+        connected = True
+
+        async def produce() -> None:
+            try:
+                async with aclosing(events()) as stream:
+                    async for event in stream:
+                        if connected:
+                            queue.put_nowait(event)
+            finally:
+                try:
+                    await finish()
+                finally:
+                    if connected:
+                        queue.put_nowait(None)
+
+        async def read() -> AsyncIterator[str]:
+            while (event := await queue.get()) is not None:
+                yield event
+            await task
+
+        async def disconnect() -> None:
+            nonlocal connected
+            connected = False
+            while not queue.empty():
+                queue.get_nowait()
+
+        task = asyncio.create_task(produce())
+        background_turns.add(task)
+
+        def finished(completed: asyncio.Task[None]) -> None:
+            background_turns.discard(completed)
+            if not completed.cancelled() and (error := completed.exception()) is not None:
+                asyncio.get_running_loop().call_exception_handler({
+                    "message": "Background chat turn failed", "exception": error,
+                })
+
+        task.add_done_callback(finished)
+        return _TurnResponse(read(), disconnect)
 
     async def read_aloud(
         conversation: Conversation, segments: list[Segment] | None, body: ReadAloudInput,
@@ -740,9 +873,12 @@ def create_app(backend: Backend) -> FastAPI:
         if segments is None:
             raise HTTPException(404, "메시지를 찾을 수 없어요.")
         brought = body.own_keys.brought() if body.own_keys else BroughtKeys()
-        voice_id = characters[conversation.character_id].voice_id
+        character = characters[conversation.character_id]
         try:
-            audio = await backend.read_aloud.voice(user_id, voice_id, segments, brought)
+            audio = await backend.read_aloud.voice(
+                user_id, character.voice_id, segments, brought,
+                voicevox_speaker=character.voicevox_speaker,
+            )
         except OwnKeyFailed as e:
             return JSONResponse({"detail": e.message, "code": "own_key"}, status_code=502)
         except ReadAloudFailed as e:

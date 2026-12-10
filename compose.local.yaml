@@ -1,4 +1,31 @@
 services:
+  backend:
+    environment:
+      EIDOLON_LOCAL_MEMORY: ${EIDOLON_LOCAL_MEMORY:-1}
+      CHAT_LLM_EXTRA_BODY: '{"id_slot":0}'
+      BACKGROUND_LLM_EXTRA_BODY: '{"id_slot":1}'
+      JUDGE_PROVIDER: local
+      LOCAL_JUDGE_MODEL: gemma-4-e4b-it-q4_k_m
+      LOCAL_JUDGE_BASE_URL: http://host.docker.internal:19743/v1
+      EMBEDDING_PROVIDER: embeddinggemma
+      EMBEDDING_BASE_URL: http://host.docker.internal:19742/v1
+      EMBEDDING_API_KEY: ${CHAT_LLM_API_KEY}
+      EIDOLON_TUNNEL_ORIGIN: ${EIDOLON_TUNNEL_ORIGIN:-https://had-aversion-shower.ngrok-free.dev}
+    volumes:
+      - ./backend/src/eidolon/affinity_judge.py:/app/src/eidolon/affinity_judge.py:ro
+      - ./backend/src/eidolon/app.py:/app/src/eidolon/app.py:ro
+      - ./backend/src/eidolon/assembly.py:/app/src/eidolon/assembly.py:ro
+      - ./backend/src/eidolon/config.py:/app/src/eidolon/config.py:ro
+      - ./backend/src/eidolon/embedding.py:/app/src/eidolon/embedding.py:ro
+      - ./backend/src/eidolon/engine.py:/app/src/eidolon/engine.py:ro
+      - ./backend/src/eidolon/judge.py:/app/src/eidolon/judge.py:ro
+      - ./backend/src/eidolon/memory.py:/app/src/eidolon/memory.py:ro
+      - ./backend/src/eidolon/moment_prompt.py:/app/src/eidolon/moment_prompt.py:ro
+      - ./backend/src/eidolon/moments.py:/app/src/eidolon/moments.py:ro
+      - ./backend/src/eidolon/own_keys.py:/app/src/eidolon/own_keys.py:ro
+      - ./backend/src/eidolon/push.py:/app/src/eidolon/push.py:ro
+      - ./backend/src/eidolon/sessions.py:/app/src/eidolon/sessions.py:ro
+      - ./backend/src/eidolon/world.py:/app/src/eidolon/world.py:ro
   frontend:
     ports: !override
       - "127.0.0.1:3000:3000"

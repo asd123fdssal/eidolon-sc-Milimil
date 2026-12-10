@@ -35,8 +35,8 @@ from tests.test_text_turn import send_turn, start_conversation
 
 SAID = "<ja>はい</ja><zh>好的</zh>"
 REPLY = [SAID]
-WARMED = "这几天你不太舒服，收到暖的东西，你心里很暖。"
-RESPOND = "（先回应制作人说的话，再在合适的时候用你自己的方式回应收到的礼物，一次就够。）"
+WARMED = "요 며칠 몸이 불편했는데 따뜻한 선물을 받고 마음이 따뜻해졌습니다."
+RESPOND = "(프로듀서의 말에 먼저 답한 뒤, 알맞은 때에 받은 선물에 대해 당신다운 방식으로 한 번 반응하세요.)"
 
 LIKED_WARM, COCOA, TEA = (UNCOMMON, FIRST), (UNCOMMON, SECOND), (COMMON, FIRST)
 """The numbers that draw each gift: `liked_warm` is uncommon, warm and liked by every test
@@ -174,7 +174,7 @@ async def test_before_her_period_she_is_told_a_warm_gift_warmed_her_and_not_one_
 
     assert history(llm) == [(
         "user",
-        f"（制作人送给你一份cake。这是你喜欢的东西。{WARMED}）\n（制作人送给你一份tea。）\n"
+        f"(프로듀서에게 받은 선물: cake. 당신이 좋아하는 물건입니다. {WARMED})\n(프로듀서에게 받은 선물: tea.)\n"
         f"{RESPOND}\n尝尝看",
     )]
 
@@ -189,7 +189,7 @@ async def test_on_her_other_days_she_is_told_of_a_warm_gift_as_of_any_other(
     await given(client, "cocoa")
     await send_turn(client, conversation, "尝尝看")
 
-    assert history(llm) == [("user", f"（制作人送给你一份cocoa。）\n{RESPOND}\n尝尝看")]
+    assert history(llm) == [("user", f"(프로듀서에게 받은 선물: cocoa.)\n{RESPOND}\n尝尝看")]
 
 
 async def test_with_the_user_turning_cycles_off_she_is_no_longer_told_it_warmed_her(
@@ -205,8 +205,8 @@ async def test_with_the_user_turning_cycles_off_she_is_no_longer_told_it_warmed_
     await switch(client, False)
     await send_turn(client, conversation, "好喝吗")
 
-    assert told_on == ("user", f"（制作人送给你一份cocoa。{WARMED}）\n{RESPOND}\n尝尝看")
-    assert history(llm)[0] == ("user", "（制作人送给你一份cocoa。）\n尝尝看")
+    assert told_on == ("user", f"(프로듀서에게 받은 선물: cocoa. {WARMED})\n{RESPOND}\n尝尝看")
+    assert history(llm)[0] == ("user", "(프로듀서에게 받은 선물: cocoa.)\n尝尝看")
 
 
 async def test_nothing_the_user_is_shown_of_giving_it_tells_it_warmed_her(
@@ -218,9 +218,12 @@ async def test_nothing_the_user_is_shown_of_giving_it_tells_it_warmed_her(
     [event] = await record(client, shown["conversation_id"])
 
     assert set(shown) == {"conversation_id", "change", "affinity", "left", "rewarded"}
-    assert shown["change"] == happier("trust")
-    assert shown["affinity"] == {"tier": "trust", "cooling": False, "cooldown_until": None}
+    change = happier("trust") | {"level": 3}
+    assert shown["change"] == change
+    assert shown["affinity"] == {
+        "tier": "trust", "cooling": False, "cooldown_until": None, "value": 60.8,
+    }
     assert {k: v for k, v in event.items() if k not in {"id", "created_at"}} == {
         "type": "event", "kind": "gift", "gift_id": "cocoa", "gift_name": "cocoa",
-        "affinity": happier("trust"),
+        "affinity": change,
     }

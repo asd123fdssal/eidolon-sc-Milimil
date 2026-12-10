@@ -50,7 +50,15 @@ async def test_lists_every_memory_with_the_character_it_was_told_to(
         (CAT, "mano", "櫻木真乃"),
     ]
     assert all(set(m) == {"id", "text", "source_character_id", "source_character_name",
-                          "created_at", "superseded"} for m in listed)
+                          "created_at", "superseded", "visible_to"} for m in listed)
+
+
+async def test_same_fact_can_be_remembered_separately(make_client: ClientFactory):
+    client = memory_client(make_client, FakeLLM(REPLY, REPLY), CAT, CAT)
+    await turn(client, await start_conversation(client, "mano"), "我家的猫叫小白")
+    await turn(client, await start_conversation(client, "kogane"), "我家的猫叫小白")
+    listed = await memories(client)
+    assert [(m["text"], m["visible_to"]) for m in listed] == [(CAT, "kogane"), (CAT, "mano")]
 
 
 async def test_deleting_a_memory_that_is_gone_is_not_found(make_client: ClientFactory):
@@ -75,6 +83,8 @@ async def test_users_see_and_touch_only_their_own_memories(
     [cat] = await memories(producer)
 
     assert [m["text"] for m in await memories(friend)] == ["制作人喜欢狗"]
+    denied = await friend.patch(f"/api/memories/{cat['id']}", json={"visible_to": None})
+    assert denied.status_code == 404
     res = await friend.delete(f"/api/memories/{cat['id']}")
     assert res.status_code == 404
     assert (await friend.delete("/api/memories")).status_code == 204
@@ -109,7 +119,7 @@ async def test_superseded_memories_are_listed_as_such_until_what_superseded_them
         background_llm=FakeBackgroundLLM(memorized(OSAKA), superseding(TOKYO, OSAKA)),
     )
     await turn(client, await start_conversation(client, "mano"), "我住在大阪")
-    await turn(client, await start_conversation(client, "kogane"), "我搬到东京了")
+    await turn(client, await start_conversation(client, "mano"), "我搬到东京了")
 
     listed = await memories(client)
     assert [(m["text"], m["superseded"]) for m in listed] == [(TOKYO, False), (OSAKA, True)]

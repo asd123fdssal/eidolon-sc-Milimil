@@ -59,9 +59,9 @@ from tests.test_call_turns import (  # noqa: F401
 from tests.test_conversation_events import record, shape
 from tests.test_text_turn import start_conversation
 
-REPLY = ["<ja>はい</ja><zh>好的</zh>"]
-HANGING_UP = "说完这句你就挂断电话"
-WARNING = "再这样下去你就要挂电话了"
+REPLY = ["<ja>はい</ja><ko>네</ko>"]
+HANGING_UP = "이번 말을 마치고 전화를 끊습니다"
+WARNING = "계속 이러면 전화를 끊겠다는 뜻"
 UNTIL = (START + timedelta(days=1)).isoformat()
 """When a cooldown begun at 0 as the tests begin ends."""
 OUT_OF_LINE = level(1, out_of_line=True)
@@ -93,7 +93,7 @@ async def test_the_turn_that_cools_her_has_her_hang_up_once_she_has_said_it(
     llm = FakeLLM(REPLY)
     client = make_client(llm, clients=clients, clock=clock)
     conversation = await start_conversation(client)
-    keep(settings.database_path, "producer", 1, clock.now)
+    keep(settings.database_path, "producer", 0.2, clock.now)
 
     async with admin_beside(client, github) as admin, open_browser() as browser:
         await browser.call(client, conversation_id=conversation)
@@ -110,7 +110,7 @@ async def test_the_turn_that_cools_her_has_her_hang_up_once_she_has_said_it(
     assert ended["reason"] == "cooldown"
     assert ended["cooldown_until"] == UNTIL
     assert ended["counts"] is True
-    assert shape(recorded) == ["user:随便你", "character:好的", "hung_up"]
+    assert shape(recorded) == ["user:随便你", "character:네", "hung_up"]
     assert ended["event"] == recorded[-1]
     calls = board["calls"]
     assert {r: n for r, n in calls["by_result"].items() if n} == {"success": 1}
@@ -200,7 +200,7 @@ async def test_only_the_latest_turns_count_so_now_and_then_she_never_hangs_up(
 async def test_hanging_up_comes_before_the_turn_limit_the_same_turn_reaches(
     mano_call: CallUnderTest, settings: Settings
 ):
-    keep(settings.database_path, "producer", 1, NOW)
+    keep(settings.database_path, "producer", 0.2, NOW)
 
     _, messages = await mano_call.run(
         FakeLLM(MANO_REPLY), [spoken("随便你")], limits=CallLimits(turns=1), affinity=[level(0)]
@@ -254,7 +254,7 @@ async def test_a_follow_on_has_the_whole_judged_afresh_and_she_hangs_up_only_if_
 async def test_her_last_line_cut_short_she_hangs_up_all_the_same(
     mano_call: CallUnderTest, settings: Settings
 ):
-    keep(settings.database_path, "producer", 1, NOW)
+    keep(settings.database_path, "producer", 0.2, NOW)
 
     _, messages = await mano_call.run(
         FakeLLM(INTERRUPTED_REPLY, delay=0.3), [spoken("随便你"), *INTERRUPTING],

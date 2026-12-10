@@ -74,8 +74,8 @@ async def test_typing_she_is_told_what_the_day_is_in_what_she_knows_of_now(
 
     told = await told_now(client, llm)
 
-    [now] = [part for part in told.split("\n\n") if part.startswith("# 此刻\n")]
-    assert "今天是日本的节假日：文化の日。" in now
+    [now] = [part for part in told.split("\n\n") if part.startswith("# 현재 상황\n")]
+    assert "오늘은 일본의 공휴일인 文化の日입니다." in now
 
 
 async def test_in_a_call_she_is_told_what_the_day_is_too(
@@ -90,7 +90,7 @@ async def test_in_a_call_she_is_told_what_the_day_is_too(
 
     await call.run(call_llm, [spoken("早上好")])
 
-    assert "今天是風野灯織的生日。" in context_of(call_llm.prompts[-1])
+    assert "오늘은 風野灯織의 생일입니다." in context_of(call_llm.prompts[-1])
 
 
 async def test_reaching_out_she_is_told_what_the_day_is_too(
@@ -111,5 +111,5 @@ async def test_reaching_out_she_is_told_what_the_day_is_too(
     await backend_of(client).reach_outs.run_due()
 
     told = context_of(llm.prompts[-1])
-    assert "你们这会儿没在说话" in told
-    assert "今天是風野灯織的生日。" in told and "今天是日本的节假日：昭和の日。" in told
+    assert "지금은 서로 대화하고 있지 않습니다." in told
+    assert "오늘은 風野灯織의 생일입니다." in told and "오늘은 일본의 공휴일인 昭和の日입니다." in told

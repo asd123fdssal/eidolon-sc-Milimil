@@ -42,11 +42,11 @@ from tests.test_gift_giving import (  # noqa: F401
 from tests.test_she_hangs_up import say
 from tests.test_text_turn import send_turn, start_conversation
 
-SAID = "<ja>はい</ja><zh>好的</zh>"
+SAID = "<ja>はい</ja><zh>네</zh>"
 REPLY = [SAID]
-GIVEN_CAKE = "（制作人送给你一份cake。这是你喜欢的东西。）"
-GIVEN_TEA = "（制作人送给你一份tea。）"
-RESPOND = "（先回应制作人说的话，再在合适的时候用你自己的方式回应收到的礼物，一次就够。）"
+GIVEN_CAKE = "(프로듀서에게 받은 선물: cake. 당신이 좋아하는 물건입니다.)"
+GIVEN_TEA = "(프로듀서에게 받은 선물: tea.)"
+RESPOND = "(프로듀서의 말에 먼저 답한 뒤, 알맞은 때에 받은 선물에 대해 당신다운 방식으로 한 번 반응하세요.)"
 
 
 @pytest.fixture
@@ -111,7 +111,7 @@ async def test_one_given_while_she_replies_is_the_next_turns_to_respond_to(
     make_client: ClientFactory,
 ):
     clock = FakeClock()
-    llm = HoldsReply(["<ja>は", "い</ja><zh>好的</zh>"], REPLY)
+    llm = HoldsReply(["<ja>は", "い</ja><zh>네</zh>"], REPLY)
     client = holding(make_client, clock, TEA, llm=llm)
     await draw_them(client, clock, 1)
     conversation = await start_conversation(client)
@@ -176,9 +176,9 @@ async def test_memory_and_the_judge_model_never_see_it_nor_her_hanging_up(
     assert HUNG_UP in told(llm) and RESPOND in told(llm)  # she is told of them all the same
     # Naming the conversation after its third turn reads events too, and may or may not
     # have begun by now; only what memory was asked counts here.
-    memories = [prompt for prompt in memory.prompts if "起标题" not in prompt[0].content]
+    memories = [prompt for prompt in memory.prompts if "대화 제목을 지으세요" not in prompt[0].content]
     seen = [*(str(state) for state in clients.judge.states),
             *(m.content for prompt in memories for m in prompt)]
     assert len(clients.judge.states) == 3 and len(memories) == 3
-    assert not [s for s in seen if "制作人送给你" in s or "回应收到的礼物" in s or "挂断" in s]
+    assert not [s for s in seen if "프로듀서에게 받은 선물" in s or "받은 선물에 대해" in s or "통화를 끊었습니다" in s]
     assert clients.judge.affinity_asked == ["第一句", "送你的", "还有这个"]

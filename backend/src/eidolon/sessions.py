@@ -7,6 +7,8 @@ from the site's own origin (`origin_allowed`). A session lasts `SESSION_LIFETIME
 was last used; each renewal renews the cookie too.
 """
 
+import os
+import re
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Annotated
 from urllib.parse import urlsplit
@@ -24,6 +26,34 @@ SESSION_COOKIE = "eidolon_session"
 
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+# Browser actions on the configured tunnel. Keep development-only routes local.
+_TUNNEL_WRITE_PATHS = {
+    "POST": re.compile(
+        r"/api/(?:offer|conversations(?:/[^/]+/(?:turns|(?:messages|reach-outs)/[^/]+/read-aloud))?"
+        r"|groups|group/[^/]+/(?:name|on|members|messages|topic)|groups/all-on"
+        r"|account/(?:consent|logout-everywhere|delete|data-package"
+        r"|keys/(?:(?:llm|memory-llm|tts|stt|image)/check|llm/models))"
+        r"|auth/logout|gifts/(?:draws|resets)|characters/[^/]+/gifts|schedule/weeks/[^/]+"
+        r"|cycles/[^/]+/records|moments/[^/]+/comment"
+        r"|bar/(?:tts|visits(?:/[^/]+/(?:serves|retry))?))"
+        r"|/api/admin/(?:backups|config/[^/]+/models|prices/refresh|users/[^/]+/ban"
+        r"|announcements(?:/[^/]+/(?:publish|pin))?|invites|gifts/reset-card-grants)"
+    ),
+    "PATCH": re.compile(r"/api/offer"),
+    "PUT": re.compile(
+        r"/api/(?:profile|letters/[^/]+/(?:read|popped)|moments/[^/]+/like"
+        r"|account/(?:reach-outs|cycles|moments)|cycles/records/[^/]+|push/(?:subscription|preferences)"
+        r"|conversations/[^/]+/read/\d+"
+        r"|admin/(?:config/[^/]+|prices|users/[^/]+/limits|announcements/[^/]+|sponsor(?:/image)?))"
+    ),
+    "DELETE": re.compile(
+        r"/api/(?:conversations/[^/]+|group/[^/]+|memories(?:/[^/]+)?"
+        r"|moments/[^/]+/(?:like|comment)|letters/[^/]+|account/sign-in-methods/[^/]+"
+        r"|schedule/weeks/[^/]+|bar/visits/[^/]+|cycles/records/[^/]+|push/subscription"
+        r"|admin/(?:config/[^/]+|prices|users/[^/]+(?:/(?:ban|limits))?"
+        r"|announcements/[^/]+(?:/(?:publish|pin))?|invites/[^/]+|sponsor))"
+    ),
+}
 
 
 def set_session_cookie(response: Response, token: str, settings: Settings) -> None:
@@ -62,14 +92,20 @@ def session_middleware(
 ) -> Callable[[Request, Callable[[Request], Awaitable[Response]]], Awaitable[Response]]:
     """Refuses requests that change something from other origins, and renews the cookie
     of a session that was renewed while answering the request."""
+    tunnel_origin = os.getenv("EIDOLON_TUNNEL_ORIGIN")
 
     async def middleware(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
-        if request.method not in _SAFE_METHODS and not origin_allowed(
-            request.headers.get("origin"), SESSION_COOKIE in request.cookies, settings
-        ):
-            return JSONResponse({"detail": "다른 사이트에서 보낸 요청이어서 거부했어요."}, status_code=403)
+        if request.method not in _SAFE_METHODS:
+            origin = request.headers.get("origin")
+            if settings.domain is None and tunnel_origin is not None and origin == tunnel_origin:
+                paths = _TUNNEL_WRITE_PATHS.get(request.method)
+                allowed = paths is not None and paths.fullmatch(request.url.path) is not None
+            else:
+                allowed = origin_allowed(origin, SESSION_COOKIE in request.cookies, settings)
+            if not allowed:
+                return JSONResponse({"detail": "다른 사이트에서 보낸 요청이어서 거부했어요."}, status_code=403)
         response = await call_next(request)
         if (token := getattr(request.state, "renewed_session", None)) is not None:
             set_session_cookie(response, token, settings)

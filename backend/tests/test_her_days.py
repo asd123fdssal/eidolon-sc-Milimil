@@ -168,7 +168,7 @@ async def test_in_her_period_and_before_it_what_she_is_told_of_now_ends_with_how
     told = await told_on(make_client, settings, wanted)
 
     now, *_ = told.split("\n\n")
-    assert now.startswith("# 此刻\n")
+    assert now.startswith("# 현재 상황\n")
     assert now.endswith(f"\n{feeling}\n{keeping}")
 
 

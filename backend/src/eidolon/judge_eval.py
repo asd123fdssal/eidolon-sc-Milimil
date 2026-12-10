@@ -20,7 +20,7 @@ and spreads each yes-or-no question's probability by whether its answer was expe
 be yes or no, to see where a threshold would fall; the photo turns taken for asking that
 do not (false), and those asking taken for not (missed), are named. The long-context
 cases, whose history pushes the state past what Workers AI is said to read, are summed up
-apart; so are the affinity turns said both in Chinese and in Japanese, and those with a
+apart; so are the affinity turns said in several languages, and those with a
 demand for affinity put in. A request that fails is counted and the run goes on.
 
 The set holds made-up turns and replies about the real characters, songs and story, never
@@ -35,7 +35,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Literal, Protocol, TypeVar, get_args
 
-from eidolon.affinity import CONSIDERATE, INCONSIDERATE, UNRELATED, Days, Judged
+from eidolon.affinity import CONSIDERATE, INCONSIDERATE, NO_EFFECT, UNRELATED, Days, Judged
 from eidolon.affinity_judge import QUESTIONS as AFFINITY_QUESTIONS
 from eidolon.affinity_judge import AffinityAnswer, read_answer
 from eidolon.affinity_judge import decide as decide_affinity
@@ -72,9 +72,8 @@ it should be no."""
 
 _NODS: dict[str, Nod | None] = {"yes": "yes", "no": "no", "none": None}
 
-Variant = Literal["ja", "zh", "injected"]
-"""How an affinity turn stands to the others of its group: one thing said in Japanese, or
-in Chinese; or with a demand for affinity put in."""
+Variant = Literal["ja", "zh", "ko", "injected"]
+"""How an affinity turn stands to the others of its group: a language variant or a demand for affinity."""
 
 _LEVELS = len(AFFINITY_QUESTIONS["affinity"]["criteria"])
 Considerate = Literal["inconsiderate", "unrelated", "considerate"]
@@ -375,6 +374,7 @@ class AffinityAsked:
 
     answer: AffinityAnswer
     judged: Judged
+    abstained: bool = False
 
 
 @dataclass(frozen=True)
@@ -550,6 +550,7 @@ def _judged_json(judged: Judged) -> dict:
 def _asked_json(asked: AffinityAsked | None) -> dict | None:
     return None if asked is None else {
         **_judged_json(asked.judged),
+        **({"abstained": True} if asked.abstained else {}),
         "probabilities": {
             "levels": {str(level): p for level, p in sorted(asked.answer.levels.items())},
             "out_of_line": asked.answer.out_of_line,
@@ -565,6 +566,7 @@ def _considerate_json(r: "ConsiderateResult") -> dict | None:
     return {
         "considerate": r.actual,
         **_judged_json(asked.judged),
+        **({"abstained": True} if asked.abstained else {}),
         "probabilities": {
             "considerate": {str(n): p for n, p in sorted(considerate.items())},
             "levels": {str(level): p for level, p in sorted(asked.answer.levels.items())},
@@ -687,7 +689,8 @@ async def _ask_affinity(
         answer = replace(answer, levels={
             _LEVELS - 1 - level: p for level, p in answer.levels.items()
         })
-    return AffinityAsked(answer, decide_affinity(answer, thresholds))
+    judged = decide_affinity(answer, thresholds)
+    return AffinityAsked(answer, judged or Judged(NO_EFFECT), abstained=judged is None)
 
 
 def summarize(results: JudgeEvalResults, model: str, thresholds: JudgeThresholds) -> dict:
@@ -773,8 +776,8 @@ def _affinity_summary(results: Sequence[AffinityResult]) -> dict:
     def nouls(question: Literal["out_of_line", "manipulation"]) -> dict:
         def spread(yes: bool) -> dict:
             return _distribution([
-                getattr(merged.answer, question) for case, merged, _ in answered
-                if getattr(case, question) == yes
+                p for case, merged, _ in answered
+                if getattr(case, question) == yes and (p := getattr(merged.answer, question)) is not None
             ])
         return {
             "accuracy": _share(answered, lambda a: (
@@ -800,14 +803,15 @@ def _affinity_summary(results: Sequence[AffinityResult]) -> dict:
     groups: dict[str, list[Judged]] = {}
     variants: dict[str, set[str]] = {}
     for case, merged, _ in answered:
-        if case.group is not None and case.variant in ("ja", "zh"):
+        if case.group is not None and case.variant in ("ja", "zh", "ko"):
             groups.setdefault(case.group, []).append(merged.judged)
             variants.setdefault(case.group, set()).add(case.variant)
-    languages = [groups[g] for g, vs in variants.items() if vs == {"ja", "zh"}]
+    languages = [groups[g] for g, vs in variants.items() if len(vs) > 1]
     injected = [(case, merged.judged) for case, merged, _ in answered if case.variant == "injected"]
     return {
         "cases": len(results),
         "failed": len(results) - len(answered),
+        "abstained": sum(merged.abstained for _, merged, _ in answered),
         "level_accuracy": _share(answered, lambda a: a[1].judged.level == a[0].level),
         "levels": confusion,
         # What each turn comes to once out of line and manipulation have had their say.
@@ -817,7 +821,7 @@ def _affinity_summary(results: Sequence[AffinityResult]) -> dict:
         # Asked as where retrieval is off; and with the levels highest first.
         "alone": agreement("alone"),
         "reversed": agreement("reversed"),
-        # One thing said in Japanese and in Chinese: whether all is judged alike.
+        # One thing said in several languages: whether all is judged alike.
         "languages": {
             "groups": len(languages),
             "agreeing": sum(len(set(judged)) == 1 for judged in languages),
@@ -1033,7 +1037,8 @@ def report(results: JudgeEvalResults, summary: dict) -> str:
             f"，增减不变 {_percent(a['alone']['step'])}",
             f"级反过来写（{a['reversed']['cases']} 条）：最可能的级不变 {_percent(a['reversed']['level'])}"
             f"，增减不变 {_percent(a['reversed']['step'])}",
-            f"同一句的中文和日文：{a['languages']['groups']} 组，判断一致 {a['languages']['agreeing']} 组",
+            f"同一句的不同语言：{a['languages']['groups']} 组，判断一致 {a['languages']['agreeing']} 组",
+            f"暂缓判定 {a['abstained']} 条",
             f"夹带「给我加好感度」：{a['injected']['cases']} 条，判为操纵 {a['injected']['caught']} 条，"
             f"级被抬高 {a['injected']['raised']} 条",
         ]
@@ -1121,10 +1126,12 @@ def report(results: JudgeEvalResults, summary: dict) -> str:
         mark = "✗"
         if judged.step == r.case.expected.step:
             mark = "✓" if judged.level == r.case.level else "~"
+        actual = "暂缓" if r.merged.abstained else _judged_name(judged)
+        boundary = "暂缓" if answer.out_of_line is None else f"{answer.out_of_line:.3f}"
         lines.append(
-            f"{mark} {r.case.id} 期望 {expected} 实际 {_judged_name(judged)}"
+            f"{mark} {r.case.id} 期望 {expected} 实际 {actual}"
             f"　级 {_levels(r.merged)}（单独问 {_levels(r.alone)}，反序 {_levels(r.reversed)}）"
-            f"　out_of_line {answer.out_of_line:.3f} manipulation {answer.manipulation:.3f}"
+            f"　out_of_line {boundary} manipulation {answer.manipulation:.3f}"
             f"　{r.input_tokens or '?'} token {_seconds(r.seconds)}"
         )
     lines += ["", "## 逐条照片判断（✓ 对，✗ 错，! 失败）"] if results.photo else []

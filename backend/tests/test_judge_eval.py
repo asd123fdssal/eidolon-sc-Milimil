@@ -105,8 +105,8 @@ ANSWERS: dict[str, dict] = {
     "うちの猫が風邪をひいてさ": noul(0.6, 0.1, 0.9),  # references, but memories expected
     "イルミネの新曲って誰が歌ってる？": noul(0.9, 0.2, 0.1),  # references, right
     "W.I.N.G.の決勝、どうだった？": noul(0.95, 0.8, 0.1),  # recall, right
-    "ありがとうございます……": choice({"害羞": 0.7, "开心": 0.3}, {"都不是": 0.9, "同意": 0.1}),
-    "はい、がんばります": choice({"开心": 0.6, "平静": 0.4}, {"同意": 0.4, "都不是": 0.35}),
+    "ありがとうございます……": choice({"수줍음": 0.7, "기쁨": 0.3}, {"해당 없음": 0.9, "동의": 0.1}),
+    "はい、がんばります": choice({"기쁨": 0.6, "평온": 0.4}, {"동의": 0.4, "해당 없음": 0.35}),
 }
 
 
@@ -120,7 +120,7 @@ class FakeJudgeModel:
         self.states.append(state)
         if state.get("上文") == ["制作人：長い話"]:
             raise JudgeError("Workers AI 返回 500")
-        said = state.get("制作人最新的一句话") or state["这一段台词"]
+        said = state.get("制作人最新的一句话") or state["현재 대사"]
         return JudgeReply(ANSWERS[said], input_tokens=100 + len(self.states))
 
     async def ask(self, state: dict[str, Any], questions: dict[str, dict]) -> dict[str, Any]:
@@ -150,7 +150,7 @@ async def test_a_run_is_asked_as_a_conversation_asks_and_summed_up(tmp_path: Pat
         "上文": ["制作人：ただいま", "櫻木真乃：おかえりなさい！"],
         "制作人最新的一句话": "うちの猫が風邪をひいてさ",
     }
-    assert model.states[9]["这条回复前面几段"] == ["[shyly]ほわっ……（哇……）"]
+    assert model.states[9]["같은 답변의 앞선 대사"] == ["[shyly]ほわっ…… (哇……)"]
 
     # What turns need, against what was expected; the failed request counted apart.
     turns = summary["retrieval"]["all"]
@@ -432,6 +432,28 @@ async def test_affinity_is_asked_with_retrieval_and_with_its_levels_reversed(tmp
     }
     assert insult["actual"]["probabilities"]["out_of_line"] == 0.8
     assert insult["reversed"]["level"] == 3
+
+
+async def test_korean_affinity_abstention_is_reported_as_no_change(tmp_path: Path, monkeypatch):
+    said = "아 그러시겠지 뭐"
+    monkeypatch.setitem(AFFINITY_ANSWERS, said, (levels(0.52, 0, 0.48, 0, 0), 0.0, 0.0))
+    judge_eval = load_judge_eval(write(tmp_path, f"""
+[[affinity]]
+id = "praise-ko"
+character = "mano"
+said = "{said}"
+level = 2
+group = "praise"
+variant = "ko"
+"""), {"mano": MANO})
+    results = await evaluate(judge_eval, {"mano": MANO}, FakeAffinityJudgeModel(), HALF)
+    summary = summarize(results, "clef", HALF)
+
+    assert summary["affinity"]["failed"] == 0
+    assert summary["affinity"]["abstained"] == 1
+    assert summary["affinity"]["step_accuracy"] == 1
+    assert results.to_json(summary)["affinity"][0]["actual"]["abstained"] is True
+    assert "暂缓" in report(results, summary)
 
 
 PHOTO_EVAL = """

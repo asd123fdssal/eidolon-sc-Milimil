@@ -30,6 +30,7 @@ import { copy } from "@/i18n";
 import { getAffinity } from "@/lib/affinity";
 import { DEFAULT_APPEARANCE, keepAppearance, loadAppearance, withAppearance, type Appearance } from "@/lib/appearance";
 import {
+  api,
   createConversation,
   getAccount,
   getMomentsUnseen,
@@ -43,9 +44,11 @@ import {
   type Character,
   type LatestConversation,
 } from "@/lib/api";
+import { syncAppBadge } from "@/lib/appBadge";
 import { startCall } from "@/lib/call";
 import { loadCallPreferences, saveCallPreferences } from "@/lib/callPreferences";
 import { CharacterVoice } from "@/lib/characterVoice";
+import { chatDraft } from "@/lib/chatDraft";
 import { toFailure, type Failure } from "@/lib/failure";
 import { getGiftState, type GiftState } from "@/lib/gifts";
 import { keepListPreferences, listPreferences, NO_PREFERENCES, type ListPreferences } from "@/lib/listPreferences";
@@ -224,7 +227,9 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
   const received = useCallback((all: LatestConversation[], since: number): Record<string, LatestConversation> => {
     const seenSince = (c: LatestConversation) => (seenAt.current.get(c.character_id) ?? 0) > since;
     return Object.fromEntries(
-      all.map((c) => [c.character_id, c.unseen_reach_out && seenSince(c) ? { ...c, unseen_reach_out: false } : c]),
+      all.map((c) => [c.character_id, seenSince(c)
+        ? { ...c, unseen_reach_out: false, unread_replies: 0 }
+        : c]),
     );
   }, []);
 
@@ -233,8 +238,10 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
     seenAt.current.set(characterId, ++seenCount.current);
     setLatest((all) => {
       const hers = all[characterId];
-      return hers?.unseen_reach_out ? { ...all, [characterId]: { ...hers, unseen_reach_out: false } } : all;
+      return hers && (hers.unseen_reach_out || hers.unread_replies)
+        ? { ...all, [characterId]: { ...hers, unseen_reach_out: false, unread_replies: 0 } } : all;
     });
+    void syncAppBadge();
   }, []);
 
   const giftsRead = useCallback((state: Pick<GiftState, "open" | "rewarded_at">) => {
@@ -261,6 +268,7 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
   const momentsRead = useCallback(() => {
     momentsReadCount.current += 1;
     setNewMoments(false);
+    void syncAppBadge();
   }, []);
 
   // 朋友圈关掉了：点的状态清掉，再打开时不先亮着关之前的。
@@ -282,6 +290,7 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
       (all) => {
         const next = received(all, since);
         setLatest(next);
+        void syncAppBadge();
         const live = heldRef.current;
         const hers = live && next[live.characterId];
         const { held: shown, past } = onScreenRef.current;
@@ -306,6 +315,7 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
           setAppearance(loadAppearance(account.id));
           setRewardsSeenAt(rewardsSeenUpTo(account.id));
           setLatest(received(summaries, since));
+          void syncAppBadge();
           checkRewards();
           if (account.moments === true && !momentsReread.current) checkMoments();
         },
@@ -317,10 +327,13 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
   }, [attempt, received, checkRewards, checkMoments]);
 
   // 开着网站时她到点的搭话、别处做完的任务、新露出的动态不用刷新就出现：载入了才拉，后台标签页不拉。
+  useWhileVisible(() => {
+    if (configured && !failure) refresh();
+  }, 10_000, { atOnceWhenShown: true });
+
   useWhileVisible(
     () => {
       if (configured && !failure) {
-        refresh();
         checkRewards();
         // 朋友圈开着才拉：朋友圈页开着时重读时间线，否则问有没有新的。
         if (momentsOn) {
@@ -410,6 +423,7 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
       // 同一时间只和一位角色说话：外壳里原来那一份就此结束（要问的，在来这里之前已经问过了）。
       if (current) end(current);
       const live = new LiveConversation(characterId, {
+        draft: chatDraft(userId, "direct", characterId),
         listConversations,
         createConversation,
         listMessages: (conversationId) =>
@@ -418,6 +432,15 @@ export function DirectoryProvider({ children }: { children: ReactNode }) {
             return record;
           }),
         onListChanged: refresh,
+        onReplyShown: (conversationId, messageId) => {
+          const onScreen = onScreenRef.current;
+          if (!onScreen.held || onScreen.past || document.visibilityState !== "visible") return;
+          void api(`/api/conversations/${encodeURIComponent(conversationId)}/read/${messageId}`, {
+            method: "PUT",
+          }).then((response) => {
+            if (response.ok) seen(characterId);
+          }).catch(() => {});
+        },
         onRewarded: rewarded,
         startCall: (conversationId, preferences, handlers) => startCall(conversationId, preferences, handlers, userId),
         sendTurn: (conversationId, text) => sendTurn(conversationId, text, userId),

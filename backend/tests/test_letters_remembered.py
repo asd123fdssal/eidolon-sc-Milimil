@@ -25,9 +25,9 @@ from tests.test_letters import settings  # noqa: F401
 from tests.test_reach_outs import MIDDLE, REACH_OUT, backend_of, last_contact, talked
 from tests.test_text_turn import send_turn, start_conversation
 
-HEADING = "# 你写给制作人的信"
+HEADING = "# 프로듀서에게 쓴 편지"
 FIRST_CLOSE = (
-    "## 2026年9月25日（第一次和他更近了一步）\nプロデューサーさんへ\n"
+    "## 2026년 9월 25일 (처음 한 걸음 더 가까워진 날)\nプロデューサーさんへ\n"
     "いつもありがとうございます。\nこれからもよろしくお願いします。"
 )
 """The letter `test_letters.LETTER`, written on her first reaching close, as she is told of it."""
@@ -92,7 +92,7 @@ async def test_reaching_out_she_is_told_of_it(make_client: ClientFactory, settin
 
     await backend_of(client).reach_outs.run_due()
 
-    assert "## 2026年4月25日（你自己的生日）\nプロデューサーさんへ\n……" in context_of(
+    assert "## 2026년 4월 25일 (당신의 생일)\nプロデューサーさんへ\n……" in context_of(
         llm.prompts[-1]
     )
 

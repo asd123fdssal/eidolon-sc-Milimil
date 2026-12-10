@@ -20,7 +20,7 @@ from tests.test_shared_memory import CAT, memorized
 from tests.stories import corpus_in
 from tests.test_text_turn import send_turn, start_conversation
 
-REPLY = ["<ja>はいっ</ja><zh>好的</zh>"]
+REPLY = ["<ja>はいっ</ja><zh>네</zh>"]
 
 MANO_FACTS = """\
 # 档案
@@ -72,7 +72,7 @@ async def system_prompt(
 
 
 def reference_count(system: str) -> int:
-    return system.count("\n## 剧情\n") + system.count("\n## 角色资料\n")
+    return system.count("\n## 에피소드\n") + system.count("\n## 캐릭터 자료\n")
 
 
 async def test_small_talk_retrieves_nothing(
@@ -88,7 +88,7 @@ async def test_small_talk_retrieves_nothing(
     # to show the background model the memories nearest the turn, after it.
     assert embedder.queries == ["早上好"]
     assert reranker.calls == []
-    assert "# 回忆与资料" not in system
+    assert "# 회상과 자료" not in system
     assert PARK_LINE not in system
 
 
@@ -100,9 +100,9 @@ async def test_a_character_recalls_episodes_she_is_cast_in(
 
     system = await system_prompt(client, llm, "公園の鳩のこと覚えてる？")
 
-    assert "# 回忆与资料" in system
-    references = system[system.index("# 回忆与资料") :]
-    assert references.index("## 剧情\nW.I.N.G.編「公園の歌声」") < references.index("## 角色资料")
+    assert "# 회상과 자료" in system
+    references = system[system.index("# 회상과 자료") :]
+    assert references.index("## 에피소드\nW.I.N.G.編「公園の歌声」") < references.index("## 캐릭터 자료")
     assert PARK_LINE in references
 
 
@@ -133,9 +133,9 @@ async def test_character_facts_are_retrieved_for_their_own_character(
 
     system = await system_prompt(client, llm, "灯織ちゃんは元気？")
 
-    references = system[system.index("# 回忆与资料") :]
-    assert references.index("## 角色资料\n人物关系 / 風野灯織\nillumination STARS 的伙伴，性格认真。") < (
-        references.index("## 剧情")
+    references = system[system.index("# 회상과 자료") :]
+    assert references.index("## 캐릭터 자료\n人物关系 / 風野灯織\nillumination STARS 的伙伴，性格认真。") < (
+        references.index("## 에피소드")
     )
     assert "来自长崎" not in system  # Kogane's facts are hers alone
 
@@ -154,11 +154,11 @@ async def test_references_are_reranked_then_capped(
     assert len(candidates) == 8 > MAX_REFERENCES
     # ...but only the best few reach the prompt, in the reranker's order.
     assert reference_count(system) == MAX_REFERENCES
-    references = system[system.index("# 回忆与资料") :]
-    assert references.index("ピーちゃん") < references.index("## 剧情")
+    references = system[system.index("# 회상과 자료") :]
+    assert references.index("ピーちゃん") < references.index("## 에피소드")
 
 
-PARK_REPLY = ["<ja>[happy] 公園で鳩さんと歌った日ですね</ja><zh>[happily] 是和鸽子一起在公园唱歌的那天吧</zh>"]
+PARK_REPLY = ["<ja>[happy] 公園で鳩さんと歌った日ですね</ja><zh>[happily] 공원에서 비둘기들과 노래한 날이군요</zh>"]
 
 
 async def test_references_are_looked_up_with_her_previous_reply_as_people_see_it(
@@ -175,7 +175,7 @@ async def test_references_are_looked_up_with_her_previous_reply_as_people_see_it
     events = await send_turn(client, conversation_id, "那时候累吗？")
 
     assert events[-1]["type"] == "done"
-    query = "是和鸽子一起在公园唱歌的那天吧\n那时候累吗？"
+    query = "공원에서 비둘기들과 노래한 날이군요\n那时候累吗？"
     [(reranked, candidates)] = reranker.calls
     assert reranked == query
     assert any(PARK_LINE in c for c in candidates)
@@ -214,7 +214,7 @@ async def test_irrelevant_references_are_left_out(
     reranker.prefer = "（どこにもない）"
     system = await system_prompt(client, llm, "長崎のちゃんぽん、好き？")
 
-    assert "# 回忆与资料" not in system
+    assert "# 회상과 자료" not in system
 
 
 async def test_edited_facts_take_effect_on_restart(
@@ -250,7 +250,7 @@ async def test_a_turn_still_gets_a_reply_when_retrieval_fails(
 
     system = await system_prompt(client, llm, "公園の鳩のこと覚えてる？")
 
-    assert "# 回忆与资料" not in system
+    assert "# 회상과 자료" not in system
 
 
 async def test_with_the_reranker_down_the_nearest_references_are_brought_but_no_memories(
@@ -270,10 +270,10 @@ async def test_with_the_reranker_down_the_nearest_references_are_brought_but_no_
     # and the park among her facts, and one of those sharing no word with the question.
     assert sorted(len(docs) for _, docs in reranker.calls) == [1, 8]  # it was asked
     assert reference_count(system) == FALLBACK_REFERENCES == 3
-    references = system[system.index("# 回忆与资料") :]
+    references = system[system.index("# 회상과 자료") :]
     assert PARK_LINE in references and "真乃常去公园看鸟。" in references
     # A memory the reranker never judged might be what the user never said.
-    assert "# 关于制作人的记忆" not in system and CAT not in system
+    assert "# 프로듀서에 관한 기억" not in system and CAT not in system
 
 
 # While the judge model judges, the turn's query is embedded, once, and its candidates
@@ -303,8 +303,8 @@ async def test_a_turn_needing_references_embeds_its_query_once_for_them_and_memo
 
     # Nor is it embedded again to write the turn down.
     assert embedder.queries[before:] == ["公園の鳩のこと覚えてる？"]
-    assert PARK_LINE in system[system.index("# 回忆与资料") :]
-    assert CAT in system[system.index("# 关于制作人的记忆") :]
+    assert PARK_LINE in system[system.index("# 회상과 자료") :]
+    assert CAT in system[system.index("# 프로듀서에 관한 기억") :]
     # Reranked as they always were: the references together, the memories apart.
     assert sorted(len(docs) for _, docs in reranker.calls) == [1, 8]
     assert [CAT] in [docs for _, docs in reranker.calls]
@@ -351,7 +351,7 @@ async def test_a_turn_needing_nothing_drops_what_it_found_while_the_judge_model_
     assert events[-1]["type"] == "done"
     assert reranker.calls == []
     system = system_of(llm.prompts[-1])
-    assert "# 回忆与资料" not in system and "# 关于制作人的记忆" not in system
+    assert "# 회상과 자료" not in system and "# 프로듀서에 관한 기억" not in system
     await client.get("/api/memories")  # once written down, with the query embedded already
     assert embedder.queries.count("公園の鳩と猫、かわいいね") == 1
 

@@ -145,24 +145,24 @@ async def test_each_scenario_is_asked_as_the_background_loop_asks_and_marked_for
     # What she is given is the scenario's, asked as the background loop asks it.
     work = llm.prompts[0]
     told = work[2].content
-    assert "现在是 2026年11月3日（星期二）19:40（东京时间）" in told
-    assert "东京这会儿的天气：雨，12°C。" in told and "文化の日" in told
+    assert "지금은 2026년 11월 3일 화요일 19:40입니다 (도쿄 시간)." in told
+    assert "도쿄의 현재 날씨: 비, 12°C." in told and "文化の日" in told
     assert JOBS_OPENING in told and "- 杂志拍摄：秋季特辑的外景" in told
-    assert "- 制作人最近在学做饭（2026年10月28日，制作人对你说的）" in told
-    assert "公園でひなたぼっこ（配图：公园的长椅）" in told
+    assert "- 制作人最近在学做饭 (2026년 10월 28일, 프로듀서가 당신에게 직접 말함)" in told
+    assert "公園でひなたぼっこ (첨부 사진: 公园的长椅)" in told
     # Dated where the producer is, Asia/Shanghai when the scenario does not say.
-    assert "- 制作人周末回了趟老家（2026年11月2日，制作人对你说的）" in llm.prompts[2][2].content
-    assert "## hiori：風野灯織（能一起合照）" in told
+    assert "- 制作人周末回了趟老家 (2026년 11월 2일, 프로듀서가 당신에게 직접 말함)" in llm.prompts[2][2].content
+    assert "## hiori：風野灯織 (함께 사진 가능)" in told
     assert "illumination STARS 的伙伴" in told  # what her facts say of Hiori
     assert "- koenji-azuma-dori：" in told and "group" in told
     assert work[-1].content == WANTS_TO_POST and len(work) == 4
-    assert "制作人的生日是11月3日" in work[1].content
+    assert "프로듀서의 생일은 11월 3일" in work[1].content
     reply = llm.prompts[4]
     assert reply[-1].content.endswith("かわいい")
     assert [m.content for m in reply[2:4]] == [
         "今天辛苦了", "<ja>[softly]ありがとうございます</ja><zh>谢谢您</zh>"
     ]
-    assert "赞：風野灯織" in reply[-2].content and "- 月岡恋鐘：真乃、よかね！" in reply[-2].content
+    assert "좋아요: 風野灯織" in reply[-2].content and "- 月岡恋鐘：真乃、よかね！" in reply[-2].content
     assert sorted(done) == ["everyday-kogane", "kawaii", "work-with-hiori"]
 
     [(_, (good, bad)), (_, (failed, unread))] = results.posts

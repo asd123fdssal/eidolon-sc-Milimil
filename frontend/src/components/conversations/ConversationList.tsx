@@ -200,6 +200,8 @@ export function ConversationList({ selectedId }: { selectedId: string | null }) 
                     <Row
                       row={item.row}
                       preview={previewOf(latest[item.row.character.id])}
+                      replying={latest[item.row.character.id]?.replying ?? false}
+                      unreadReplies={latest[item.row.character.id]?.unread_replies ?? 0}
                       call={call?.characterId === item.row.character.id ? call : null}
                       isSelected={item.row.character.id === selectedId}
                       now={now}
@@ -353,6 +355,8 @@ function GroupRow({
 function Row({
   row: { character, isPinned, isHidden, isUnseen, hasUnreadLetter },
   preview,
+  replying,
+  unreadReplies,
   call,
   isSelected,
   now,
@@ -362,6 +366,8 @@ function Row({
 }: {
   row: ListRow<Character>;
   preview: Preview | null;
+  replying: boolean;
+  unreadReplies: number;
   call: CallInList;
   isSelected: boolean;
   now: Date;
@@ -378,6 +384,10 @@ function Row({
     ) : (
       copy.call.dialing
     )
+  ) : replying ? (
+    "답변 생성 중…"
+  ) : unreadReplies ? (
+    `답변 완료 · 새 답변 ${unreadReplies}개`
   ) : !preview ? (
     t.neverTalked
   ) : (

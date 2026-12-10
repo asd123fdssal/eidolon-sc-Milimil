@@ -142,7 +142,7 @@ async def test_form_of_address_enters_the_prompt_as_a_way_of_calling_the_produce
     prompt = await system_prompt(client, llm)
 
     assert "「小林さん」" in prompt
-    assert "仍然是你的制作人" in prompt
+    assert "여전히 당신의 프로듀서입니다" in prompt
 
 
 async def test_without_a_form_of_address_the_character_sheet_decides(
@@ -154,7 +154,7 @@ async def test_without_a_form_of_address_the_character_sheet_decides(
     prompt = await system_prompt(client, llm)
 
     assert "你是櫻木真乃" in prompt
-    assert "希望你称呼" not in prompt
+    assert "라고 불러 주기를 원합니다" not in prompt
 
 
 async def test_gender_enters_the_prompt_without_rewriting_the_story(
@@ -166,8 +166,8 @@ async def test_gender_enters_the_prompt_without_rewriting_the_story(
 
     prompt = await system_prompt(client, llm)
 
-    assert "制作人是女性" in prompt
-    assert "剧情中发生过的事保持原样" in prompt
+    assert "프로듀서는 여성입니다" in prompt
+    assert "원작에서 일어난 일을 그대로 유지하세요" in prompt
 
 
 async def test_without_a_gender_the_original_producer_stands(make_client: ClientFactory):
@@ -176,8 +176,8 @@ async def test_without_a_gender_the_original_producer_stands(make_client: Client
 
     prompt = await system_prompt(client, llm)
 
-    assert "制作人是男性" in prompt
-    assert "女性" not in prompt
+    assert "프로듀서는 원작과 같이 남성입니다" in prompt
+    assert "여성" not in prompt
 
 
 async def test_a_birthday_enters_the_prompt_as_the_producers_own_word(
@@ -189,9 +189,9 @@ async def test_a_birthday_enters_the_prompt_as_the_producers_own_word(
 
     prompt = await system_prompt(client, llm)
 
-    assert "生日是5月3日" in prompt
-    assert "以这里为准" in prompt
-    assert "不要主动提起" in prompt
+    assert "생일은 5월 3일입니다" in prompt
+    assert "이 날짜를 기준으로 삼으세요" in prompt
+    assert "평소에는 먼저 꺼내지 마세요" in prompt
 
 
 async def test_without_a_birthday_the_prompt_says_nothing_of_one(make_client: ClientFactory):
@@ -200,7 +200,7 @@ async def test_without_a_birthday_the_prompt_says_nothing_of_one(make_client: Cl
 
     prompt = await system_prompt(client, llm)
 
-    assert "制作人的生日" not in prompt
+    assert "프로듀서의 생일" not in prompt
 
 
 async def test_prompt_tells_the_current_time_in_the_devices_timezone(
@@ -212,8 +212,8 @@ async def test_prompt_tells_the_current_time_in_the_devices_timezone(
 
     prompt = await system_prompt(client, llm)
 
-    assert "2026年9月25日" in prompt
-    assert "星期五" in prompt
+    assert "2026년 9월 25일" in prompt
+    assert "금요일" in prompt
     assert "21:30" in prompt
     assert "Asia/Tokyo" in prompt
 
@@ -226,7 +226,7 @@ async def test_a_timezone_set_in_the_profile_overrides_the_device(make_client: C
 
     prompt = await system_prompt(client, llm)
 
-    assert "2026年9月25日" in prompt
+    assert "2026년 9월 25일" in prompt
     assert "05:30" in prompt
     assert "America/Los_Angeles" in prompt
 
@@ -280,7 +280,7 @@ async def test_a_profile_saved_before_birthdays_keeps_working(
     assert (await upgraded.get("/api/profile")).json()["birthday"] == {"month": 5, "day": 3}
 
 
-ON_THE_DAY = "今天是制作人的生日"
+ON_THE_DAY = "오늘은 프로듀서의 생일"
 
 
 @pytest.mark.parametrize(
@@ -302,8 +302,8 @@ async def test_on_the_birthday_the_character_is_asked_to_wish_once(
 
     assert (ON_THE_DAY in prompt) is on_the_day
     if on_the_day:
-        assert "祝福一次" in prompt
-        assert "不要每句都提" in prompt
+        assert "한 번 축하해 주세요" in prompt
+        assert "프로듀서의 말에 먼저 답한 뒤" in prompt
 
 
 TOKYO_MIDNIGHT = datetime(2026, 5, 2, 15, 30, tzinfo=UTC)  # 05-03 00:30 in Tokyo

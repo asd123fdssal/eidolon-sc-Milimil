@@ -23,8 +23,10 @@ from tests.fakes import FAKE_JUDGE, FakeClock, FakeLLM, FakeServiceClients, Fake
 from tests.test_conversation_events import record, shape
 from tests.test_delete_account import DELETE
 from tests.test_she_hangs_up import OUT_OF_LINE
-from tests.test_stats import REPLY, TODAY, stats, tokyo
+from tests.test_stats import TODAY, stats, tokyo
 from tests.test_text_turn import send_turn, start_conversation
+
+REPLY = ["<ja>はい</ja><ko>네</ko>"]
 
 
 @pytest.fixture
@@ -104,7 +106,7 @@ async def test_a_call_that_connected_counts_for_as_long_as_its_record_says_and_o
     ]
     assert after["calls"] == got["calls"]
     # Not in the conversation's record, nor counted as anything else.
-    assert shape(await record(client, conversation)) == ["user:你好", "character:好的"]
+    assert shape(await record(client, conversation)) == ["user:你好", "character:네"]
     assert sum((await stats(client))["all_hours"]) == 1  # its turn alone
 
 

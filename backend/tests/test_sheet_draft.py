@@ -15,18 +15,18 @@ from tests.fakes import FakeEmbedder, FakeLLM
 from tests.stories import corpus_in
 
 SHEET = """\
-## 身份
+## 신분
 你是櫻木真乃。
-## 自称
+## 일인칭
 わたし
-## 对他人的称呼
+## 다른 인물을 부르는 호칭
 プロデューサーさん
-## 口癖
+## 말버릇
 ほわっ
-## 与组合伙伴的关系
+## 유닛 멤버와의 관계
 灯織ちゃん、めぐるちゃん，一起发光的好朋友。
-## 硬性规则
-始终以真乃的身份说话。
+## 엄격한 규칙
+始终以真乃的신분说话。
 """
 
 
@@ -87,7 +87,7 @@ async def test_the_draft_has_every_part_of_a_sheet_and_is_marked_as_a_draft(
     corpus: StoryCorpus, characters: CharacterConfig
 ):
     # The model forgets two sections.
-    llm = FakeLLM(["## 身份\n你是櫻木真乃。\n## 自称\nわたし\n## 口癖\nほわっ\n## 硬性规则\n不提到自己是 AI。"])
+    llm = FakeLLM(["## 신분\n你是櫻木真乃。\n## 일인칭\nわたし\n## 말버릇\nほわっ\n## 엄격한 규칙\n不提到自己是 AI。"])
 
     await draft_sheet(drafting(characters)["mano"], corpus, llm)
 
@@ -99,7 +99,7 @@ async def test_the_draft_has_every_part_of_a_sheet_and_is_marked_as_a_draft(
     # The sheet works as is; the marker stays out of the prompt.
     mano = load_characters(characters.path)["mano"]
     assert DRAFT_MARKER not in mano.sheet and "你是櫻木真乃。" in mano.sheet
-    assert "## 与组合伙伴的关系" in mano.sheet
+    assert "## 유닛 멤버와의 관계" in mano.sheet
 
 
 async def test_the_draft_asks_for_her_relations_with_her_partners_not_a_member_list(
@@ -108,19 +108,19 @@ async def test_the_draft_asks_for_her_relations_with_her_partners_not_a_member_l
     # Who is in which unit comes from the world setting; a sheet listing them again
     # could disagree with it.
     # Taking notes first, so both kinds of instructions are seen.
-    llm = FakeLLM(["- 自称わたし"], ["- 口癖ほわっ"], ["- 喜欢鸽子"], [SHEET])
+    llm = FakeLLM(["- 일인칭わたし"], ["- 말버릇ほわっ"], ["- 喜欢鸽子"], [SHEET])
 
     await draft_sheet(drafting(characters)["mano"], corpus, llm, budget=180)
 
     instructions = [prompt[0].content for prompt in llm.prompts]
     draft = instructions[-1]
-    assert "## 与组合伙伴的关系" in draft
+    assert "## 유닛 멤버와의 관계" in draft
     assert "组合成员" not in draft
-    assert "不要列成员名单" in draft
+    assert "멤버 목록은 다른 자료에 있으므로 생략" in draft
     assert not any("所属组合和" in i or "其他成员" in i for i in instructions)
-    assert all("组合伙伴" in i for i in instructions)
+    assert all("유닛 멤버" in i for i in instructions)
     written = (characters.directory / "sheets/mano.md").read_text(encoding="utf-8")
-    assert "## 组合成员" not in written and "（待补充）" not in written
+    assert "## 组合成员" not in written and "(추가 자료 필요)" not in written
 
 
 async def test_a_reviewed_sheet_is_not_overwritten_unless_asked(
@@ -138,13 +138,13 @@ async def test_a_reviewed_sheet_is_not_overwritten_unless_asked(
     await draft_sheet(kogane, corpus, llm, overwrite=True)
 
     written = (characters.directory / "sheets/kogane.md").read_text(encoding="utf-8")
-    assert written.startswith(DRAFT_MARKER) and "## 口癖" in written
+    assert written.startswith(DRAFT_MARKER) and "## 말버릇" in written
 
 
 async def test_an_unreviewed_draft_is_replaced_by_a_new_one(
     corpus: StoryCorpus, characters: CharacterConfig
 ):
-    llm = FakeLLM(["## 身份\n第一稿"], ["## 身份\n第二稿"])
+    llm = FakeLLM(["## 신분\n第一稿"], ["## 신분\n第二稿"])
     await draft_sheet(drafting(characters)["mano"], corpus, llm)
 
     await draft_sheet(drafting(characters)["mano"], corpus, llm)
@@ -157,7 +157,7 @@ async def test_material_beyond_one_request_is_taken_notes_on_in_batches(
     corpus: StoryCorpus, characters: CharacterConfig
 ):
     # Each of Mano's three episodes fits in a request, but not all of them together.
-    llm = FakeLLM(["- 自称わたし"], ["- 口癖ほわっ"], ["- 喜欢鸽子"], [SHEET])
+    llm = FakeLLM(["- 일인칭わたし"], ["- 말버릇ほわっ"], ["- 喜欢鸽子"], [SHEET])
 
     report = await draft_sheet(drafting(characters)["mano"], corpus, llm, budget=180)
 
@@ -165,9 +165,9 @@ async def test_material_beyond_one_request_is_taken_notes_on_in_batches(
     assert all(len(prompt[1].content) <= 180 for prompt in llm.prompts)
     *notes, draft = llm.prompts
     assert "公園で鳩" in "".join(p[1].content for p in notes)
-    assert all(n in draft[1].content for n in ("自称わたし", "口癖ほわっ", "喜欢鸽子"))
+    assert all(n in draft[1].content for n in ("일인칭わたし", "말버릇ほわっ", "喜欢鸽子"))
     assert "公園で鳩" not in draft[1].content
-    assert "## 身份" in (characters.directory / "sheets/mano.md").read_text(encoding="utf-8")
+    assert "## 신분" in (characters.directory / "sheets/mano.md").read_text(encoding="utf-8")
 
 
 async def test_too_many_episodes_are_sampled_evenly(
@@ -189,7 +189,7 @@ async def test_too_many_episodes_are_sampled_evenly(
     read = {int(n) for p in llm.prompts for n in re.findall(r"エピソード(\d{4})", p[1].content)}
     # Spread over the whole range, not just its start.
     assert len(read) < 200 and min(read) < 10 and max(read) > 190
-    notes_on_episodes = [p for p in llm.prompts if "一部分剧情" in p[0].content]
+    notes_on_episodes = [p for p in llm.prompts if "에피소드의 일부" in p[0].content]
     assert 1 < len(notes_on_episodes) <= MAX_BATCHES
 
 
@@ -263,12 +263,12 @@ async def test_a_long_episode_is_split_rather_than_cut_short(
 async def test_sections_the_model_titled_a_little_differently_are_not_repeated(
     corpus: StoryCorpus, characters: CharacterConfig
 ):
-    llm = FakeLLM([SHEET.replace("## 身份", "## 身份：").replace("## 口癖", "### 口癖")])
+    llm = FakeLLM([SHEET.replace("## 신분", "## 신분：").replace("## 말버릇", "### 말버릇")])
 
     await draft_sheet(drafting(characters)["mano"], corpus, llm)
 
     written = (characters.directory / "sheets/mano.md").read_text(encoding="utf-8")
-    assert "（待补充）" not in written
+    assert "(추가 자료 필요)" not in written
 
 
 def test_the_command_will_not_spend_anything_on_a_draft_it_cannot_write(

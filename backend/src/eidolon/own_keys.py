@@ -363,6 +363,8 @@ class BroughtKeys:
     image: ImageSettings | None = None
     """For the image service her photos are generated on, at the user's own expense and
     counting towards nothing; in the deployment's art style, one at a time."""
+    prefer_local_stt: bool = False
+    """Server-only call policy for the configured tunnel origin."""
 
     def __post_init__(self) -> None:
         assert self.memory_llm is None or self.llm is not None
@@ -461,8 +463,8 @@ class CallKeys:
     user's limit."""
 
     llms: TurnLLMs
-    stt: SttKey
-    tts: str
+    stt: SttKey | None
+    tts: str | None
     own: frozenset[Service]
     exempt: bool
     release: Callable[[], None] = field(default=_nothing, compare=False)
@@ -473,6 +475,8 @@ class CallKeys:
     """The deployer's, as the call connected (see `DeployerKeys.emotions`)."""
     own_llm: bool = False
     """Whether `llms` are the user's own LLM."""
+    voicevox_url: str | None = None
+    local_stt_model: str | None = None
 
 
 @dataclass(frozen=True)
@@ -500,6 +504,8 @@ class OwnKeys:
         *,
         exempting: Callable[[], frozenset[Service]],
         image_service: OwnImageService | None = None,
+        voicevox_url: str | None = None,
+        local_stt_model: str | None = None,
     ) -> None:
         """Each request to a user's own LLM is recorded in `activity` as a service call
         on their own key; the deployer's models are recorded as `deployer` leases them.
@@ -511,6 +517,8 @@ class OwnKeys:
         self._speech_check = speech_check
         self._exempting = exempting
         self._image_service = image_service
+        self._voicevox_url = voicevox_url
+        self._local_stt_model = local_stt_model
 
     def for_turn(self, brought: BroughtKeys) -> TurnKeys:
         """Whose keys a text turn bringing `brought` runs on: the user's own LLM, if it
@@ -531,11 +539,16 @@ class OwnKeys:
         lease = self._deployer.lease()
         try:
             deployer = lease.keys
-            _require_speech(brought.services, deployer)
+            _require_speech(brought.services, deployer, self._voicevox_url, self._local_stt_model)
             stt = brought.stt if brought.stt is not None else deployer.stt
-            tts = brought.tts if brought.tts is not None else deployer.tts
+            if brought.prefer_local_stt and self._local_stt_model:
+                stt = None
+            local_stt_model = self._local_stt_model if stt is None else None
+            voicevox_url = self._voicevox_url if brought.tts is None else None
+            tts = brought.tts
+            if tts is None and not voicevox_url:
+                tts = deployer.tts
             tts_model = brought.tts_model if brought.tts is not None else deployer.tts_model
-            assert stt and tts
             own = brought.services & {"stt", "tts"}
             llms = self._llms(brought, deployer, call=True)
         except BaseException:
@@ -544,6 +557,8 @@ class OwnKeys:
         return CallKeys(
             llms, stt, tts, own, self.exempt("call", brought.services), lease.release,
             tts_model, deployer.emotions, own_llm=brought.llm is not None,
+            voicevox_url=voicevox_url,
+            local_stt_model=local_stt_model,
         )
 
     def for_read_aloud(self, brought: BroughtKeys) -> ReadAloudKeys:
@@ -590,7 +605,7 @@ class OwnKeys:
         services = frozenset(services)
         lease = self._deployer.lease()
         try:
-            _require_speech(services, lease.keys)
+            _require_speech(services, lease.keys, self._voicevox_url, self._local_stt_model)
         finally:
             lease.release()
         return self.exempt("call", services)
@@ -707,10 +722,14 @@ def _rejecting(api_key: str, label: str = "") -> Iterator[None]:
         raise OwnKeyRejected(label + masked_cause(str(e), api_key)) from None
 
 
-def _require_speech(own: frozenset[Service], deployer: DeployerKeys) -> None:
-    """Raise CallsUnavailable unless a call bringing the user's own keys for `own` has a
-    key for each of speech recognition and synthesis, theirs or the deployer's."""
-    if not ("stt" in own or deployer.stt) or not ("tts" in own or deployer.tts):
+def _require_speech(
+    own: frozenset[Service], deployer: DeployerKeys,
+    voicevox_url: str | None, local_stt_model: str | None,
+) -> None:
+    """Require a provider for both recognition and synthesis before the call starts."""
+    if not ("stt" in own or deployer.stt or local_stt_model) or not (
+        "tts" in own or deployer.tts or voicevox_url
+    ):
         raise CallsUnavailable()
 
 

@@ -30,6 +30,7 @@ const memory = (source: string, superseded = false): Memory => ({
   id: 1,
   text: "制作人喜欢喝咖啡",
   source_character_id: source,
+  visible_to: source,
   source_character_name: source === "mano" ? "櫻木真乃" : null,
   created_at: "2026-09-01T12:00:00Z",
   superseded,

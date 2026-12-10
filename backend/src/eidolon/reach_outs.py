@@ -49,6 +49,7 @@ from eidolon.data_access import Database
 from eidolon.engine import ConversationEngine
 from eidolon.live_config import LiveConfig
 from eidolon.producer import ProducerProfile, effective_timezone
+from eidolon.promises import Promises
 from eidolon.randomness import Random
 from eidolon.store import (
     Conversation,
@@ -162,6 +163,7 @@ class ReachOuts:
         in_call: Callable[[str], bool],
         clock: Clock,
         random: Random,
+        promises: Promises | None = None,
     ) -> None:
         self._db = db
         self._store = store
@@ -173,6 +175,7 @@ class ReachOuts:
         self._in_call = in_call
         self._clock = clock
         self._random = random
+        self._promises = promises
         self._started = clock()
         db.prepare(_open)
 
@@ -188,6 +191,11 @@ class ReachOuts:
     async def run_due(self) -> None:
         """Reach out in every conversation whose time has come, one after another in the order
         of their times; one going wrong keeps none of the others from it."""
+        if self._promises is not None:
+            try:
+                await self._promises.run_due(self._in_call)
+            except Exception:
+                log.exception("promise delivery failed")
         if not self._config.reach_outs.enabled:
             return
         now = self._clock()

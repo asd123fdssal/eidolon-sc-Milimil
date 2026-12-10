@@ -524,7 +524,7 @@ async def test_a_saved_judge_model_judges_the_next_turn_while_a_call_keeps_its_o
     clients = FakeServiceClients(FakeLLM(REPLY, REPLY, REPLY))
     # Recalled by Jev's 0.5, not by Clef-flash's 0.7; happy by Clef-flash's 0.4, not Jev's.
     clients.judge.retrieval = {"needs_retrieval": 0.1, "recall": 0.6, "about_producer": 0.1}
-    clients.judge.emotion = {"开心": 0.45, "平静": 0.3}
+    clients.judge.emotion = {"기쁨": 0.45, "평온": 0.3}
     client = await admin_client(with_retrieval(make_client), judged, github, clients)
     conversation_id = await start_conversation(client)
     await browser.call(client, conversation_id=conversation_id)
