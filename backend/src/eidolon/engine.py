@@ -139,6 +139,8 @@ from eidolon.happenings import Happenings, Open, Rewarded
 from eidolon.her_cycle import HerDay, Period, Premenstrual
 from eidolon.her_now import HerNow, KnownNow, Occasion
 from eidolon.her_weather import KnownWeather
+from eidolon import inference_trace
+from eidolon.inference_scheduler import BackgroundScheduler
 from eidolon.judge import JudgeError
 from eidolon.letter_prompt import Earlier, letters_section, read_earlier
 from eidolon.llm import ChatLLM, ChatMessage, LLMError, Reasoning, Tool, ToolCall, TurnLLMs
@@ -828,6 +830,7 @@ class ConversationEngine:
         photos: Photos | None = None,
         happenings: Happenings | None = None,
         promises: Promises | None = None,
+        scheduler: BackgroundScheduler | None = None,
     ) -> None:
         """Without `retrieval`, turns carry no story or character facts and find no
         memories. Each turn reads only the conversation's latest turns, as many as
@@ -855,6 +858,7 @@ class ConversationEngine:
         self._photos = photos
         self._happenings = happenings
         self._promises = promises
+        self._scheduler = scheduler
         self._her_now = her_now
         self._ended_listeners: list[Callable[[str, EndsFor], None]] = []
         self._cooled_listeners: list[Callable[[str, str, datetime], None]] = []
@@ -896,8 +900,12 @@ class ConversationEngine:
         # A text turn is under way, so that she does not reach out meanwhile; a call is, as
         # long as it lasts.
         taking = self._store.taking_turn(conversation.id) if in_call is None else nullcontext()
+        foreground = self._scheduler.foreground() if self._scheduler else nullcontext()
+        tracing = inference_trace.turn(
+            conversation.id, conversation.character_id, scheduler_enabled=self._scheduler is not None,
+        )
         try:
-            with taking:
+            with taking, foreground, tracing:
                 if in_call is None and self._promises is not None:
                     reply = await self._promises.answer(conversation, text, device_timezone)
                     if reply is not None:
@@ -906,6 +914,8 @@ class ConversationEngine:
                 async for event in self._reply(
                     conversation, text, llms, device_timezone, stop, in_call, voiced_by, photo
                 ):
+                    if isinstance(event, SegmentDelta):
+                        inference_trace.first_body()
                     yield event
         except ConversationEnded:
             yield TurnRejected(ENDED)
@@ -1075,9 +1085,12 @@ class ConversationEngine:
         korean_text = _uses_korean_subtitles(text, history)
         introduced_name = _introduced_pet_name(text) if korean_text and in_call is None else None
         local_facts = local_recall.prompt if local_recall else None
+        recent = chat_history(messages, turns)
+        if (trace := inference_trace.current()) is not None:
+            trace.history_trimmed = len(recent) < len(latest_turns(messages, None))
         prompt = self._prompt(
             character, world_prompt, producer_prompt(profile),
-            chat_history(messages, turns),
+            recent,
             narrations(record, self._gift_catalog, timezone, her_days),
             [
                 self._now_section(
@@ -1219,18 +1232,37 @@ class ConversationEngine:
         # in a task of its own, which carries this one's context, so that a call taking the
         # turn is told it is the one.
         photo.handed_in = True
-        keeping = asyncio.ensure_future(self._keep(
+        keep = self._keep(
             conversation, text, said_at, segments, judged, affinity, typed,
             ends_conversation, photo, her_day,
-        ))
+        )
+
+        def queue_background(reply: Message) -> None:
+            memory.write_down(history, text, reply, retrieved.query_vector)
+            turn = sum(m.role == "user" for m in messages) + 1
+            self._titles.after_turn(conversation, turn, llms.background, llms.hold_background)
+
+        if self._scheduler is not None:
+            release = llms.hold_background()
+
+            async def keep_and_queue():
+                try:
+                    result = await keep
+                    queue_background(result[0])
+                    return result
+                finally:
+                    release()
+
+            keeping = self._scheduler.start_handoff(keep_and_queue())
+        else:
+            keeping = asyncio.create_task(keep)
         try:
             reply, affinity, rewarded, unwell = await asyncio.shield(keeping)
         except ConversationEnded:  # elsewhere, as the turn was under way
             yield TurnRejected(ENDED)
             return
-        memory.write_down(history, text, reply, retrieved.query_vector)
-        turn = sum(m.role == "user" for m in messages) + 1
-        self._titles.after_turn(conversation, turn, llms.background, llms.hold_background)
+        if self._scheduler is None:
+            queue_background(reply)
         ended = await self._store.ended(conversation.id) if ends_conversation else None
         if ended is not None and ending is not None:
             for listener in self._ended_listeners:

@@ -492,6 +492,7 @@ class Settings:
     history_turns: int | None = DEFAULT_HISTORY_TURNS
     """How many of the conversation's latest turns each prompt carries; None is all of them."""
     local_memory: bool = False
+    background_scheduler: bool = False
     """Use the background model and local text matching when vector retrieval is off."""
     exempting_keys: frozenset[Service] = frozenset(EXEMPTING_SERVICES)
     """The services a call must bring the user's own keys for, all of them, to count
@@ -631,6 +632,7 @@ class Settings:
             usage_limits=UsageLimits.from_env(),
             history_turns=history_turns_from_env(),
             local_memory=_switch("EIDOLON_LOCAL_MEMORY"),
+            background_scheduler=_switch("EIDOLON_BACKGROUND_SCHEDULER"),
             exempting_keys=exempting_keys_from_env(),
             affinity_and_gifts=_switch("EIDOLON_AFFINITY_AND_GIFTS", default=True),
             reach_outs=_switch("EIDOLON_REACH_OUTS"),

@@ -6,6 +6,7 @@ from typing import Any
 
 import httpx
 
+from eidolon import inference_trace
 from eidolon.billing import bill
 from eidolon.config import ReasoningEffort
 from eidolon.llm import (
@@ -77,7 +78,10 @@ class OpenAICompatLLM:
         reasoning = ""
         usage: dict[str, Any] | None = None
         headers = {"Authorization": f"Bearer {self._api_key}"}
-        async for event in stream_events(self._client, self._url, body, headers):
+        events = stream_events(self._client, self._url, body, headers)
+        if inference_trace.observing():
+            events = inference_trace.observe(events, body, self._client, self._url, headers)
+        async for event in events:
             if event.get("error"):
                 raise LLMError(f"모델이 스트리밍 중 오류를 반환했어요. {event['error']}")
             if isinstance(event.get("usage"), dict):  # some services send it as it grows

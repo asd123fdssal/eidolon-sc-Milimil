@@ -42,16 +42,20 @@ import logging
 import re
 import sqlite3
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from zoneinfo import ZoneInfo
 
+from eidolon import inference_trace
 from eidolon.activity import detached
 from eidolon.characters import Character
 from eidolon.clock import Clock
 from eidolon.corpus import REEMBED_BATCH
 from eidolon.data_access import Database
 from eidolon.embedding import Document, Embedder, EmbeddingError, nearest, to_blob
+from eidolon.inference_scheduler import BackgroundScheduler
 from eidolon.llm import ChatLLM, ChatMessage
 from eidolon.rerank import DEFAULT_THRESHOLDS, Reranker, RerankError
 from eidolon.store import Conversation, Message
@@ -222,12 +226,14 @@ class Memories:
         reranker: Reranker | None = None,
         local: bool = False,
         min_relevance: Callable[[], float] = lambda: DEFAULT_THRESHOLDS.memories,
+        scheduler: BackgroundScheduler | None = None,
     ) -> None:
         """Memories kept in `db`, next to the users and conversations they belong to; off
         unless local or both `embedder` and `reranker` are given, though `embedder` alone is enough to
         embed them again. A memory the reranker scores below what `min_relevance` says when
         it is found is not (see `rerank.KNOWN_THRESHOLDS`)."""
         self._db = db
+        self._scheduler = scheduler
         db.prepare(_open)
         self._characters = characters
         self._clock = clock
@@ -252,7 +258,8 @@ class Memories:
         earlier turns are writing down is written (a while at most). The turn writes down
         with `llm`, held on to with `hold` (see `TurnLLMs.hold_background`) until written."""
         clearings = self._clearings.get(conversation.user_id, 0)
-        await self._settle(conversation.user_id)
+        with self._scheduler.needs_memory(conversation.user_id) if self._scheduler else nullcontext():
+            await self._settle(conversation.user_id)
         return MemoryTurn(self, conversation, timezone, clearings, llm, hold)
 
     async def entries(self, user_id: str) -> list[Memory]:
@@ -345,9 +352,12 @@ class Memories:
         return self._embedder
 
     async def aclose(self) -> None:
-        """Let whatever is being written down finish, a while at most, then give up on it."""
+        """Drain scheduled writes, or keep the legacy bounded shutdown wait."""
         tasks = {t for pending in self._pending.values() for t in pending}
         if tasks:
+            if self._scheduler is not None:
+                await asyncio.gather(*tasks, return_exceptions=True)
+                return
             _, unfinished = await asyncio.wait(tasks, timeout=SETTLE_TIMEOUT)
             for task in unfinished:
                 task.cancel()
@@ -497,10 +507,14 @@ class Memories:
             return
         now = self._clock().astimezone(ZoneInfo(timezone))
         release = hold() if hold is not None else None
+        write = partial(
+            self._write, services, llm, conversation, clearings, history, text, reply,
+            query_vector, now,
+        )
+        write_job = inference_trace.background_job("memory", write)
         task = asyncio.create_task(
-            self._write(
-                services, llm, conversation, clearings, history, text, reply, query_vector, now
-            ),
+            self._scheduler.run(write_job, memory_user=conversation.user_id)
+            if self._scheduler else write_job(),
             context=detached(),  # after the turn, not part of it (see `activity`)
         )
         self._hold(conversation.user_id, task)

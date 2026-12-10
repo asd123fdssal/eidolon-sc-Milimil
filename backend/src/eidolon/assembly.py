@@ -49,6 +49,7 @@ from eidolon.drink_catalog import check_bar_tastes, drinks_path, load_drink_cata
 from eidolon.gift_catalog import Gift, check_liked_gifts, gifts_path, load_gift_catalog
 from eidolon.gifts import Gifts
 from eidolon.happenings import Happenings
+from eidolon.inference_scheduler import BackgroundScheduler
 from eidolon.her_now import HerNow
 from eidolon.hot_words import hot_words
 from eidolon.job_list import jobs_path, load_job_list
@@ -400,6 +401,8 @@ def build(
     retrieval = None
     corpus = None
     character_facts = None
+    shared_llm = settings.chat_llm.base_url.rstrip("/") == settings.background_llm.base_url.rstrip("/")
+    scheduler = BackgroundScheduler() if settings.background_scheduler and shared_llm else None
     if retrieval_judge is not None and embedder is not None and reranker is not None:
         references = open_reference_sources(database, embedder, characters.values(), world)
         corpus = references.corpus
@@ -414,6 +417,7 @@ def build(
         memories = Memories(
             database, characters, clock, embedder=embedder, reranker=reranker,
             min_relevance=lambda: config.rerank_thresholds.memories,
+            scheduler=scheduler,
         )
     else:
         log.info(
@@ -427,14 +431,20 @@ def build(
             if settings.embedding and settings.embedding.provider == "embeddinggemma"
             else None
         )
-        memories = Memories(database, characters, clock, local=settings.local_memory, embedder=local_embedder)
+        memories = Memories(
+            database, characters, clock, local=settings.local_memory, embedder=local_embedder,
+            scheduler=scheduler,
+        )
         log.info(
             "local memory enabled: %s, embedding model: %s",
             settings.local_memory, local_embedder.model if local_embedder else None,
         )
     closers.append(memories.aclose)  # closed before the clients, so what it writes down can finish
-    titles = Titles(store, characters, gift_catalog)
+    titles = Titles(store, characters, gift_catalog, scheduler=scheduler)
     closers.append(titles.aclose)  # likewise, so what it is naming can finish
+    if scheduler is not None:
+        # Drain accepted turns before closing the jobs they enqueue.
+        closers.append(scheduler.drain_handoffs)
 
     affinities = Affinities(database, clock, lambda: config.affinity_on)
     unphotographed = [c.id for c in characters.values() if not c.photographed]
@@ -491,7 +501,7 @@ def build(
     engine = ConversationEngine(
         database, store, characters, gift_catalog, memories, titles, clock, her_now, retrieval,
         lambda: config.history_turns, world, affinities, config.affinity_judge(), photos,
-        happenings, promises,
+        happenings, promises, scheduler=scheduler,
     )
     admissions = Admissions(
         usage, activity, own_keys, cooldown_until=affinities.cooldown_until

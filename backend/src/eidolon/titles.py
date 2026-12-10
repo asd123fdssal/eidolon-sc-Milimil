@@ -20,10 +20,13 @@ import asyncio
 import logging
 import re
 from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 
+from eidolon import inference_trace
 from eidolon.activity import detached
 from eidolon.characters import Character
 from eidolon.gift_catalog import Gift
+from eidolon.inference_scheduler import BackgroundScheduler
 from eidolon.llm import ChatLLM, ChatMessage
 from eidolon.store import (
     Conversation,
@@ -63,11 +66,13 @@ class Titles:
     """Names conversations after their `TITLED_AT`th turn."""
 
     def __init__(
-        self, store: Store, characters: Mapping[str, Character], gift_catalog: Mapping[str, Gift]
+        self, store: Store, characters: Mapping[str, Character], gift_catalog: Mapping[str, Gift],
+        scheduler: BackgroundScheduler | None = None,
     ) -> None:
         self._store = store
         self._characters = characters
         self._gift_catalog = gift_catalog
+        self._scheduler = scheduler
         self._pending: dict[str, set[asyncio.Task[None]]] = {}  # user id → naming
 
     def after_turn(
@@ -83,8 +88,9 @@ class Titles:
         if turn != TITLED_AT:
             return
         release = hold()
+        name = inference_trace.background_job("title", partial(self._name, conversation, llm))
         task = asyncio.create_task(
-            self._name(conversation, llm),
+            self._scheduler.run(name) if self._scheduler else name(),
             context=detached(),  # after the turn, not part of it (see `activity`)
         )
         pending = self._pending.setdefault(conversation.user_id, set())
@@ -104,9 +110,12 @@ class Titles:
             await asyncio.wait(set(pending), timeout=SETTLE_TIMEOUT)
 
     async def aclose(self) -> None:
-        """Let whatever is being named finish, a while at most, then give up on it."""
+        """Drain scheduled titles, or keep the legacy bounded shutdown wait."""
         tasks = {t for pending in self._pending.values() for t in pending}
         if tasks:
+            if self._scheduler is not None:
+                await asyncio.gather(*tasks, return_exceptions=True)
+                return
             _, unfinished = await asyncio.wait(tasks, timeout=SETTLE_TIMEOUT)
             for task in unfinished:
                 task.cancel()
